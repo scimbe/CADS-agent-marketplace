@@ -255,8 +255,8 @@
         "en": "💰 greed"
       },
       "rule": {
-        "de": "Beide teilen: je 3. Einer nimmt: 8 und 0. Beide nehmen: je 1.",
-        "en": "Both share: 3 each. One takes: 8 and 0. Both take: 1 each."
+        "de": "Wie Teilen oder nehmen, aber nehmen bringt 8.",
+        "en": "Like Share or take, but taking pays 8."
       },
       "params": {
         "spiel": "gier"

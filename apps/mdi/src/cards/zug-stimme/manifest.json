@@ -14,12 +14,12 @@
     "en": "Call each other. One talks in a fake voice."
   },
   "howto": {
-    "de": "Ruft euch an, egal mit welcher App. Teile den Link. Beide öffnen ihn während des Anrufs. Einer spricht fünf Figuren, der andere rät.",
-    "en": "Call each other, in any app. Share the link. You both open it during the call. One speaks five characters, the other guesses."
+    "de": "Anrufen, Link öffnen. Einer spricht, einer rät.",
+    "en": "Call, open the link. One speaks, one guesses."
   },
   "rule": {
-    "de": "Fünf Runden: Wer spricht, sieht die Figur. Wer rät, tippt eine von sechs.",
-    "en": "Five rounds: the speaker sees the character, the guesser taps one of six."
+    "de": "Fünf Runden: einer spricht die Figur, einer rät.",
+    "en": "Five rounds: one voices a character, one guesses."
   },
   "players": {
     "min": 2,
