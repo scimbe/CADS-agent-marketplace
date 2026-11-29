@@ -673,15 +673,6 @@
         "de": "Feuer, Wasser, Pflanze: Dein Agent spielt neun Runden gegen den Föhn. Mehr Siege gewinnen.",
         "en": "Fire, water, plant: your agent plays nine rounds against the hairdryer. More wins win."
       },
-      "tags": [
-        "strategie",
-        "magie",
-        "kraefte",
-        "duell",
-        "strategy",
-        "magic",
-        "powers"
-      ],
       "params": {
         "m": "rps",
         "set": 1,
@@ -714,15 +705,6 @@
         "de": "Pizza, Saft, Donut: Dein Agent spielt neun Runden gegen den Socken-Bot. Mehr Siege gewinnen.",
         "en": "Pizza, juice, doughnut: your agent plays nine rounds against Sock Bot. More wins win."
       },
-      "tags": [
-        "entscheidung",
-        "wahl",
-        "party",
-        "snack",
-        "decision",
-        "choice",
-        "hungry"
-      ],
       "params": {
         "m": "rps",
         "set": 2,
@@ -755,13 +737,6 @@
         "de": "Dein Agent rappt vier Runden gegen den frechen Föhn. Mehr Punkte gewinnen.",
         "en": "Your agent raps four rounds against the cheeky hairdryer. More points win."
       },
-      "tags": [
-        "kochen",
-        "duell",
-        "nachbarn",
-        "cooking",
-        "neighbors"
-      ],
       "params": {
         "m": "rap",
         "set": 0,
@@ -794,13 +769,6 @@
         "de": "Dein Agent bietet mit 100 Münzen gegen einen mutigen Zähler. Wer mehr Gewinn macht, gewinnt.",
         "en": "Your agent bids 100 coins against a bold counter. More profit wins."
       },
-      "tags": [
-        "entscheidung",
-        "duell",
-        "team",
-        "konflikt",
-        "decision-making"
-      ],
       "params": {
         "m": "auction",
         "set": 0,
@@ -833,16 +801,6 @@
         "de": "Dein Agent bietet gegen eine sehr geduldige Gegnerin. Wer mehr Gewinn macht, gewinnt.",
         "en": "Your agent bids against a very patient rival. More profit wins."
       },
-      "tags": [
-        "strategie",
-        "geduld",
-        "taktik",
-        "warten",
-        "strategy",
-        "patience",
-        "tactics",
-        "waiting"
-      ],
       "params": {
         "m": "auction",
         "set": 0,
