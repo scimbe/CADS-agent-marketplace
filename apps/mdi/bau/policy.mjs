@@ -7,6 +7,8 @@
 // Rein: nur Text rein, Befunde raus. Jeder Befund ist ein Satz fuer die Reparaturrunde. checkPolicy prueft den Code (Emojis
 // und Texte in Zeichenketten), checkTexte die Saetze, die die Person sieht (Titel, Notizen), mit denselben Listen.
 
+import { markenIn } from "../scripts/marken.mjs";
+
 /** Waffen, Blut, Tod, Explosionen gegen Lebewesen. */
 export const EMOJI_VERBOTEN = Object.freeze(["🔫", "🔪", "🗡", "⚔", "💣", "🧨", "🪓", "🏹", "🩸", "💀", "☠", "⚰", "🪦", "🥷", "💉", "🪖"]);
 
@@ -70,6 +72,8 @@ export function checkPolicy(src) {
     if (isMensch(cp) && !seen.has(ch)) { seen.add(ch); out.push("Policy: Menschen-Emoji " + ch + " nicht erlaubt (keine Menschen im Spiel, auch nicht als Ziel) – nimm ein Tier oder ein Ding, z. B. 🐸 🐱 🤖 ⛵"); }
   }
   const text = strings(code).join(" \n ").toLowerCase();
+  // Marken/Spiel-/Figurennamen (scripts/sperrliste.json, dieselbe Pruefung wie das Harness-Gate): harter Befund, auch Fast-Treffer
+  for (const n of markenIn(strings(code))) out.push("Policy: \"" + n + "\" ist ein fremder Marken- oder Spielname (auch in aehnlicher Schreibweise) – erfinde einen eigenen Namen und eigene Texte");
   for (const w of WOERTER_VERBOTEN) if (new RegExp("(^|[^a-zäöüß])" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).test(text)) out.push("Policy: Wort \"" + w + "\" in einem Text des Spiels nicht erlaubt (keine Gewalt) – sprich von treffen, nass machen, einsammeln, platzen");
   return out;
 }
