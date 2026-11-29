@@ -13,8 +13,8 @@
     "en": "Guess eight everyday prices, then it's the other person's turn."
   },
   "howto": {
-    "de": "Acht Alltagspreise schätzen, dann ist die andere Person dran.",
-    "en": "Guess eight everyday prices, then it's the other person's turn."
+    "de": "Acht Preise schätzen, dann ist der andere dran.",
+    "en": "Guess eight prices, then swap turns."
   },
   "grip": "pause",
   "dur": 60,

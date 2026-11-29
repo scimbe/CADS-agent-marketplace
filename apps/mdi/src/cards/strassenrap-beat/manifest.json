@@ -18,8 +18,8 @@
     "en": "Style, tempo, key – then rap."
   },
   "rule": {
-    "de": "Im Link stehen nur fünf Zahlen: Stil, Tempo, Tonart, Stimmung und Variante.",
-    "en": "The link holds five numbers only: style, tempo, key, mood and variation."
+    "de": "Im Link: nur fünf Zahlen für den Beat.",
+    "en": "The link holds five beat numbers only."
   },
   "players": {
     "min": 2,
