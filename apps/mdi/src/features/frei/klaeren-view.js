@@ -21,9 +21,17 @@ export function makeKlaerenView(D) {
   function errLine(lang, e, key = "err") {
     if (!e) return null;
     if (e.how === "crisis") return h("p", { class: "warn strong", role: "alert", key }, e.help || kt(lang, "k_e_off"));
-    if (e.how === "refused" || e.how === "blocked") return h("p", { class: "warn", role: "alert", key }, noText(lang, e.reason));
+    if (e.how === "refused" || e.how === "blocked") return h("p", { class: "warn", role: "alert", key }, e.vorschlag ? e.vorschlag.text : noText(lang, e.reason));
     return h("p", { class: "warn", role: "alert", key, "data-how": e.how }, kt(lang, errKey(e.how)));
   }
+  /** Absage mit Vorschlag des Servers (Wrapper #152): sein Text statt der Sammel-Absage; "So versuchen" legt seinen Satz ins
+   *  Feld (nur wenn es einen gibt). Alles als Text, nie als HTML. */
+  const vorschlagBlock = (lang, v, onTry, key) => h("div", { class: "k-absage", role: "alert", key, "data-k": "vorschlag" },
+    h("span", null, v.text),
+    v.satz ? h("button", { type: "button", class: "btn secondary k-so", "data-act": "k-so-versuchen", on: { click: onTry } }, icon("again", { size: 20, class: "btn-ic" }), kt(lang, "k_so_versuchen")) : null);
+  /** Hinweis des Servers (z. B. Marke: Spielprinzip ja, Name und Figuren nein): ruhige Zeile mit Icon, vorlesbar */
+  const hinweisZeile = (lang, hw, key) => (hw ? h("p", { class: "hint k-hinweis", role: "note", key, "data-k": "hinweis" },
+    icon("info", { size: 20, class: "btn-ic" }), h("span", null, hw.text), say({ text: hw.text, lang, key: "s" })) : null);
   const noText = (lang, reason) => { const t = kt(lang, "k_no_" + reason); return t.startsWith("[") ? kt(lang, "k_no_other") : t; };
 
   const svg = (d, size = 24) => h("svg", { class: "k-ico", width: String(size), height: String(size), viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", focusable: "false" }, d.map((x, i) => (x.r ? h("rect", { key: i, ...x.r }) : h("path", { key: i, d: x }))));
@@ -64,7 +72,7 @@ export function makeKlaerenView(D) {
         h("p", { class: "k-label", id: "k-bsp" }, kt(lang, "k_bsp")),
         h("div", { class: "k-chips" }, ex.map((s, i) => h("button", { type: "button", class: "k-chip", key: "e" + i, "data-act": "k-bsp-" + i, on: { click: () => dispatch({ type: "K_EXAMPLE", value: s }) } }, s)))),
       k.note === "cancelled" ? status(kt(lang, "k_cancelled"), "hint strong", "nc") : null,
-      errLine(lang, k.err),
+      k.err && k.err.vorschlag ? vorschlagBlock(lang, k.err.vorschlag, () => dispatch({ type: "K_SO_VERSUCHEN" }), "err") : errLine(lang, k.err),
       // Hinweise eingeklappt (Kosten erst nach "Ja, so bauen", Spracherkennung): ein Tipp auf "Mehr" zeigt sie
       mehrKnopf(lang, k, dispatch, "satz"),
       k.mehr ? h("p", { class: "k-note", key: "nt" }, kt(lang, "k_satz_note")) : null,
@@ -115,6 +123,7 @@ export function makeKlaerenView(D) {
       h("div", { class: "k-frage", key: "frage", role: "group", "aria-labelledby": "k-frage-h" },
         h("p", { class: "k-step", key: "step" }, kt(lang, "k_von", { n: i + 1, m: k.fragen.length })),
         h("div", { class: "k-frage-kopf", key: "kopf" }, h("h2", { class: "k-h", id: "k-frage-h" }, f.frage), say({ text: f.frage, lang, key: "sf", cls: "say-frage" })),
+        hinweisZeile(lang, k.hinweis, "hw"),
         refused ? null : h("div", { class: "k-tiles", key: "tiles" }, f.kacheln.map((kc, j) => tile(j, kc)), egal),
         h("div", { class: "k-frage-mehr", key: "fm" }, stift, mehrKnopf(lang, k, dispatch, "frage")),
         mehr),
@@ -125,7 +134,8 @@ export function makeKlaerenView(D) {
     else if (K.line(eigenVal) && !p) body.push(status(kt(lang, "k_eigen_pending"), "hint", "pp"));
     if (refused) {
       body.push(h("div", { class: "k-absage", id: "k-absage", role: "status", key: "abs" },
-        h("strong", null, kt(lang, "k_no_h")), h("span", null, noText(lang, p.reason)), h("span", null, kt(lang, "k_no_keep"))));
+        h("strong", null, kt(lang, "k_no_h")), h("span", null, p.vorschlag ? p.vorschlag.text : noText(lang, p.reason)), h("span", null, kt(lang, "k_no_keep"))));
+      if (p.vorschlag && p.vorschlag.satz) body.push(vorschlagBlock(lang, { text: "", satz: p.vorschlag.satz }, () => dispatch({ type: "K_EIGEN_TEXT", value: p.vorschlag.satz }), "vs"));
       if (p.vorschlaege.length) body.push(h("div", { class: "k-vor", key: "vor", role: "group", "aria-label": kt(lang, "k_no_keep") },
         p.vorschlaege.map((j) => h("button", { type: "button", class: "k-vor-b", key: "v" + j, "data-act": "k-vorschlag-" + j, on: { click: () => dispatch({ type: "K_VORSCHLAG", kachel: j }) } }, f.kacheln[j].emoji + " " + f.kacheln[j].label))));
       body.push(h("p", { class: "hint", key: "vh" }, kt(lang, "k_no_vor")));
@@ -147,6 +157,7 @@ export function makeKlaerenView(D) {
         h("span", null, p.text, k.mehr ? h("span", { class: "k-pruef" }, kt(lang, "k_pruefung") + " " + p.pruefung) : null)))),
       mehrKnopf(lang, k, dispatch, "liste"),
       l.nicht.length ? h("div", { class: "k-ehrlich", key: "n" }, h("strong", null, kt(lang, "k_ehrlich")), " ", l.nicht.join(" ")) : null,
+      hinweisZeile(lang, l.hinweis, "hw"),
       h("p", { class: "k-kosten", key: "k" }, icon("wallet", { size: 20, class: "btn-ic" }), kt(lang, "k_kosten", { n: l.dauerMaxMin, m: l.kosten })),
       k.busy === "auftrag" ? status("…", "hint", "busy") : null,
       errLine(lang, k.err)];

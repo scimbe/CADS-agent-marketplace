@@ -221,3 +221,34 @@ for (const view of ["phone390", "desk1280"]) {
     assert.deepEqual(errs, []);
   });
 }
+
+// Wrapper #152 gegen die Attrappe: 422 mit vorschlag ("So versuchen" legt den Satz ins Feld), danach 200 mit hinweis (Marke)
+test("Klaerung: Vorschlag nach Absage und Marken-Hinweis bei Fragen und Liste (phone390)", async () => {
+  const fw = fakeWrapper(), ff = fakeFrei(fw, { karte: "karte-ok-card" });
+  const { p, errs, ctx } = await openApp(fw, ff);
+  const HW = { art: "marke", text: "Nach dem Spielprinzip von „Vorbild“. Name und Figuren sind geschützt.", vorbild: "Vorbild" };
+  let n = 0;
+  await ctx.route(APP + "/api/duell/klaerung/**", async (r) => {
+    const op = new URL(r.request().url()).pathname.split("/").pop();
+    const json = (status, body) => r.fulfill({ status, contentType: "application/json; charset=utf-8", body: JSON.stringify(body) });
+    if (op === "an") return json(200, { on: true });
+    if (op === "fragen") return n++ === 0 ? json(422, { error: "refused", reason: "other", grund: "marke-name", vorschlag: { text: "Den Namen bauen wir nicht nach <b>– das Prinzip schon</b>.", satz: "Ein Labyrinth-Spiel mit Geistern" } }) : json(200, { ...FRAGEN, hinweis: HW });
+    if (op === "liste") return json(200, { ...LISTE, hinweis: HW });
+    return json(404, {});
+  });
+  await loginFromFrei(p);
+  await act(p, "klaeren"); await screenIs(p, "frei-klaeren");
+  await p.locator("#k-satz").fill("Ein Spiel wie Markenname");
+  await act(p, "k-go");
+  const v = p.locator('[data-k="vorschlag"]'); await v.waitFor();
+  assert.match(await v.innerText(), /<b>– das Prinzip schon<\/b>/, "als Text, nicht als HTML");
+  await act(p, "k-so-versuchen");
+  assert.equal(await p.locator("#k-satz").inputValue(), "Ein Labyrinth-Spiel mit Geistern");
+  await act(p, "k-go"); await screenIs(p, "frei-kfrage");
+  assert.match(await p.locator('[data-k="hinweis"]').innerText(), /Name und Figuren sind geschützt/);
+  assert.equal(await p.locator('[data-k="hinweis"] [data-vorlesen]').count(), 1);
+  await act(p, "k-fertig-bauen"); await screenIs(p, "frei-kliste");
+  assert.match(await p.locator('[data-k="hinweis"]').innerText(), /Name und Figuren sind geschützt/);
+  if (process.env.UX_SHOTS) await p.screenshot({ path: process.env.UX_SHOTS + "/phone390-liste-hinweis.png", fullPage: true });
+  assert.deepEqual(errs, []);
+});

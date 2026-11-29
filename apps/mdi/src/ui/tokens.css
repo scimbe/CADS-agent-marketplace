@@ -626,6 +626,8 @@ textarea.k-input { resize: none; }
 .say { flex: none; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 2px solid; border-radius: var(--r3); background: var(--surface); color: var(--text); font-size: 1.25rem; cursor: pointer; }
 .btn-ic { margin-inline-end: .4em; display: inline-block; vertical-align: -.25em; }
 .h-next-row { display: grid; grid-template-columns: 1fr auto; gap: var(--s2); margin-top: var(--s2); }
+.k-hinweis, .k-kosten { display: flex; align-items: center; gap: var(--s2); }
+.k-hinweis > span { flex: 1; }
 .k-tile-w { position: relative; display: grid; }
 .k-tile-w > .k-tile { padding-top: 42px; }
 .k-tile-w > .say { position: absolute; top: 6px; right: 6px; }
