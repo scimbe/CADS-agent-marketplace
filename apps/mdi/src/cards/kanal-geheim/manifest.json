@@ -14,8 +14,8 @@
     "en": "The answer is the key."
   },
   "howto": {
-    "de": "Rätsel 1 liest jeder mit dem Link. Alles danach ist verschlüsselt, die Antworten stehen nirgends drin. Ein Spiel, kein Tresor.",
-    "en": "Anyone with the link reads riddle 1. Everything after it is encrypted, the answers are nowhere in it. A game, not a safe."
+    "de": "Rätsel 1 ist offen, der Rest verschlüsselt.",
+    "en": "Riddle 1 is open, the rest encrypted."
   },
   "rule": {
     "de": "Jede Antwort öffnet das nächste Schloss.",

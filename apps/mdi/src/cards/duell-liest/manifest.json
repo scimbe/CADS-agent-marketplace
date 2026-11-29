@@ -13,8 +13,8 @@
     "en": "Ten rounds. It keeps count."
   },
   "howto": {
-    "de": "Stell deinen Agenten ein: Mut, Frechheit, Geduld. Er spielt allein gegen den Gegner. Danach forderst du jemanden heraus, dessen Agent gegen deinen antritt.",
-    "en": "Set up your agent: courage, cheek, patience. It plays on its own against the rival. Then you challenge someone whose agent takes on yours."
+    "de": "Agent einstellen, spielen lassen, dann herausfordern.",
+    "en": "Set up your agent, let it play, challenge."
   },
   "rule": {
     "de": "🤖 Dein Agent spielt. Mehr Punkte gewinnt.",
@@ -187,8 +187,8 @@
         "x-field": "text",
         "x-model": true,
         "x-label": {
-          "de": "Dein Wort (Rap, Auktion, Deck)",
-          "en": "Your word (rap, auction, deck)"
+          "de": "Dein Wort",
+          "en": "Your word"
         }
       },
       "bn": {
@@ -254,8 +254,8 @@
         "default": 50,
         "x-field": "slide",
         "x-label": {
-          "de": "Mut deines Agenten (Start)",
-          "en": "Your agent courage (start)"
+          "de": "Mut deines Agenten",
+          "en": "Agent courage"
         }
       },
       "ac": {
@@ -265,8 +265,8 @@
         "default": 50,
         "x-field": "slide",
         "x-label": {
-          "de": "Frechheit deines Agenten (Start)",
-          "en": "Your agent cheek (start)"
+          "de": "Frechheit deines Agenten",
+          "en": "Agent cheek"
         }
       },
       "ap": {
@@ -276,8 +276,8 @@
         "default": 50,
         "x-field": "slide",
         "x-label": {
-          "de": "Geduld deines Agenten (Start)",
-          "en": "Your agent patience (start)"
+          "de": "Geduld deines Agenten",
+          "en": "Agent patience"
         }
       },
       "title": {

@@ -13,8 +13,8 @@
     "en": "Shot, curve – who saves?"
   },
   "howto": {
-    "de": "Als Schütze: wischen, mit Bogen für Kurve. Als Torwart: ziehen, schnell ziehen ist ein Hechtsprung. Tastatur: Pfeil links/rechts zielen, hoch/runter Kurve, Leertaste schießt; als Torwart Pfeil links/rechts.",
-    "en": "Shooting: swipe, bend it for a curve. Keeping: drag, a fast drag is a dive. Keyboard: left/right to aim, up/down to curve, space shoots; keeping: left/right."
+    "de": "Wischen schießt, Bogen macht Kurve. Torwart: ziehen.",
+    "en": "Swipe to shoot, bend to curve. Keeper: drag."
   },
   "family": "arcade-elfer",
   "on": [
@@ -257,8 +257,8 @@
         "default": null,
         "x-field": "media.local",
         "x-label": {
-          "de": "Eigenes Foto (bleibt auf dem Gerät)",
-          "en": "Your photo (stays on this device)"
+          "de": "Foto (nur hier)",
+          "en": "Photo (stays here)"
         }
       },
       "photoUse": {
