@@ -9,7 +9,7 @@
 // ===== So sieht ein Spielmodul aus (genau eine Datei, keine Importe) =====
 //
 //   export default {
-//     title: "Segel-Invaders",              // 1..40 Zeichen
+//     title: "Segelflotte",              // 1..40 Zeichen
 //     controls: ["left", "right", "fire"],  // Teilmenge von left, right, up, down, fire
 //     lives: 3,                             // Startleben 1..9
 //     init(g) {                             // Startzustand: nur Daten (Zahlen, Texte, true/false, null, Listen, Objekte)

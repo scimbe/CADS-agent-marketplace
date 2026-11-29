@@ -41,7 +41,7 @@ test("Szenario: Form ist streng (Schluessel, Grenzen, geschlossene Liste)", () =
 });
 
 test("Szenario: Bewegung, Punkte, Leben, Spielende, Figuren und Text werden gespielt, nicht gelesen", async () => {
-  const inv = await load("invaders"), snake = await load("snake");
+  const inv = await load("segelflotte"), schlange = await load("schlange");
   const r = runSzenarien(BOOT, [
     sz("p1", [{ halte: ["left"], frames: 40 }], { art: "figur_bewegt", emoji: "⛵", richtung: "links" }),
     sz("p2", [{ halte: ["right"], frames: 40 }], { art: "figur_bewegt", emoji: "⛵", richtung: "links" }),
@@ -60,13 +60,13 @@ test("Szenario: Bewegung, Punkte, Leben, Spielende, Figuren und Text werden gesp
   assert.equal(r[6].ok, true, "Text ohne Gross-/Kleinschreibung");
   const l = runSzenario(inv, sz("p1", [{ halte: [], frames: 1200 }], { art: "leben_sinken" }), { seed: "t" });
   assert.equal(l.ok, true, "ohne Ausweichen trifft eine Kanonenkugel: " + JSON.stringify(l));
-  const s = runSzenario(snake, sz("p1", [{ halte: [], frames: 600 }], { art: "spiel_endet" }), { seed: "t" });
+  const s = runSzenario(schlange, sz("p1", [{ halte: [], frames: 600 }], { art: "spiel_endet" }), { seed: "t" });
   assert.equal(s.ok, true, "die Schlange faehrt ohne Steuerung gegen die Wand: " + JSON.stringify(s));
-  assert.deepEqual(runSzenario(snake, sz("p1", [{ halte: [], frames: 5 }], { art: "sieg" }), { seed: "t" }).ok, false);
+  assert.deepEqual(runSzenario(schlange, sz("p1", [{ halte: [], frames: 5 }], { art: "sieg" }), { seed: "t" }).ok, false);
 });
 
 test("Szenario: gleicher Seed, gleiches Ergebnis; ein Fehler im Spiel ist ein ehrliches fehlt", async () => {
-  const inv = await load("invaders");
+  const inv = await load("segelflotte");
   const a = runSzenario(inv, sz("p1", [{ halte: ["fire", "left"], frames: 300 }], { art: "punkte_steigen" }), { seed: "x" });
   const b = runSzenario(inv, sz("p1", [{ halte: ["fire", "left"], frames: 300 }], { art: "punkte_steigen" }), { seed: "x" });
   assert.deepEqual(a, b);

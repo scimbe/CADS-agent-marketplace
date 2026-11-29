@@ -229,15 +229,33 @@
   },
   "foto-boss": {
     "assets": [],
-    "thumbs": []
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 9894
+      }
+    ]
   },
   "foto-kaputt": {
     "assets": [],
-    "thumbs": []
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 13462
+      }
+    ]
   },
   "foto-sticker": {
     "assets": [],
-    "thumbs": []
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 13114
+      }
+    ]
   },
   "frei": {
     "assets": [],
@@ -271,7 +289,13 @@
   },
   "karte-horoskop": {
     "assets": [],
-    "thumbs": []
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 19226
+      }
+    ]
   },
   "karte-regel": {
     "assets": [],
@@ -279,7 +303,13 @@
   },
   "karte-weisheit": {
     "assets": [],
-    "thumbs": []
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 14092
+      }
+    ]
   },
   "lauf": {
     "assets": [],
@@ -301,7 +331,13 @@
   },
   "quiz-gruppe": {
     "assets": [],
-    "thumbs": []
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 30814
+      }
+    ]
   },
   "quiz-preis": {
     "assets": [],
@@ -353,15 +389,33 @@
   },
   "spiel-raupe": {
     "assets": [],
-    "thumbs": []
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 4240
+      }
+    ]
   },
   "spiel-spurwechsel": {
     "assets": [],
-    "thumbs": []
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 4812
+      }
+    ]
   },
   "spiel-steinwand": {
     "assets": [],
-    "thumbs": []
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 6746
+      }
+    ]
   },
   "stimme-verzerren": {
     "assets": [],

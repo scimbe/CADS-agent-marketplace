@@ -20,7 +20,7 @@ test("Jeder Server-Aufruf der Seite ist eine Route des Wrappers (Fixture)", asyn
   await api.status("d"); await api.me("/duell", "de"); await api.profileGet({ via: "account" }); await api.profilePut({ via: "account" }, { rev: 0, profile: { me: {} } });
   await api.profileDelete({ via: "account" }); await api.redeem("ABC"); await api.modMe(); await api.appeal("n1", "x");
   await api.shortCreate("#v2.card.x", "k", "de"); await api.shortResolve("abcdefgh"); await api.shortDelete("abcdefgh", "t".repeat(20));
-  await api.weather("Hamburg", "2026-12-03");
+  await api.weather("Hamburg", "2026-12-03"); await api.raw("GET", "/api/duell/plan"); await api.raw("GET", "/api/duell/plan/auftraege");
   assert.ok(calls.length >= 12, calls.join(", "));
   for (const c of calls) assert.ok(KNOWN.has(c), "nicht im Wrapper-Vertrag: " + c);
   assert.ok(calls.includes("POST /api/duell/ai/weather"), "Wetter ueber /api/duell/ai/weather wie die alte App");

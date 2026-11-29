@@ -6,15 +6,15 @@ export default function make(cfg) {
     title: "Steinwand",
     controls: ["left", "right", "fire"],
     lives: 3,
-    init(g) { return { pad: { x: g.W / 2 - 40, y: 590, w: 80, h: 14 }, ball: { x: g.W / 2, y: 580, r: 9, vx: 0, vy: 0 }, stuck: true, wait: 0, bricks: wall(g, 1) }; },
+    init(g) { return { pad: { x: g.W / 2 - 40, y: 590, w: 80, h: 14 }, ball: { x: g.W / 2, y: 580, r: 9, vx: 0, vy: 0 }, stuck: true, wait: 0, bricks: wall(g, 1), ziel: null }; },
     update(s, input, g) {
       const pad = s.pad, ball = s.ball;
-      if (input.left) pad.x -= 6;
-      if (input.right) pad.x += 6;
+      if (s.ziel) pad.x += g.clamp(s.ziel.x - (pad.x + pad.w / 2), -14, 14);
+      else { if (input.left) pad.x -= 6; if (input.right) pad.x += 6; }
       pad.x = g.clamp(pad.x, 0, g.W - pad.w);
       if (s.stuck) {
         ball.x = pad.x + pad.w / 2; ball.y = pad.y - ball.r - 1; s.wait += 1;
-        if (input.firePressed || s.wait > 180) { s.stuck = false; s.wait = 0; ball.vx = (g.random() - 0.5) * 4; ball.vy = -(2.5 + 1.2 * cfg.tempo + 0.4 * g.level); g.sound("jump"); }
+        if (input.firePressed || (s.ziel && s.wait > 20) || s.wait > 180) { s.stuck = false; s.wait = 0; ball.vx = (g.random() - 0.5) * 4; ball.vy = -(2.5 + 1.2 * cfg.tempo + 0.4 * g.level); g.sound("jump"); }
         return;
       }
       for (let k = 0; k < 4; k++) {
@@ -46,3 +46,5 @@ function wall(g, level) {
   for (let r = 0; r < rows; r++) for (let c = 0; c < 6; c++) out.push({ x: 8 + c * 58, y: g.TOP + 30 + r * 26, w: 52, h: 18, row: r });
   return out;
 }
+/** Ziel fuer den Vorschau-Bot (Zeiger). */
+export function ziel(s) { return { x: s.ball.x, y: 600 }; }

@@ -301,7 +301,7 @@ export function createApi(deps) {
   // Server (wrapper lib/duell-klaerung.mjs): Pruefung (checkMs 8 s) + bis zu zwei Generierungen (genMs je 35 s) = 78 s
   const KLAERUNG_GEN = /^\/api\/duell\/klaerung\/(fragen|antwort|liste)$/;
   const KLAERUNG_GEN_MS = 90000;
-  const RAW_PATHS = /^\/api\/duell\/(klaerung\/(an|fragen|antwort|liste|auftrag|optin|status|nachbessern|melden|behalten)|ai(\/(status|accept|discard))?|queue|report|deck(\/(key|use|vote|me))?|deck\/status\?c=[A-Za-z0-9_-]{22}(&d=[A-Za-z0-9_-]{43})?|bild(\/(status|job|cancel|keep|avatar))?|push\/(key|subscribe))$/;
+  const RAW_PATHS = /^\/api\/duell\/(klaerung\/(an|fragen|antwort|liste|auftrag|optin|status|nachbessern|melden|behalten)|ai(\/(status|accept|discard))?|queue|report|deck(\/(key|use|vote|me))?|deck\/status\?c=[A-Za-z0-9_-]{22}(&d=[A-Za-z0-9_-]{43})?|bild(\/(status|job|cancel|keep|avatar))?|push\/(key|subscribe)|plan(\/auftraege)?)$/;
   /** Roher Aufruf eines erlaubten Pfads (nur diese Liste, nur gleiche Herkunft) -> {status, body} | Fehler nicht-hier/netz/pfad */
   async function raw(method, path, body) {
     if ((method !== "GET" && method !== "POST") || !RAW_PATHS.test(path)) return fail("pfad");

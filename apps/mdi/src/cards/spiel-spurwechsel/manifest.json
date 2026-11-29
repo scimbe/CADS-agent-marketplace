@@ -16,12 +16,12 @@
     "en": "Dodge, grab coins."
   },
   "rule": {
-    "de": "⬅️➡️ Lenken. Ausweichen. 🟡 Münzen sammeln.",
-    "en": "⬅️➡️ Steer. Dodge. 🟡 Grab coins."
+    "de": "👆 Ziehen oder ⬅️➡️. Ausweichen. 🟡 Sammeln.",
+    "en": "👆 Drag or ⬅️➡️. Dodge. 🟡 Collect."
   },
   "howto": {
-    "de": "⬅️➡️ Lenken. Ausweichen. 🟡 Münzen sammeln.",
-    "en": "⬅️➡️ Steer. Dodge. 🟡 Grab coins."
+    "de": "👆 Ziehen oder ⬅️➡️. Ausweichen. 🟡 Sammeln.",
+    "en": "👆 Drag or ⬅️➡️. Dodge. 🟡 Collect."
   },
   "grip": "pause",
   "dur": 60,
@@ -56,6 +56,9 @@
     "numeric": "f64",
     "net": "none",
     "maxTicks": 36000,
+    "preview": {
+      "ticks": 130
+    },
     "controls": {
       "buttons": [
         {
@@ -86,7 +89,10 @@
             "en": "➡️ Right"
           }
         }
-      ]
+      ],
+      "pointer": {
+        "max": 1
+      }
     },
     "sounds": {
       "coin": {
@@ -301,5 +307,13 @@
         "feld": "red"
       }
     }
-  ]
+  ],
+  "thumb": {
+    "src": "shot",
+    "file": "thumb.webp",
+    "alt": {
+      "de": "Spurwechsel",
+      "en": "Lane switch"
+    }
+  }
 }
