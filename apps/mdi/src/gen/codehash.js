@@ -58,8 +58,8 @@ export const CODE_HASH = {
   "zug-kapsel": "1671f5372724aafd6c618a3b56f9e110",
   "zug-kennst": "10ae6c17e6f1c8f5829fe14d149a860f",
   "zug-kreis": "5e03ae1fe3e844366dc5f5531b1314fe",
-  "zug-lob": "87c7c5fb379ebaf97da900005c920e34",
-  "zug-luecke": "2c8a85cde77f83e61776502f17c3876a",
+  "zug-lob": "09b3927011babbbea0d51791ceebf498",
+  "zug-luecke": "ff2ec46d908af3aef30a3807c98b5c29",
   "zug-luege": "284ea9529f71ca8c73da3a47355952bc",
   "zug-malrat": "f7ba502e9500147989fbc34a3f25e58c",
   "zug-pokal": "1cc03f207a545dddcd93ce55772cfcfe",
@@ -79,6 +79,6 @@ export const CODE_HASH = {
   "zug-wette": "00a172692fc02960de2f3bf660b65a43",
   "zug-wichteln": "b11e9c5da50aa5f82a9f9fb346f5ec86",
   "zug-woerter": "9776cb68d6cdc4fb258b8ea44af13043",
-  "zug-wort": "63f3946bdd65f779bad2a71d361fda9e",
+  "zug-wort": "ef9c46e4d8874a3464c23a1ed9f741df",
   "zug-wunschzettel": "1b053cc9807fc5b1df756c104eb3c359"
 };
