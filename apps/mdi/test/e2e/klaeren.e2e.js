@@ -84,7 +84,7 @@ const LISTE = { titel: "Segelboot gegen Piraten", verstehe: "Ein Spiel mit Wasse
   nicht: ["Gleichzeitig online gegeneinander spielen ist nicht dabei. Wer deinen Link öffnet, spielt allein und versucht deinen Rekord."], dauerMaxMin: 15, kosten: { guthaben: 1, nurBeiErfolg: true } };
 // Freie Karte 2 (P3): der Spiel-Ursprung mit den Kopfzeilen des statischen Spiel-Dienstes (bau/spiel-dienst.mjs) und ein Modul
 const SPIEL_O = "https://spiel-f29c55da.bunsenbrenner.org";
-const MODUL = fs.readFileSync(path.join(ROOT, "src/spiel/beispiele/invaders.js"), "utf8"), SHA = createHash("sha256").update(MODUL).digest("hex");
+const MODUL = fs.readFileSync(path.join(ROOT, "src/spiel/beispiele/segelflotte.js"), "utf8"), SHA = createHash("sha256").update(MODUL).digest("hex");
 async function spielUrsprung(ctx) {
   const built = await buildSpiel(), cfg = { spielOrigin: SPIEL_O, appOrigins: [APP] }, seen = [];
   await ctx.route(SPIEL_O + "/**", (r) => {

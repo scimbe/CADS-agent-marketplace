@@ -55,6 +55,24 @@ test("engine: erzeugte Karten laufen (init, observe, view in de und en)", () => 
   }
 });
 
+test("engine spiel: Zeiger steuert fein (Ziel wird mit begrenztem Tempo erreicht, ohne Sprung)", () => {
+  for (const id of ["spiel-steinwand", "spiel-spurwechsel"]) {
+    const c = cardOf(id), padOf = (st) => { const s = st.snap.s, o = s.pad || s.car; return o.x + o.w / 2; };
+    let st = c.init({ params: {}, seed: "z", players: ["human"] });
+    const start = padOf(st), tx = start + 100, xs = [];
+    for (let t = 0; t < 40; t++) { st = c.step(st, [{ b: 0, p: [[1, tx, 600, 1]] }], t).state; xs.push(padOf(st)); }
+    assert.ok(Math.abs(xs[xs.length - 1] - tx) < 1, id + ": Ziel erreicht");
+    for (let i = 1; i < xs.length; i++) assert.ok(Math.abs(xs[i] - xs[i - 1]) <= 14, id + ": kein Sprung");
+    const before = padOf(st);
+    st = c.step(st, [{ b: 0, p: [[1, 0, 600, 4]] }], 41).state; // losgelassen: kein Ziel mehr
+    assert.equal(padOf(st), before, id + ": losgelassen bleibt stehen");
+  }
+  const r = cardOf("spiel-raupe");
+  let st = r.init({ params: {}, seed: "z", players: ["human"] });
+  for (let t = 0; t < 30; t++) st = r.step(st, [{ b: 0, p: [[1, 120, 100, 1]] }], t).state;
+  assert.deepEqual(st.snap.s.dir, { x: 0, y: -1 }, "Raupe lenkt zum Finger nach oben");
+});
+
 test("engine spiel: gleicher Seed und gleiche Eingaben ergeben denselben Ablauf", () => {
   for (const id of ENGINE_CARDS.filter((x) => readMan(x).engine.startsWith("spiel:"))) {
     const c = cardOf(id), run = () => { let st = c.init({ params: {}, seed: "s1", players: ["human"] }); for (let t = 0; t < 900; t++) st = c.step(st, [{ b: (t * 7) % 5 }], t).state; return c.hash(st); };
