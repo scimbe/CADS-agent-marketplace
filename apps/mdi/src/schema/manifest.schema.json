@@ -16,6 +16,7 @@
     "seats": { "$ref": "#/$defs/i18nList" },
     "roles": { "$ref": "#/$defs/i18nList" },
     "family": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,31}$" },
+    "engine": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,20}:[a-z][a-z0-9]{1,20}$" },
     "grip": { "type": "string", "enum": ["streit", "pause", "abend", "geschenk", "raum"] },
     "on": { "type": "array", "maxItems": 12, "items": { "type": "string", "pattern": "^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$" } },
     "dur": { "type": "integer", "minimum": 5, "maximum": 3600 },

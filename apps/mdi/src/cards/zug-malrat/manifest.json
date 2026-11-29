@@ -13,12 +13,12 @@
     "en": "Draw a word. Who can guess your picture?"
   },
   "howto": {
-    "de": "Wähle ein Wort und male es. Rate das Bild. Dann malst du zurück.",
-    "en": "Pick a word and draw it. Guess the picture. Then you draw back."
+    "de": "Wort malen. Bild raten. Dann zurückmalen.",
+    "en": "Draw a word. Guess it. Then draw back."
   },
   "rule": {
-    "de": "Einer malt ein Wort, der andere sieht das Bild Strich für Strich und rät. Dann malt er zurück.",
-    "en": "One draws a word, the other watches the picture line by line and guesses. Then they draw back."
+    "de": "Einer malt, der andere rät Strich für Strich.",
+    "en": "One draws, the other guesses line by line."
   },
   "seats": {
     "de": [

@@ -2,6 +2,18 @@
 // Ajv-Standalone-Validatoren (kein new Function zur Laufzeit, CSP ohne unsafe-eval) fuer Link, Live, Manifest,
 // Parameter und Eingaben je Karte, die Code-Hashes (Manifest + alle gebuendelten Quelldateien + Assets) und die
 // Asset-Liste fuer den Build. Ausgabe eingecheckt; build.test prueft Aktualitaet. Lehnt ab statt zu raten.
+//
+// Neue Karte nur aus Design + Spielprinzip + Regeln (ohne eigenes card.js):
+//   1. Ordner src/cards/<id>/ mit manifest.json (id = Ordnername, Titel/Anleitung de+en, params mit Standardwerten).
+//   2. Im Manifest "engine": "<engine>:<spiel>" setzen, z. B. "zug-z2:lob" (Regeln in ./game.js), "arcade:kick"
+//      (Spiel aus src/engines/arcade), "poster:photo" (Fotokarte) oder "poster:card" (Zettel/Spruch, Zeilen per x-suggest)
+//      oder "spiel:raupe" (Spiel der Spiel-API aus src/engines/spiel, Design/Regeln als Parameter).
+//   3. Nur bei zug-z2: ./game.js mit turns und result (Vorbild cards/zug-lob/game.js); optional game.docOf(params, seed)
+//      reicht eigene Parameter (manifest.params) als doc-Felder an die Regeln (Vorbild cards/zug-huegel/game.js).
+//   4. `node scripts/gen.js` erzeugt cards/<id>/card.js (Kopfzeile ERZEUGT, eingecheckt) samt Validatoren und Hash.
+//   5. Ein handgeschriebenes card.js (ohne die ERZEUGT-Kopfzeile) hat immer Vorrang; engine wird dann nicht benutzt.
+//   6. Regal: manifest.family (Familie aus ui/home/families.js), Suchwoerter in ui/home/catalog-tags.json anhaengen.
+//   Unbekannte Engine oder fehlendes :spiel lehnt gen.js ab (kein stiller Rueckfall). Tabelle: ENGINES unten.
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
@@ -43,9 +55,45 @@ export function discover(dir) {
 }
 
 /** Quelldateien, die esbuild fuer card.js buendelt (inkl. src/engines/**), relativ zu ROOT, sortiert. */
-function bundleInputs(cardJs) {
-  const r = esbuild.buildSync({ entryPoints: [cardJs], bundle: true, write: false, metafile: true, format: "esm", platform: "neutral", logLevel: "silent" });
+function bundleInputs(cardJs, gen = null) {
+  const o = { bundle: true, write: false, metafile: true, format: "esm", platform: "neutral", logLevel: "silent", absWorkingDir: ROOT };
+  if (gen === null) o.entryPoints = [cardJs]; else o.stdin = { contents: gen, resolveDir: path.dirname(cardJs), sourcefile: path.basename(cardJs), loader: "js" };
+  const r = esbuild.buildSync(o);
   return Object.keys(r.metafile.inputs).map((p) => path.resolve(ROOT, p)).sort();
+}
+
+// Verdrahtung je Engine (manifest.engine "<name>:<spiel>"): erzeugt den Quelltext von cards/<id>/card.js.
+const zugZ2 = (g) => [
+  'import manifest from "./manifest.json" with { type: "json" };',
+  'import game from "./game.js";',
+  'import D from "../../engines/zug/turn.json" with { type: "json" };',
+  'import { makeZug } from "../../engines/zug/zug.js";',
+  'import { VIEWS, previewOf } from "../../engines/zug-z2/views.js";',
+  'import { freeHooks } from "../../engines/zug-z2/free.js";',
+  "",
+  "const card = makeZug({ manifest, games: { " + JSON.stringify(g) + ": game }, text: D.text, view: VIEWS, preview: previewOf(manifest), docOf: game.docOf });",
+  "Object.assign(card, freeHooks(manifest));",
+  "export default card;"
+];
+const MANIFEST_IMPORT = 'import manifest from "./manifest.json" with { type: "json" };';
+export const ENGINES = Object.freeze({
+  "zug-z2": { game: /^[a-z][a-z0-9]{1,20}$/, files: ["game.js"], src: zugZ2 },
+  arcade: { game: /^[a-z][a-z0-9]{1,20}$/, src: (g) => [MANIFEST_IMPORT, 'import { makeCard } from "../../engines/arcade/card.js";', "", "export default makeCard(" + JSON.stringify(g) + ", manifest);"] },
+  spiel: { game: /^[a-z][a-z0-9]{1,20}$/, src: (g) => [MANIFEST_IMPORT, 'import { makeSpielCard } from "../../engines/spiel/card.js";', "", "export default makeSpielCard(" + JSON.stringify(g) + ", manifest);"] },
+  poster: { game: /^(photo|card)$/, src: (g) => [MANIFEST_IMPORT, 'import { ' + (g === "photo" ? "makePhotoCard" : "makeTextCard") + ' } from "../../engines/poster/karten.js";', "", "export default " + (g === "photo" ? "makePhotoCard" : "makeTextCard") + "(manifest);"] }
+});
+export const GEN_CARD_HEAD = "// ERZEUGT von scripts/gen.js aus manifest.engine – nicht von Hand aendern.\n";
+/** Erzeugter Quelltext fuer cards/<id>/card.js oder null (kein engine-Feld oder handgeschriebenes card.js hat Vorrang). */
+export function engineSource(id, man, dir) {
+  const cj = path.join(dir, "card.js");
+  if (fs.existsSync(cj) && !fs.readFileSync(cj, "utf8").startsWith(GEN_CARD_HEAD)) return null;
+  if (!man.engine) return null;
+  const [name, game, ...rest] = String(man.engine).split(":");
+  const e = Object.prototype.hasOwnProperty.call(ENGINES, name) ? ENGINES[name] : null;
+  if (!e) fail(id + ": engine " + JSON.stringify(man.engine) + " unbekannt (" + Object.keys(ENGINES).join(", ") + ")");
+  if (rest.length || !game || !e.game.test(game)) fail(id + ": engine " + JSON.stringify(man.engine) + ": Spiel fehlt oder ungueltig");
+  for (const f of e.files || []) if (!fs.existsSync(path.join(dir, f))) fail(id + ": engine " + name + " braucht " + f);
+  return GEN_CARD_HEAD + "// Karte " + id + ": Engine " + name + ", Spiel " + game + ". Neue Karten: Kopf von scripts/gen.js.\n" + e.src(game).join("\n") + "\n";
 }
 
 function newAjv() {
@@ -65,11 +113,14 @@ export function generate(opt = {}) {
   for (const s of ["link", "live", "manifest"]) ajv.addSchema(readJson(path.join(SRC, "schema", s + ".schema.json")));
   const checkManifest = ajv.getSchema("manifest");
   const map = { linkCard: "link#/$defs/card", linkChallenge: "link#/$defs/challenge", linkLive: "link#/$defs/live", linkGhost: "link#/$defs/ghost", liveMsg: "live" };
-  const ids = discover(cardsDir), hashes = {}, assets = {}, metas = [], warnings = [], withInputs = [], manifests = {};
+  const ids = discover(cardsDir), hashes = {}, assets = {}, metas = [], warnings = [], withInputs = [], manifests = {}, genCards = {};
   for (const id of ids) {
     const dir = path.join(cardsDir, id), mf = path.join(dir, "manifest.json"), cj = path.join(dir, "card.js");
-    if (!fs.existsSync(mf) || !fs.existsSync(cj)) fail(id + ": manifest.json und card.js sind Pflicht");
+    if (!fs.existsSync(mf)) fail(id + ": manifest.json ist Pflicht");
     const man = readJson(mf);
+    const gen = engineSource(id, man, dir);
+    if (gen === null && !fs.existsSync(cj)) fail(id + ": card.js oder manifest.engine ist Pflicht");
+    if (gen !== null) genCards[id] = gen;
     if (!checkManifest(man)) fail(id + ": Manifest ungueltig: " + ajv.errorsText(checkManifest.errors));
     if (man.id !== id) fail(id + ": manifest.id \"" + man.id + "\" passt nicht zum Ordner");
     if (man.players.min > man.players.max) fail(id + ": players.min > players.max");
@@ -90,13 +141,14 @@ export function generate(opt = {}) {
       if (!pv({ ...defs, ...v.params })) fail(id + ": Variante " + v.id + " hat ungueltige Parameter: " + ajv.errorsText(pv.errors));
     }
     // Harness ueber alle gebuendelten Kartendateien und Engines
-    const inputs = bundleInputs(cj);
+    const inputs = bundleInputs(cj, gen);
     for (const f of inputs) {
       const rel = path.relative(ROOT, f).replace(/\\/g, "/");
       if (!/\.js$/.test(f)) continue;
-      if (!/(^|\/)(cards|engines|contract)\//.test(rel)) fail(id + ": Import ausserhalb von cards/engines/contract: " + rel);
+      const spielApi = rel === "src/spiel/api.js";
+      if (!spielApi && !/(^|\/)(cards|engines|contract)\//.test(rel)) fail(id + ": Import ausserhalb von cards/engines/contract: " + rel);
       if (rel.startsWith("src/contract/")) continue; // SDK ist selbst geprueft (sdk.test)
-      const found = checkCardSource(fs.readFileSync(f, "utf8"), { file: rel });
+      const found = checkCardSource(gen !== null && f === cj ? gen : fs.readFileSync(f, "utf8"), spielApi ? { file: rel, imports: [/^\.\.\/contract\/sdk\.js$/] } : { file: rel });
       if (found.length) fail(id + ": Harness " + rel + ": " + found.join("; "));
     }
     // Assets und Thumbnail mit Budget
@@ -125,7 +177,7 @@ export function generate(opt = {}) {
     assets[id] = { assets: list, thumbs };
     // Code-Hash: Quelldateien (ohne SDK/Token: die tragen die SDK-Version) + Asset-Dateien, feste Reihenfolge
     const h = crypto.createHash("sha256");
-    for (const f of inputs) { if (path.relative(ROOT, f).startsWith("src/contract")) continue; h.update(path.relative(dir, f).replace(/\\/g, "/") + "\0"); h.update(fs.readFileSync(f)); }
+    for (const f of inputs) { if (path.relative(ROOT, f).startsWith("src/contract")) continue; h.update(path.relative(dir, f).replace(/\\/g, "/") + "\0"); h.update(gen !== null && f === cj ? Buffer.from(gen) : fs.readFileSync(f)); }
     for (const a of list) { h.update("asset:" + a.file + "\0"); h.update(fs.readFileSync(path.join(dir, a.file))); }
     hashes[id] = h.digest("hex").slice(0, 32);
     metas.push({ id, order: Number.isInteger(man.order) ? man.order : 1000, variants: (man.variants || []).map((v) => v.id) });
@@ -210,6 +262,7 @@ export function generate(opt = {}) {
   const codehash = HEAD + "export const CODE_HASH = " + JSON.stringify(hashes, null, 2) + ";\n";
   const out = { "gen/validators.js": validators, "gen/codehash.js": codehash, "gen/assets.json": JSON.stringify(assets, null, 2) + "\n", "gen/manifest.js": manifestValidator, ...cardValidators };
   if (!opt.cardsDir) { out["cards/index.js"] = index; out["cards/lazy.js"] = lazy; } else { out["index"] = index; out["lazy"] = lazy; }
+  for (const [id, src] of Object.entries(genCards)) out[(opt.cardsDir ? "cards-gen/" : "cards/") + id + "/card.js"] = src;
   if (!opt.cardsDir) out["gen/fparts.js"] = featPartsStatic();
   return Object.assign(out, opt.withWarnings ? { _warnings: warnings } : {});
 }

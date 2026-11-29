@@ -65,7 +65,7 @@ export async function timedStep(p, mem) {
   if (await clickIf(rec)) { await until(p, () => enabled(goBtn(p))); return true; }
   if (await clickIf(st.getByRole("button", { name: /Rückwärts abspielen/ }))) { await until(p, () => has(rec)); return true; }
   if (await clickIf(st.getByRole("button", { name: /Einmal abspielen/ }))) { await until(p, () => enabled(goBtn(p))); return true; }
-  const play = st.getByRole("button", { name: /^▶ Abspielen$/ });
+  const play = st.getByRole("button", { name: /^Abspielen$/ }); // ▶ ist jetzt ein Icon (aria-hidden), nicht Teil des Namens
   if (await has(play)) { // Wessen Stimme: abspielen, dann einen Namen waehlen
     await play.first().click(); await tick(p, 3000);
     const names = st.getByRole("button").filter({ hasNotText: "Abspielen" });

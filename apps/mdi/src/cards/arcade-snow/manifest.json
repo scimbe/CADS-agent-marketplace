@@ -13,8 +13,8 @@
     "en": "Walls don't last forever."
   },
   "howto": {
-    "de": "Zieh zum Ausweichen, tipp zum Werfen. Drei Schneebälle, dann kurz nachladen. Tastatur: Pfeil links/rechts, Leertaste wirft.",
-    "en": "Drag to dodge, tap to throw. Three snowballs, then a short reload. Keyboard: left/right, space throws."
+    "de": "Ziehen weicht aus, Tippen wirft.",
+    "en": "Drag to dodge, tap to throw."
   },
   "family": "arcade-panzer",
   "dur": 90,
@@ -255,8 +255,8 @@
         "default": null,
         "x-field": "media.local",
         "x-label": {
-          "de": "Eigenes Foto (bleibt auf dem Gerät)",
-          "en": "Your photo (stays on this device)"
+          "de": "Foto (nur hier)",
+          "en": "Photo (stays here)"
         }
       },
       "photoUse": {

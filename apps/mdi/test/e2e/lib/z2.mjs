@@ -2,7 +2,10 @@
 // (Felder fuellen, Auswahl antippen, "Weiter"), Pruefungen je Bildschirm (Verdeckung wie layout.e2e, axe, Ueberlauf).
 import { act, screen, waitScreen, axe, noOverflow, leftView, URL_MODE } from "./grund.mjs";
 import { pickMode } from "./scenarios.mjs";
-import { cardOf } from "../../../src/cards/index.js";
+import { cardOf, modesOf } from "../../../src/cards/index.js";
+
+/** Karten mit genau einer Spielweise zeigen keine Auswahl (view.js: modes.length < 2) – dann gibt es nichts zu waehlen. */
+export const hasModeChoice = (id) => modesOf(cardOf(id)).length > 1;
 
 const WORDS = ["Apfel", "Kuchen", "Wolke", "Lampe", "Garten", "Banane", "Kerze", "Fisch", "Gabel", "Nudel", "Stern", "Eimer", "Fahne", "Glocke", "Tasse", "Brille", "Daumen", "Mantel", "Ball", "Mond", "Keks", "Hose", "Dach", "Bus"];
 
@@ -31,7 +34,7 @@ export async function openCard(p, id, mode, lang = "de") {
   if (!cardOf(id).manifest.family) await p.locator("#h-q").fill(titleOf(id, lang));
   await p.locator('[data-act="open-' + id + '"]').first().click();
   await waitScreen(p, "card-view"); await ready(p);
-  if (mode) await pickMode(p, lang, mode);
+  if (mode && hasModeChoice(id)) await pickMode(p, lang, mode);
 }
 async function settle(p) { await p.waitForTimeout(220); }
 /** Einen Bildschirm "Du bist dran" zu Ende spielen; gibt den Folgebildschirm zurueck. */

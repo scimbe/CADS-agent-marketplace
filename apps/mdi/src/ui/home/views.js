@@ -8,6 +8,8 @@ import { FAMILIES, INTENT_ORDER, familiesOf, family, familyOf, newIdOf, variantO
 import { homeTexts, fmt } from "./texts.js";
 import { ideaTile, extraTile, icon, lineIcon, regalIcon, ideaText, plateLines, duration, badge, art, thumbKey } from "./tile.js";
 import { SLOTS } from "./slots.js";
+import { makeVorlesen } from "../vorlesen.js";
+import { icon as uiIcon } from "../icons.js";
 import { inviteStatus, isSaved, UNDO_MS } from "./store.js";
 import { cardOf, manifestOf, ORDER, modesOfId } from "../../cards/index.js";
 import { playOf } from "../../contract/modes.js";
@@ -129,6 +131,9 @@ export function sheetSwipe(dispatch, open = null) {
   };
 }
 
+// Vorlesen (src/ui/vorlesen.js): Tagesblatt und Frage der Startseite fuer Kinder, die noch nicht lesen; ohne Sprachausgabe kein Knopf
+const say = makeVorlesen(h).knopf;
+
 function sheet(ctx, X, dispatch) {
   const n = ctx.today + ctx.home.off, idea = R.ideaOn(n, caps()), dp = dateParts(n, X), tx = ideaText(idea, ctx.lang);
   const fam = familyOf(idea.id) || family("gruessen"), nid = newIdOf(idea.id), hol = bundesweit(dp.key, ctx.lang);
@@ -150,12 +155,12 @@ function sheet(ctx, X, dispatch) {
       h("div", { class: "h-leaf-art" }, art(fam, nid ? thumbKey(nid, variantOf(idea.id)) : null, "", ctx.thumbs), h("span", { class: "h-fam fam-" + fam.id }, X.families[fam.id]), nid ? null : h("span", { class: "h-soon" }, X.soon),
         idea.door ? h("span", { class: "h-dur" }, fmt(X.door, { n: R.doorNumber(dp.d) })) : null),
       h("h2", { class: "h-stamp" }, title.map((l, i) => h("span", { key: String(i), class: "h-stamp-l" }, l))),
-      // Teaser und Blaettern in einer Zeile wie im Design (Board Start): Pfeile mit sichtbarem "gestern/morgen"
+      // Wenig Text: der Teaser steht nicht mehr auf dem Blatt, das Vorlesen sagt ihn mit; Vorlesen und Blaettern in einer Leiste
       h("div", { class: "h-flip" },
-        h("p", { class: "h-teaser" }, tx.s),
         h("nav", { class: "h-flipnav", "aria-label": X.swipe },
-          h("button", { type: "button", class: "h-arrow", "data-act": "day-prev", "aria-label": X.prevDay, disabled: ctx.home.off <= -31 || null, on: { click: () => dispatch({ type: "DAY", d: -1 }) } }, h("span", { class: "h-arrow-i", "aria-hidden": "true" }, "‹"), h("span", { class: "h-arrow-t", "aria-hidden": "true" }, X.prevShort)),
-          h("button", { type: "button", class: "h-arrow", "data-act": "day-next", "aria-label": X.nextDay, disabled: ctx.home.off >= 31 || null, on: { click: () => dispatch({ type: "DAY", d: 1 }) } }, h("span", { class: "h-arrow-i", "aria-hidden": "true" }, "›"), h("span", { class: "h-arrow-t", "aria-hidden": "true" }, X.nextShort)))),
+          say({ text: title.join(" ") + ". " + tx.s, lang: ctx.lang, key: "say-day" }),
+          h("button", { type: "button", class: "h-arrow", "data-act": "day-prev", "aria-label": X.prevDay, disabled: ctx.home.off <= -31 || null, on: { click: () => dispatch({ type: "DAY", d: -1 }) } }, h("span", { class: "h-arrow-i", "aria-hidden": "true" }, uiIcon("back")), h("span", { class: "h-arrow-t", "aria-hidden": "true" }, X.prevShort)),
+          h("button", { type: "button", class: "h-arrow", "data-act": "day-next", "aria-label": X.nextDay, disabled: ctx.home.off >= 31 || null, on: { click: () => dispatch({ type: "DAY", d: 1 }) } }, h("span", { class: "h-arrow-i", "aria-hidden": "true" }, uiIcon("next")), h("span", { class: "h-arrow-t", "aria-hidden": "true" }, X.nextShort)))),
       ctx.home.off !== 0 ? h("button", { type: "button", class: "h-today", "data-act": "day-today", on: { click: () => dispatch({ type: "DAY", to0: true }) } }, X.toToday) : null,
       nid ? null : h("p", { class: "h-soonline" }, X.soonLong)));
 }
@@ -186,9 +191,11 @@ function intents(state, X, dispatch) {
     h("button", { type: "button", key: "suchen", class: "h-intent h-intent-such", "data-act": "intent-suchen", on: { click: () => dispatch({ type: "HOME", to: "family", intent: null, focus: "sentence" }) } },
       lineIcon("lupe"), h("span", { class: "h-intent-t" }, X.searchShort), h("span", { class: "visually-hidden" }, ": " + X.search)),
     h("button", { type: "button", key: "alle", class: "h-intent h-intent-alle", "data-act": "intent-alle", on: { click: () => dispatch({ type: "HOME", to: "regal", rtab: "alles", fam: null }) } },
-      lineIcon("grid"), h("span", { class: "h-intent-t" }, X.all), h("span", { class: "visually-hidden" }, ": " + fmt(X.hits, { n: R.IDEAS.length }))));
+      lineIcon("grid"), h("span", { class: "h-intent-t" }, X.all), h("span", { class: "visually-hidden" }, ": " + fmt(X.hits, { n: regalZahl() }))));
 }
 
+/** so viele Kacheln zeigt das Regal (Reiter Alles): Ideen der Familien plus eigene Karten, aus den Daten gezaehlt */
+const regalZahl = () => FAMILIES.reduce((n, f) => n + f.ids.filter((id) => R.byId(id)).length + extras().filter((x) => x.fam.id === f.id).length, 0);
 function grid(items, cls = "") { return h("div", { class: "h-grid " + cls }, items); }
 function section(title, kids, o = {}) {
   return h("section", { class: "h-sec", key: o.key || title, "aria-labelledby": o.id },
@@ -201,7 +208,7 @@ function section(title, kids, o = {}) {
 function freiHero(state, X, dispatch) {
   const go = (text) => dispatch(SLOTS.freiEntry ? { type: "FREI", text } : { type: "HOME", to: "eigene" });
   return h("section", { class: "h-erf", key: "hero", "aria-labelledby": "h-erf-t" },
-    h("h2", { class: "h-erf-t", id: "h-erf-t" }, h("span", { class: "h-erf-sym", "aria-hidden": "true" }, "✦"), X.hero.t),
+    h("h2", { class: "h-erf-t", id: "h-erf-t" }, h("span", { class: "h-erf-sym", "aria-hidden": "true" }, uiIcon("sparkle", { size: 28 })), X.hero.t),
     h("p", { class: "h-erf-s" }, X.hero.s),
     h("form", { class: "h-erf-form", on: { submit: (e) => { e.preventDefault(); const f = e.target.elements.namedItem("frei-satz"); go(f ? String(f.value || "").trim().slice(0, 300) : ""); } } },
       h("label", { class: "visually-hidden", for: "frei-satz" }, X.hero.label),
@@ -216,7 +223,7 @@ function weekRow(ctx, X, dispatch) {
   const tiles = days.map((d) => ideaTile({ idea: d.idea, X, lang: ctx.lang, dispatch, saved: ctx.mine.saved, thumbs: ctx.thumbs, key: "w-" + d.key, extra: X.days[new Date(d.n * R.DAY).getUTCDay()].charAt(0) + X.days[new Date(d.n * R.DAY).getUTCDay()].slice(1).toLowerCase() }));
   return h("section", { class: "h-sec", key: "week", "aria-labelledby": "h-week" },
     h("div", { class: "h-sec-row" }, h("h2", { class: "h-sec-h", id: "h-week" }, X.week),
-      h("button", { type: "button", class: "h-link", "data-act": "tab-tage-home", on: { click: () => dispatch({ type: "HOME", to: "regal", rtab: "tage" }) } }, X.lastDays + " ›")),
+      h("button", { type: "button", class: "h-link", "data-act": "tab-tage-home", on: { click: () => dispatch({ type: "HOME", to: "regal", rtab: "tage" }) } }, X.lastDays, uiIcon("next", { size: 18 }))),
     grid(tiles, "h-week"));
 }
 
@@ -233,17 +240,26 @@ function lastDaysRow(ctx, X, dispatch, n = 7) {
   })), { key: "last", id: "h-last" });
 }
 
+// Startseite (User 29.11. "zu komplex"): der erste Bildschirm zeigt das Tagesblatt und EINE Aktionsgruppe (Hauptknopf,
+// ruhig daneben "Neu erfinden" und "Mehr"). Satzfeld, Absichten, Suche und die Woche liegen unter "Mehr" (home.mehr im
+// Statechart); die Ziele behalten ihre data-act.
 function dayView(state, X, dispatch) {
   const ctx = state.ctx;
-  // Bis der Tag bekannt ist (erster Takt), wartet nur das Blatt; Satz, Absichten und "Eigene Karte" sind sofort da
-  const known = ctx.today !== null, p = known ? dayPrimary(ctx) : null;
+  // Bis der Tag bekannt ist (erster Takt), wartet nur das Blatt; "Neu erfinden" und "Mehr" sind sofort da
+  const known = ctx.today !== null, p = known ? dayPrimary(ctx) : null, mehr = ctx.home.mehr === true;
+  const erfinden = () => dispatch(SLOTS.freiEntry ? { type: "FREI", text: "" } : { type: "HOME", to: "eigene" });
+  const ruhig = h("div", { class: "h-next-row", key: "next" },
+    h("button", { type: "button", class: "btn secondary h-erfinden", "data-act": "erfinden", on: { click: erfinden } }, uiIcon("sparkle", { size: 22, class: "btn-ic" }), X.erfinden),
+    h("button", { type: "button", class: "btn secondary h-mehr", "data-act": "home-mehr", "aria-expanded": mehr ? "true" : "false", "aria-controls": "h-mehr", on: { click: () => dispatch({ type: "HOME_MEHR" }) } },
+      uiIcon("more", { size: 22, class: "btn-ic" }), mehr ? X.weniger : X.mehr));
   return [
     h("div", { class: "h-top", key: "top" },
-      // Raster wie Board Start/Desktop: Blatt | Hauptknopf | Satz, Absichten, Diese Woche (ab 900 px: Blatt links, rechts oben der Knopf)
       h("div", { class: "h-top-a" }, known ? sheet(ctx, X, dispatch) : h("p", { class: "h-wait", role: "status", key: "wait" }, "…")),
-      p ? h("div", { class: "h-top-go" }, primaryBtn(p, dispatch), freiHero(state, X, dispatch)) : h("div", { class: "h-top-go" }, freiHero(state, X, dispatch)),
-      // Board Start v52: Frage als Ueberschrift ueber den Absichten; der Satz-Weg liegt unter "Suchen" (Board Treffer)
-      h("div", { class: "h-top-b" }, h("p", { class: "h-ask-q", key: "askq" }, X.ask), intents(state, X, dispatch), known ? weekRow(ctx, X, dispatch) : null))
+      h("div", { class: "h-top-go", role: "group", "aria-label": X.jetzt }, p ? primaryBtn(p, dispatch) : null, ruhig),
+      mehr ? h("div", { class: "h-top-b", id: "h-mehr", key: "mehr" }, freiHero(state, X, dispatch),
+        h("div", { class: "h-ask-row", key: "askq" }, h("p", { class: "h-ask-q" }, X.ask),
+          say({ text: X.ask + " " + INTENT_ORDER.map((k) => X.intentHead[k]).join(", "), lang: ctx.lang, key: "say-ask" })),
+        intents(state, X, dispatch), known ? weekRow(ctx, X, dispatch) : null) : null)
   ];
 }
 
@@ -350,10 +366,10 @@ function meinsView(state, X, dispatch) {
       return h("li", { key: e.id + e.ts, class: "h-work" },
         h("div", { class: "h-work-pic" }, workPreview(e, ctx.lang)),
         h("div", { class: "h-work-head" }, h("p", { class: "h-work-t" }, t),
-          h("button", { type: "button", class: "h-more", "data-act": "wall-more-" + i, "aria-expanded": open ? "true" : "false", "aria-controls": "wm-" + i, "aria-label": fmt(X.more, { t }), on: { click: () => dispatch({ type: "WMENU", k }) } }, "⋯")),
+          h("button", { type: "button", class: "h-more", "data-act": "wall-more-" + i, "aria-expanded": open ? "true" : "false", "aria-controls": "wm-" + i, "aria-label": fmt(X.more, { t }), on: { click: () => dispatch({ type: "WMENU", k }) } }, uiIcon("more"))),
         h("p", { class: "h-work-d" }, fmtDate(e.ts, ctx.lang)),
         open ? h("div", { class: "h-work-acts", id: "wm-" + i, key: "menu" },
-          nid ? h("button", { type: "button", class: "btn secondary h-small", "data-act": "wall-open-" + i, on: { click: () => dispatch({ type: "OPEN", id: nid }) } }, X.openAgain) : null,
+          nid ? h("button", { type: "button", class: "btn secondary h-small", "data-act": "wall-open-" + i, on: { click: () => dispatch({ type: "OPEN", id: nid, ...(e.p && typeof e.p === "object" ? { params: e.p } : {}) }) } }, X.openAgain) : null,
           h("button", { type: "button", class: "btn secondary h-small", "data-act": "wall-off-" + i, on: { click: () => dispatch({ type: "WALL_OFF", i }) } }, "✕ " + X.takeOff)) : null);
     })));
   } else if (tab === "einladungen") {
@@ -424,7 +440,7 @@ export function headSearch(state, dispatch) {
   return h("div", { class: "h-headsearch", role: "search", key: "headsearch" },
     lineIcon("lupe", "h-ico h-line"),
     h("label", { class: "visually-hidden", for: "h-q" }, X.search),
-    h("input", { id: "h-q", class: "h-input", type: "search", autocomplete: "off", maxlength: "80", placeholder: fmt(X.searchAllPh, { n: R.IDEAS.length }), value: ctx.home.q, on: { input: (e) => dispatch({ type: "QUERY", q: e.target.value, open: true }) } }));
+    h("input", { id: "h-q", class: "h-input", type: "search", autocomplete: "off", maxlength: "80", placeholder: X.searchAllPh, value: ctx.home.q, on: { input: (e) => dispatch({ type: "QUERY", q: e.target.value, open: true }) } }));
 }
 
 // Bild teilen (Entscheidung Integrator, "Foto mitschicken"): Eine Karte bietet in ihrer Anzeigeliste

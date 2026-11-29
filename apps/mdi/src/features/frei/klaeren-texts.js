@@ -5,12 +5,12 @@ export const KLAEREN_TEXTS = {
   de: {
     k_entry: "Neu: erst klären, dann bauen", k_head: "Freie Karte", k_head_mine: "Meine freien Karten",
     k_satz_h: "Was soll es werden?", k_satz_lede: "Ein Satz reicht. Danach fragen wir kurz nach – mit Bildern zum Antippen.",
-    k_satz_label: "Dein Satz", k_bsp: "Zum Beispiel", k_bsp_1: "Snake mit einer Raupe", k_bsp_2: "Umfrage: Wohin am Samstag?", k_bsp_3: "Quiz über Oma Gisela",
+    k_satz_label: "Dein Satz", k_bsp: "Zum Beispiel", k_bsp_1: "Eine Raupe frisst Äpfel", k_bsp_2: "Umfrage: Wohin am Samstag?", k_bsp_3: "Quiz über Oma Gisela",
     k_satz_note: "Noch nichts wird gebaut oder abgebucht. Erst nach deinem „Ja, so bauen“.", k_weiter: "Weiter", k_zusammen: "Zusammenfassung",
     k_mic: "Sprechen statt tippen", k_mic_hoert: "Ich höre zu …", k_mic_nein: "Sprechen geht in diesem Browser nicht. Bitte tippen.", k_mic_fehler: "Das habe ich nicht verstanden. Noch einmal oder tippen.",
     k_mic_note: "Sprechen nutzt die Spracherkennung deines Browsers.",
     k_warten: "Ich überlege mir ein paar kurze Fragen …", k_warten_liste: "Ich schreibe auf, wie wir es bauen …", k_abbrechen: "Abbrechen", k_cancelled: "Abgebrochen. Dein Satz ist noch da.",
-    k_von: "{n} von {m}", k_verstehe: "So verstehe ich dich:", k_aendern: "Ändern", k_tipp: "Tipp ein Bild an.", k_egal: "Egal, überrasch mich",
+    k_von: "{n} von {m}", k_verstehe: "So verstehe ich dich:", k_aendern: "Ändern", k_tipp: "Tipp ein Bild an.", k_egal: "Egal, überrasch mich", k_fertig_bauen: "Fertig bauen", k_so_versuchen: "So versuchen", k_mehr: "Mehr", k_weniger: "Weniger", k_entry_go: "Erzähl deine Idee", k_nachbauen: "Nachbauen", k_mehr_einstellen: "Mehr einstellen", k_aus: "Nachfragen ist gerade aus. Du baust direkt mit dem Formular.",
     k_eigen: "Oder sag es selbst", k_eigen_ph: "ein Wort oder ein Satz", k_eigen_hint: "Höchstens ein Satz.", k_eigen_go: "Prüfen und nehmen",
     k_eigen_busy: "Ich prüfe deine Worte …", k_eigen_ok: "Verstanden: {x}", k_eigen_pending: "Deine Worte gelten, sobald sie geprüft sind.",
     k_bisher: "Bisher gewählt", k_deine: "(deine Worte)", k_egal_kurz: "überrasch mich",
@@ -25,7 +25,7 @@ export const KLAEREN_TEXTS = {
     k_e_daily: "Für heute sind genug Fragen gestellt. Morgen geht es weiter.", k_e_bad: "Die Antwort der KI war nicht brauchbar. Nichts ist passiert – versuch es noch einmal.",
     k_e_gone: "Der Entwurf ist abgelaufen. Bitte noch einmal mit deinem Satz anfangen.", k_e_off: "Das Klären geht gerade nicht. Nichts ist passiert.", k_e_netz: "Gerade kein Netz.",
     k_e_nicht_hier: "Das geht nur in der App mit Konto.", k_e_unknown: "Diese Karte kenne ich nicht.", k_e_conflict: "Das geht bei dieser Karte gerade nicht.", k_e_limit: "Nachbessern ist aufgebraucht.",
-    k_liste_h: "So bauen wir es", k_liste_lede: "Jeder Punkt wird nach dem Bau einzeln geprüft.", k_ehrlich: "Ehrlich gesagt:", k_kosten: "Dauert bis zu {n} Minuten. Kostet {m} Guthaben – nur wenn alles klappt.",
+    k_liste_h: "So bauen wir es", k_liste_lede: "Jeder Punkt wird nach dem Bau einzeln geprüft.", k_ehrlich: "Ehrlich gesagt:", k_kosten: "Bis {n} Min · {m} Guthaben, nur bei Erfolg",
     k_ja: "Ja, so bauen", k_etwas: "Etwas ändern", k_pruefung: "Geprüft wird:",
     k_bauen_h: "Wir bauen deine Karte", k_bauen_lede: "Du kannst die App schließen. Wir sagen Bescheid, wenn sie fertig ist.",
     k_s_plan: "Plan steht", k_s_bau: "Spiel wird gebaut", k_s_probe: "Probespielen lassen", k_s_pruef: "Gegen deine {n} Punkte prüfen", k_st_fertig: "fertig", k_st_wartet: "wartet", k_st_danach: "danach",
@@ -63,17 +63,18 @@ export const KLAEREN_TEXTS = {
     k_nach_guthaben: "Die Nachbesserung ist gelungen, aber dafür fehlt dir 1 Guthaben. Du siehst die vorige Version; abgebucht ist nichts.",
     k_nach_ki: "Die KI war gerade nicht erreichbar – dein Versuch zählt nicht. Du siehst die vorige Version.",
     k_nach_label: "Was soll anders werden? (optional)", k_nach_ph: "z. B. Die Boote sollen schneller werden.",
-    k_behalten_ab: "Behalten. {n} Guthaben ist abgebucht.", k_e_guthaben: "Dafür fehlt dir Guthaben. Abgebucht ist nichts."
+    k_behalten_ab: "Behalten. {n} Guthaben ist abgebucht.", k_e_guthaben: "Dafür fehlt dir Guthaben. Nichts abgebucht. Gutschein im Profil einlösen.",
+    k_e_parallel: "Ein Bau läuft schon. Warte, bis er fertig ist.", k_e_tageslimit: "Für heute genug gebaut. Morgen geht es weiter.", k_e_heute_voll: "Heute voll – morgen wieder. Nichts abgebucht."
   },
   en: {
     k_entry: "New: clarify first, then build", k_head: "Free card", k_head_mine: "My free cards",
     k_satz_h: "What should it be?", k_satz_lede: "One sentence is enough. Then we ask a few quick questions – with pictures to tap.",
-    k_satz_label: "Your sentence", k_bsp: "For example", k_bsp_1: "Snake with a caterpillar", k_bsp_2: "Poll: where to on Saturday?", k_bsp_3: "Quiz about Grandma Gisela",
+    k_satz_label: "Your sentence", k_bsp: "For example", k_bsp_1: "A caterpillar eating apples", k_bsp_2: "Poll: where to on Saturday?", k_bsp_3: "Quiz about Grandma Gisela",
     k_satz_note: "Nothing is built or charged yet. Only after your “Yes, build it”.", k_weiter: "Next", k_zusammen: "Summary",
     k_mic: "Speak instead of typing", k_mic_hoert: "Listening …", k_mic_nein: "Speaking does not work in this browser. Please type.", k_mic_fehler: "I did not get that. Try again or type.",
     k_mic_note: "Speaking uses your browser's speech recognition.",
     k_warten: "Thinking of a few short questions …", k_warten_liste: "Writing down how we build it …", k_abbrechen: "Cancel", k_cancelled: "Cancelled. Your sentence is still there.",
-    k_von: "{n} of {m}", k_verstehe: "This is how I understand you:", k_aendern: "Change", k_tipp: "Tap a picture.", k_egal: "Whatever, surprise me",
+    k_von: "{n} of {m}", k_verstehe: "This is how I understand you:", k_aendern: "Change", k_tipp: "Tap a picture.", k_egal: "Whatever, surprise me", k_fertig_bauen: "Build it now", k_so_versuchen: "Try this", k_mehr: "More", k_weniger: "Less", k_entry_go: "Tell your idea", k_nachbauen: "Remix", k_mehr_einstellen: "More settings", k_aus: "Questions are off right now. You build directly with the form.",
     k_eigen: "Or say it yourself", k_eigen_ph: "a word or a sentence", k_eigen_hint: "One sentence at most.", k_eigen_go: "Check and use",
     k_eigen_busy: "Checking your words …", k_eigen_ok: "Got it: {x}", k_eigen_pending: "Your words count once they are checked.",
     k_bisher: "Chosen so far", k_deine: "(your words)", k_egal_kurz: "surprise me",
@@ -88,13 +89,13 @@ export const KLAEREN_TEXTS = {
     k_e_daily: "Enough questions for today. Back tomorrow.", k_e_bad: "The AI's answer was not usable. Nothing happened – please try again.",
     k_e_gone: "The draft has expired. Please start again with your sentence.", k_e_off: "Clarifying does not work right now. Nothing happened.", k_e_netz: "No connection right now.",
     k_e_nicht_hier: "This only works in the app with an account.", k_e_unknown: "I don't know this card.", k_e_conflict: "That does not work for this card right now.", k_e_limit: "No free fixes left.",
-    k_liste_h: "This is how we build it", k_liste_lede: "Every point is checked one by one after building.", k_ehrlich: "To be honest:", k_kosten: "Takes up to {n} minutes. Costs {m} credit – only if everything works.",
+    k_liste_h: "This is how we build it", k_liste_lede: "Every point is checked one by one after building.", k_ehrlich: "To be honest:", k_kosten: "Up to {n} min · {m} credit, only on success",
     k_ja: "Yes, build it", k_etwas: "Change something", k_pruefung: "Checked:",
     k_bauen_h: "We are building your card", k_bauen_lede: "You can close the app. We let you know when it is ready.",
     k_s_plan: "Plan ready", k_s_bau: "Building the game", k_s_probe: "Test play", k_s_pruef: "Check against your {n} points", k_st_fertig: "done", k_st_wartet: "waiting", k_st_danach: "after",
     k_gespeichert_h: "Order saved", k_bau_nv: "Your build order is saved. The building itself comes in the next step – we'll let you know.", k_bau_nv_kosten: "No credit, nothing is charged.", k_dauer: "Usually 5 to 15 minutes.",
     k_optin_h: "Let me know by", k_optin_push: "Phone notification", k_optin_mail: "E-mail to your account", k_optin_note: "Only for this card. No ads. Only with your tick.",
-    k_optin_err: "I could not save that. Your tick does not count yet.", k_home: "To the start page",
+    k_optin_err: "I could not save that. Your tick does not count yet.", k_home: "Home",
     k_fertig_lade: "Asking for the state of this card …", k_erfuellt: "done", k_fehlt: "missing", k_fehlt_1: "One point is still missing. Nothing is charged.", k_fehlt_n: "{n} points are still missing. Nothing is charged.",
     k_alles: "All points are done.", k_nach: "Fix it", k_nach_sub: "free · {n}× left", k_nach_ok: "Being fixed. {n}× left for free afterwards.", k_nach_wartet: "We rebuild it and check it against your points again. We'll let you know.",
     k_e_bad_request: "The server could not accept that. Nothing happened.", k_e_llm_off: "The AI is not answering right now. Nothing happened – try again shortly.",
@@ -126,7 +127,8 @@ export const KLAEREN_TEXTS = {
     k_nach_guthaben: "The fix worked, but you are missing 1 credit for it. You see the previous version; nothing is charged.",
     k_nach_ki: "The AI could not be reached just now – this try does not count. You see the previous version.",
     k_nach_label: "What should change? (optional)", k_nach_ph: "e.g. The boats should get faster.",
-    k_behalten_ab: "Kept. {n} credit is charged.", k_e_guthaben: "You don't have enough credit for this. Nothing is charged."
+    k_behalten_ab: "Kept. {n} credit is charged.", k_e_guthaben: "Not enough credit. Nothing charged. Redeem a voucher in your profile.",
+    k_e_parallel: "A build is already running. Wait until it is done.", k_e_tageslimit: "Enough built for today. Back tomorrow.", k_e_heute_voll: "Full today – back tomorrow. Nothing charged."
   }
 };
 export function kt(lang, key, vars) {

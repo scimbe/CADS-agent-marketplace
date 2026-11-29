@@ -13,8 +13,8 @@
     "en": "Slide, aim, get closer."
   },
   "howto": {
-    "de": "Zieh wie eine Schleuder zurück und lass los. Der Stein am nächsten zur Mitte gewinnt die Runde. Tastatur: Pfeil links/rechts Richtung, hoch/runter Kraft, Leertaste wirft.",
-    "en": "Pull back like a slingshot and let go. The stone closest to the middle wins the round. Keyboard: left/right direction, up/down power, space throws."
+    "de": "Zurückziehen, loslassen. Nächster zur Mitte gewinnt.",
+    "en": "Pull back, let go. Closest to centre wins."
   },
   "family": "arcade-stock",
   "on": [
@@ -259,8 +259,8 @@
         "default": null,
         "x-field": "media.local",
         "x-label": {
-          "de": "Eigenes Foto (bleibt auf dem Gerät)",
-          "en": "Your photo (stays on this device)"
+          "de": "Foto (nur hier)",
+          "en": "Photo (stays here)"
         }
       },
       "photoUse": {

@@ -62,6 +62,16 @@
       "call": "GET /auth/me",
       "file": "lib/auth.mjs",
       "needle": "/auth/me"
+    },
+    {
+      "call": "GET /api/duell/plan",
+      "file": "lib/duell-plan.mjs",
+      "needle": "/api/duell/plan"
+    },
+    {
+      "call": "GET /api/duell/plan/auftraege",
+      "file": "lib/duell-plan.mjs",
+      "needle": "plan/auftraege"
     }
   ]
 }

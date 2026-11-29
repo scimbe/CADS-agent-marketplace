@@ -121,7 +121,8 @@ test("Pfad-Enumeration bis Tiefe 6: gueltige Konfiguration, Disclosure, keine to
     assert.equal(machine.valid(s.config), null, s.config.join());
     const L = leaf(s); leaves.add(L);
     // Review M2: wer auf dem Regal steht, hat keinen offenen Raum (keine haengende Einladung/Verbindung)
-    if (L === "shelf") assert.ok(machine.matches(s, "raum.allein"), "Regal mit offenem Raum: " + s.config.join());
+    // Strang kanal: Ausnahme ist der verbundene Raum des Gastgebers (Raum ueber Karten) – nie eine haengende Einladung
+    if (L === "shelf") assert.ok(machine.matches(s, "raum.allein") || (machine.matches(s, "raum.verbunden") && s.ctx.raum && s.ctx.raum.role === "host"), "Regal mit offenem Raum: " + s.config.join());
     const acts = actionsOf(s);
     // Disclosure (KONZEPT §7): je Zustand eine Hauptaktion, hoechstens drei Nebenaktionen. Das Regal ist ein Katalog
     // (Liste der Karten), kein Entscheidungszustand; seine Gestaltung gehoert Strang H.
@@ -159,4 +160,28 @@ test("laengere Pfade (ueber Tiefe 6 hinaus): Weitergeben, Senden, Ende sind erre
   let l = go(go(machine.initial(initialContext("de")), { type: "OPEN", id: "bluff" }), { type: "MODE", mode: "link" });
   l = play(go(l, { type: "GO" })); assert.equal(leaf(l), "card.play.send"); assert.ok(l.ctx.link.startsWith("#v2.challenge."));
   l = go(l, { type: "SENT" }); assert.equal(leaf(l), "card.play.wait");
+});
+
+test("Wand \"Weiter bauen\": OPEN {id, params} oeffnet die Karte mit den gespeicherten Einstellungen; ungueltige bleiben Standard", () => {
+  const go = (st, ev) => machine.send(st, { ...ev, rand: [1, 2, 3, 4] });
+  const std = go(machine.initial(initialContext("de")), { type: "OPEN", id: "gruss" }).ctx.params.gruss;   // Standard: keine eigenen Einstellungen
+  const s = go(machine.initial(initialContext("de")), { type: "OPEN", id: "gruss", params: { title: "Für Oma" } });
+  assert.ok(s.config.includes("inhalt.card"));
+  assert.equal(s.ctx.params.gruss.title, "Für Oma");
+  assert.equal(s.ctx.params.gruss.text, cardOf("gruss").manifest.params.properties.text.default, "der Rest bleibt Standard");
+  const bad = go(machine.initial(initialContext("de")), { type: "OPEN", id: "gruss", params: { title: "<b>" } });
+  assert.deepEqual(bad.ctx.params.gruss, std, "ungueltige Einstellungen werden nicht uebernommen");
+});
+
+test("Einstellungen angepasster Karten bleiben auf dem Geraet: gespeichert, nach Neuladen beim Oeffnen zurueck; zu grosse und ungueltige nicht", async () => {
+  const { kontoSaved, cleanGeraetParams } = await import("../src/app/konto-chart.js");
+  const go = (st, ev) => machine.send(st, { ...ev, rand: [1, 2, 3, 4] });
+  let s = go(machine.initial(initialContext("de")), { type: "OPEN", id: "gruss", params: { title: "Für Oma" } });
+  const saved = kontoSaved(s.ctx);
+  assert.equal(saved.params.gruss.title, "Für Oma");
+  const neu = go(machine.initial(initialContext("de", JSON.parse(JSON.stringify(saved)))), { type: "OPEN", id: "gruss" });
+  assert.equal(neu.ctx.params.gruss.title, "Für Oma", "nach Neuladen nicht die Standardkarte");
+  const bad = go(machine.initial(initialContext("de", { params: { gruss: { title: "<b>" } } })), { type: "OPEN", id: "gruss" });
+  assert.equal(bad.ctx.params.gruss, undefined, "ungueltig: Standard");
+  assert.deepEqual(cleanGeraetParams({ gruss: { bild: "x".repeat(5000) }, "../x": {}, ok: [1] }), {});
 });

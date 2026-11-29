@@ -110,7 +110,7 @@ test("Verwerfen gibt zurueck; Absage mit Gegenvorschlag; Genre-Rueckfrage; Krise
   await p.locator('[aria-labelledby="lbl-genre"] [data-v="G1"]').click();
   await p.locator("#frei-text").fill("Tetris mit bunten Steinen");
   await act(p, "send");
-  await p.getByText("Tetris kann die freie Karte noch nicht. Dafür wird nichts abgebucht.").waitFor();
+  await p.getByText("Fallende Steine stapeln kann die freie Karte noch nicht. Dafür wird nichts abgebucht.").waitFor();
   await checks(p, "05-absage", found);
   ff.state.karte = "karte-genre-frage";
   await p.locator("#frei-text").fill("Endless Runner über Brücken");

@@ -20,7 +20,7 @@ test.after(async () => { await b.close(); });
 const failedOf = (r) => Object.entries(r.checks).filter(([, c]) => !c.ok).map(([k]) => k);
 
 test("Bot-Runner: alle sechs Referenzspiele bestehen in der Sandbox (60 s simulierte Zeit je Bot)", async (t) => {
-  for (const name of ["invaders", "breakout", "snake", "rennen", "asteroids", "plattformer"]) {
+  for (const name of ["segelflotte", "mauerbrecher", "schlange", "rennen", "blasenregen", "plattformer"]) {
     const r = await runGame(b, built, { name, code: src(BEISPIELE, name), seed: "e2e", seconds: 60 });
     t.diagnostic(name + ": ok=" + r.ok + " best(idle/random/greedy)=" + ["idle", "random", "greedy"].map((k) => r.bots[k] && r.bots[k].bestScore).join("/") + " overs=" + JSON.stringify(r.checks.gameOverReachable && r.checks.gameOverReachable.overs) + " wall=" + r.sandbox.wallMs + "ms");
     assert.equal(r.ok, true, name + ": " + JSON.stringify(r.error) + " verletzt " + failedOf(r).join(", "));
@@ -59,10 +59,10 @@ test("Negativfaelle: kaputte und boesartige Module werden sauber abgefangen, nic
 });
 
 test("Spielmodus: opaker Rahmen ohne Netz und ohne Zugriff auf die App; Tastatur wirkt; Pause bei Sichtbarkeitsverlust; Neustart", async () => {
-  const { ctx, page, netz, errs } = await openSandbox(b, built, { mode: "play", code: src(BEISPIELE, "invaders"), seed: "spiel" });
+  const { ctx, page, netz, errs } = await openSandbox(b, built, { mode: "play", code: src(BEISPIELE, "segelflotte"), seed: "spiel" });
   const status = async () => JSON.parse((await page.locator("#status").textContent()) || "null");
   await page.waitForFunction(() => document.getElementById("status").textContent.length > 0);
-  assert.deepEqual(JSON.parse(await page.locator("#meta").textContent()), { title: "Segel-Invaders", controls: ["left", "right", "fire"], lives: 3 });
+  assert.deepEqual(JSON.parse(await page.locator("#meta").textContent()), { title: "Segelflotte", controls: ["left", "right", "fire"], lives: 3 });
   const fr = page.frames().find((f) => f.url().startsWith(FRAME));
   assert.equal(await fr.evaluate(() => self.origin), "null", "opaker Ursprung");
   assert.equal(await fr.evaluate(() => { try { return typeof parent.document; } catch (e) { return "gesperrt"; } }), "gesperrt", "kein Zugriff auf die App");
@@ -106,7 +106,7 @@ test("Spielmodus: opaker Rahmen ohne Netz und ohne Zugriff auf die App; Tastatur
 });
 
 test("Protokoll: ungueltige Nachricht an den Rahmen wird mit Grund abgelehnt; Host nimmt nur Nachrichten seines Rahmens", async () => {
-  const { ctx, page } = await openSandbox(b, built, { mode: "play", code: src(BEISPIELE, "snake"), seed: "proto" });
+  const { ctx, page } = await openSandbox(b, built, { mode: "play", code: src(BEISPIELE, "schlange"), seed: "proto" });
   await page.waitForFunction(() => document.getElementById("status").textContent.length > 0);
   // fremder Absender (das Fenster selbst) wird ignoriert
   await page.evaluate(() => window.postMessage({ v: 1, t: "result", report: { ok: true, checks: {}, bots: {} } }, "*"));
@@ -139,7 +139,7 @@ test("Speicher-Wachstum in einer Schleife: das Spiel wird beendet (Absturz an de
   if (r.error.code === "absturz") assert.match(r.error.message, /Heap-Grenze von \d+ MB/);
   else assert.match(r.error.message, /antwortet nicht seit/, "Fenster, nicht die Gesamtfrist");
   assert.ok(Date.now() - t0 < 30000, "beendet ohne die Gesamtfrist abzuwarten");
-  const ok = await runGame(b, built, { name: "snake", code: src(BEISPIELE, "snake"), seed: "e2e", seconds: 60 });
+  const ok = await runGame(b, built, { name: "schlange", code: src(BEISPIELE, "schlange"), seed: "e2e", seconds: 60 });
   assert.equal(ok.ok, true, "naechstes Spiel laeuft normal");
 });
 
@@ -161,7 +161,7 @@ test("Gesamtfrist: Fortschritt verlaengert sie nicht – im Rahmen und im Host",
 });
 
 test("CSP: ausgelieferte Kopfzeile des Rahmens == frameCsp() == iframe.csp des Hosts", async () => {
-  const { ctx, page, served } = await openSandbox(b, built, { mode: "play", code: src(BEISPIELE, "snake"), seed: "csp" });
+  const { ctx, page, served } = await openSandbox(b, built, { mode: "play", code: src(BEISPIELE, "schlange"), seed: "csp" });
   await page.waitForFunction(() => document.getElementById("status").textContent.length > 0);
   const want = frameCsp(FRAME, HOST);
   assert.ok(want.includes("sandbox allow-scripts"));
@@ -173,7 +173,7 @@ test("CSP: ausgelieferte Kopfzeile des Rahmens == frameCsp() == iframe.csp des H
 
 test("Fail closed: ohne oder mit schwaecherer CSP-Kopfzeile laedt der Rahmen nicht und kein Spielcode laeuft", async () => {
   for (const [label, headers] of [["ohne", {}], ["schwaecher", { "Content-Security-Policy": frameCsp(FRAME, HOST).replace("connect-src 'none'", "connect-src *") }]]) {
-    const { ctx, page, served, netz } = await openSandbox(b, built, { mode: "test", code: src(BEISPIELE, "snake"), seed: "zu", seconds: 5, szenarien: [] }, { frameHeaders: headers, hostFristen: { faktor: 0, hostZugabeMs: 0 } });
+    const { ctx, page, served, netz } = await openSandbox(b, built, { mode: "test", code: src(BEISPIELE, "schlange"), seed: "zu", seconds: 5, szenarien: [] }, { frameHeaders: headers, hostFristen: { faktor: 0, hostZugabeMs: 0 } });
     const r = await waitReport(page, 20000);
     assert.equal(r.ok, false, label);
     assert.equal(r.error.code, "watchdog", label);

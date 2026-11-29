@@ -10,7 +10,7 @@ import { createLedger, createLlm } from "../../bau/llm.mjs";
 import { createPruefstand } from "../../bau/pruefen.mjs";
 import { createPipeline, VARIANTEN } from "../../scripts/fk2-p3/pipeline.mjs";
 
-const INV = fs.readFileSync(path.join(ROOT, "src/spiel/beispiele/invaders.js"), "utf8");
+const INV = fs.readFileSync(path.join(ROOT, "src/spiel/beispiele/segelflotte.js"), "utf8");
 const KAPUTT = INV.replace("const speed = 0.5", "const speed = Math.sin(1) * 0 + 0.5").replace('d.emoji("⛵"', 'd.emoji("🔫"');
 const msg = (text, stop = "end_turn") => ({ stop_reason: stop, content: [{ type: "text", text }], usage: { input_tokens: 100, output_tokens: 100 } });
 
@@ -20,7 +20,7 @@ test("P3-Pipeline mit Ersatz-Modell: Reparatur aus Befunden, ehrliches fehlt, Na
   const fake = async (req) => {
     const sys = req.system[1].text, user = typeof req.messages[0].content === "string" ? req.messages[0].content : req.messages[0].content[0].text;
     seen.push({ model: req.model, rolle: sys.match(/^Rolle: (\w+)/)[1], user });
-    if (sys.startsWith("Rolle: PLANER")) return msg(JSON.stringify({ entscheidung: "bauen", absage_grund: "", titel: "Segel-Invaders", hinweise: ["Figuren als Emojis"], spielplan: "wie Vorlage invaders",
+    if (sys.startsWith("Rolle: PLANER")) return msg(JSON.stringify({ entscheidung: "bauen", absage_grund: "", titel: "Segelflotte", hinweise: ["Figuren als Emojis"], spielplan: "wie Vorlage segelflotte",
       haekchen: [{ id: "h1", punkt: "Segelboote kommen in Reihen", machbar: true, grund: "" }, { id: "h2", punkt: "Ich schiesse mit Wasserbomben", machbar: true, grund: "" }, { id: "h3", punkt: "Boote sind Fotos von meinem Boot", machbar: false, grund: "keine Fotos" }] }));
     if (sys.startsWith("Rolle: BAUER")) { bau++; return msg("```js\n" + (bau === 1 ? KAPUTT : INV) + "```"); }
     return msg(JSON.stringify({ punkte: [{ id: "h1", urteil: "erfuellt", beleg: "fleet() Zeile 60" }, { id: "h2", urteil: "fehlt", beleg: "absichtlich fehlt im Test" }], nachbessern: "h2 umsetzen" }));

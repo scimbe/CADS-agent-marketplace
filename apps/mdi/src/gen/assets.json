@@ -227,6 +227,36 @@
     "assets": [],
     "thumbs": []
   },
+  "foto-boss": {
+    "assets": [],
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 9894
+      }
+    ]
+  },
+  "foto-kaputt": {
+    "assets": [],
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 13462
+      }
+    ]
+  },
+  "foto-sticker": {
+    "assets": [],
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 13114
+      }
+    ]
+  },
   "frei": {
     "assets": [],
     "thumbs": []
@@ -257,9 +287,29 @@
     "assets": [],
     "thumbs": []
   },
+  "karte-horoskop": {
+    "assets": [],
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 34222
+      }
+    ]
+  },
   "karte-regel": {
     "assets": [],
     "thumbs": []
+  },
+  "karte-weisheit": {
+    "assets": [],
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 14092
+      }
+    ]
   },
   "lauf": {
     "assets": [],
@@ -279,6 +329,16 @@
     "assets": [],
     "thumbs": []
   },
+  "quiz-gruppe": {
+    "assets": [],
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 30814
+      }
+    ]
+  },
   "quiz-preis": {
     "assets": [],
     "thumbs": []
@@ -287,9 +347,43 @@
     "assets": [],
     "thumbs": []
   },
+  "raum-dazu": {
+    "assets": [],
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 9024
+      }
+    ]
+  },
   "raum-erklaeren": {
     "assets": [],
     "thumbs": []
+  },
+  "raum-farben": {
+    "assets": [],
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 7926
+      }
+    ]
+  },
+  "raum-finger": {
+    "assets": [],
+    "thumbs": []
+  },
+  "raum-groesser": {
+    "assets": [],
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 8784
+      }
+    ]
   },
   "raum-maschine": {
     "assets": [],
@@ -300,6 +394,10 @@
     "thumbs": []
   },
   "raum-papagei": {
+    "assets": [],
+    "thumbs": []
+  },
+  "raum-pommes": {
     "assets": [],
     "thumbs": []
   },
@@ -315,9 +413,49 @@
     "assets": [],
     "thumbs": []
   },
+  "raum-zaehlen": {
+    "assets": [],
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 7038
+      }
+    ]
+  },
   "spiel-dart": {
     "assets": [],
     "thumbs": []
+  },
+  "spiel-raupe": {
+    "assets": [],
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 4568
+      }
+    ]
+  },
+  "spiel-spurwechsel": {
+    "assets": [],
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 4812
+      }
+    ]
+  },
+  "spiel-steinwand": {
+    "assets": [],
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 6746
+      }
+    ]
   },
   "stimme-verzerren": {
     "assets": [],
@@ -381,6 +519,14 @@
     "assets": [],
     "thumbs": []
   },
+  "zug-drei-emojis": {
+    "assets": [],
+    "thumbs": []
+  },
+  "zug-echo": {
+    "assets": [],
+    "thumbs": []
+  },
   "zug-einig": {
     "assets": [],
     "thumbs": []
@@ -388,6 +534,16 @@
   "zug-einkauf": {
     "assets": [],
     "thumbs": []
+  },
+  "zug-gleich": {
+    "assets": [],
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 7828
+      }
+    ]
   },
   "zug-gutschein": {
     "assets": [],
@@ -397,6 +553,20 @@
     "assets": [],
     "thumbs": []
   },
+  "zug-hoeher": {
+    "assets": [],
+    "thumbs": []
+  },
+  "zug-huegel": {
+    "assets": [],
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 8802
+      }
+    ]
+  },
   "zug-kapsel": {
     "assets": [],
     "thumbs": []
@@ -405,7 +575,21 @@
     "assets": [],
     "thumbs": []
   },
+  "zug-kette": {
+    "assets": [],
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 9482
+      }
+    ]
+  },
   "zug-kreis": {
+    "assets": [],
+    "thumbs": []
+  },
+  "zug-linie": {
     "assets": [],
     "thumbs": []
   },
@@ -426,6 +610,10 @@
     "thumbs": []
   },
   "zug-pokal": {
+    "assets": [],
+    "thumbs": []
+  },
+  "zug-rad": {
     "assets": [],
     "thumbs": []
   },
@@ -452,6 +640,16 @@
   "zug-schmuggel": {
     "assets": [],
     "thumbs": []
+  },
+  "zug-schwarm": {
+    "assets": [],
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 10594
+      }
+    ]
   },
   "zug-snack": {
     "assets": [],
@@ -480,6 +678,20 @@
   "zug-umschlag": {
     "assets": [],
     "thumbs": []
+  },
+  "zug-versteck": {
+    "assets": [],
+    "thumbs": []
+  },
+  "zug-vertrauen": {
+    "assets": [],
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 10158
+      }
+    ]
   },
   "zug-wette": {
     "assets": [],

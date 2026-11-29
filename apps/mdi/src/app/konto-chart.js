@@ -242,6 +242,18 @@ export const kontoActions = {
   }
 };
 
+/** Einstellungen angepasster Karten auf dem Geraet: grob bereinigt, je Karte hoechstens PARAMS_MAX Zeichen (keine Fotos). */
+export const PARAMS_MAX = 4000, PARAMS_N = 60;
+export function cleanGeraetParams(v) {
+  const out = {};
+  if (!v || typeof v !== "object" || Array.isArray(v)) return out;
+  for (const [id, p] of Object.entries(v).slice(0, PARAMS_N)) {
+    if (!/^[a-z0-9-]{1,40}$/.test(id) || !p || typeof p !== "object" || Array.isArray(p)) continue;
+    let n; try { n = JSON.stringify(p).length; } catch (e) { continue; }
+    if (n <= PARAMS_MAX) out[id] = p;
+  }
+  return out;
+}
 /** Konto-Teil des Anfangskontexts aus dem Geraetespeicher (bereinigt). */
 export function kontoContext(saved) {
   const s = saved && typeof saved === "object" ? saved : {};
@@ -258,6 +270,8 @@ export function kontoContext(saved) {
 /** Was vom Konto auf dem Geraet bleibt (Gegenstueck zu kontoContext). */
 export function kontoSaved(ctx) {
   const p = ctx.profil;
-  return { device: ctx.device, me: ctx.me, pref: ctx.pref, attempt: ctx.konto.attempt,
+  // Einstellungen angepasster Karten: zuletzt gespeicherte plus die dieser Sitzung (Bereinigung: cleanGeraetParams beim Laden)
+  const params = cleanGeraetParams({ ...(ctx.geraetParams || {}), ...(ctx.params || {}) });
+  return { device: ctx.device, me: ctx.me, pref: ctx.pref, attempt: ctx.konto.attempt, params,
     link: p.via ? { via: p.via, code: p.via === "code" ? p.code : undefined, rev: p.rev, exists: p.exists, remote: p.remote, dirty: p.dirty, at: p.at, age18: p.age18 } : { off: p.off } };
 }

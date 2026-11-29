@@ -1,0 +1,344 @@
+{
+  "id": "spiel-raupe",
+  "version": "1.0.0",
+  "sdk": "mdi-sdk/0.2",
+  "kind": "realtime",
+  "mode": "realtime",
+  "engine": "spiel:raupe",
+  "family": "geschick",
+  "order": 320,
+  "title": {
+    "de": "Raupenlauf",
+    "en": "Caterpillar run"
+  },
+  "teaser": {
+    "de": "Fressen, wachsen, nicht anstoßen.",
+    "en": "Eat, grow, don't bump."
+  },
+  "rule": {
+    "de": "Zeigen oder Pfeile: fressen, nicht anstoßen.",
+    "en": "Point or arrows: eat, don't bump."
+  },
+  "howto": {
+    "de": "Zeigen oder Pfeile: fressen, nicht anstoßen.",
+    "en": "Point or arrows: eat, don't bump."
+  },
+  "grip": "pause",
+  "dur": 60,
+  "players": {
+    "min": 1,
+    "max": 1
+  },
+  "hidden": "none",
+  "uses": [
+    "audio-out"
+  ],
+  "modes": [
+    "alone"
+  ],
+  "play": {
+    "default": "alone",
+    "offer": [
+      "alone"
+    ]
+  },
+  "limits": {
+    "stepBudget": 4000,
+    "stateBytes": 65536
+  },
+  "rt": {
+    "tick": 60,
+    "view": {
+      "w": 360,
+      "h": 640,
+      "fit": "contain"
+    },
+    "numeric": "f64",
+    "net": "none",
+    "maxTicks": 36000,
+    "preview": {
+      "ticks": 80
+    },
+    "controls": {
+      "buttons": [
+        {
+          "id": "left",
+          "kind": "hold",
+          "keys": [
+            "ArrowLeft",
+            "KeyA"
+          ],
+          "zone": "button",
+          "swipe": "left",
+          "label": {
+            "de": "Links",
+            "en": "Left"
+          }
+        },
+        {
+          "id": "up",
+          "kind": "hold",
+          "keys": [
+            "ArrowUp",
+            "KeyW"
+          ],
+          "zone": "button",
+          "swipe": "up",
+          "label": {
+            "de": "Hoch",
+            "en": "Up"
+          }
+        },
+        {
+          "id": "down",
+          "kind": "hold",
+          "keys": [
+            "ArrowDown",
+            "KeyS"
+          ],
+          "zone": "button",
+          "swipe": "down",
+          "label": {
+            "de": "Runter",
+            "en": "Down"
+          }
+        },
+        {
+          "id": "right",
+          "kind": "hold",
+          "keys": [
+            "ArrowRight",
+            "KeyD"
+          ],
+          "zone": "button",
+          "swipe": "right",
+          "label": {
+            "de": "Rechts",
+            "en": "Right"
+          }
+        }
+      ],
+      "pointer": {
+        "max": 1
+      }
+    },
+    "sounds": {
+      "coin": {
+        "synth": "tone",
+        "f0": 880,
+        "f1": 1320,
+        "dur": 0.06,
+        "type": "triangle",
+        "vol": 0.08
+      },
+      "hurt": {
+        "synth": "tone",
+        "f0": 260,
+        "f1": 40,
+        "dur": 0.3,
+        "type": "sawtooth",
+        "vol": 0.12,
+        "haptic": 100
+      },
+      "level": {
+        "synth": "tone",
+        "f0": 520,
+        "f1": 1040,
+        "dur": 0.15,
+        "type": "square",
+        "vol": 0.06
+      }
+    }
+  },
+  "params": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "fig",
+      "ding",
+      "tempo",
+      "feld"
+    ],
+    "properties": {
+      "fig": {
+        "type": "string",
+        "enum": [
+          "🐛",
+          "🐍",
+          "🐉",
+          "🐞"
+        ],
+        "default": "🐛",
+        "x-field": "choice",
+        "x-label": {
+          "de": "Figur",
+          "en": "Figure"
+        },
+        "x-names": {
+          "de": {
+            "🐛": "🐛",
+            "🐍": "🐍",
+            "🐉": "🐉",
+            "🐞": "🐞"
+          },
+          "en": {
+            "🐛": "🐛",
+            "🐍": "🐍",
+            "🐉": "🐉",
+            "🐞": "🐞"
+          }
+        }
+      },
+      "ding": {
+        "type": "string",
+        "enum": [
+          "🍎",
+          "🍓",
+          "🍪",
+          "🥕"
+        ],
+        "default": "🍎",
+        "x-field": "choice",
+        "x-label": {
+          "de": "Ding",
+          "en": "Thing"
+        },
+        "x-names": {
+          "de": {
+            "🍎": "🍎",
+            "🍓": "🍓",
+            "🍪": "🍪",
+            "🥕": "🥕"
+          },
+          "en": {
+            "🍎": "🍎",
+            "🍓": "🍓",
+            "🍪": "🍪",
+            "🥕": "🥕"
+          }
+        }
+      },
+      "tempo": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 3,
+        "default": 2,
+        "x-field": "number",
+        "x-label": {
+          "de": "Tempo",
+          "en": "Speed"
+        },
+        "x-names": {
+          "de": {
+            "1": "🐢",
+            "2": "🐇",
+            "3": "🚀"
+          },
+          "en": {
+            "1": "🐢",
+            "2": "🐇",
+            "3": "🚀"
+          }
+        }
+      },
+      "feld": {
+        "type": "string",
+        "enum": [
+          "yellow",
+          "cream"
+        ],
+        "default": "yellow",
+        "x-field": "choice",
+        "x-label": {
+          "de": "Farbe",
+          "en": "Colour"
+        },
+        "x-names": {
+          "de": {
+            "yellow": "Gelb",
+            "cream": "Creme"
+          },
+          "en": {
+            "yellow": "Yellow",
+            "cream": "Cream"
+          }
+        }
+      }
+    }
+  },
+  "parts": [
+    {
+      "id": "figur",
+      "params": [
+        "fig",
+        "ding"
+      ],
+      "label": {
+        "de": "Figur",
+        "en": "Figure"
+      },
+      "at": [
+        0.5,
+        0.55
+      ]
+    },
+    {
+      "id": "regeln",
+      "params": [
+        "tempo",
+        "feld"
+      ],
+      "label": {
+        "de": "Tempo und Farbe",
+        "en": "Speed and colour"
+      },
+      "at": [
+        0.5,
+        0.12
+      ]
+    }
+  ],
+  "variants": [
+    {
+      "id": "spiel-raupe-drache",
+      "title": {
+        "de": "Drachenlauf",
+        "en": "Dragon run"
+      },
+      "teaser": {
+        "de": "Ein Drache mit Keks-Hunger.",
+        "en": "A dragon hungry for cookies."
+      },
+      "params": {
+        "fig": "🐉",
+        "ding": "🍪",
+        "tempo": 3
+      }
+    },
+    {
+      "id": "spiel-raupe-garten",
+      "title": {
+        "de": "Gartenlauf",
+        "en": "Garden run"
+      },
+      "teaser": {
+        "de": "Langsam durchs Beet.",
+        "en": "Slowly through the garden."
+      },
+      "params": {
+        "fig": "🐞",
+        "ding": "🥕",
+        "tempo": 1,
+        "feld": "cream"
+      }
+    }
+  ],
+  "thumb": {
+    "src": "shot",
+    "file": "thumb.webp",
+    "alt": {
+      "de": "Raupenlauf",
+      "en": "Caterpillar run"
+    }
+  }
+}

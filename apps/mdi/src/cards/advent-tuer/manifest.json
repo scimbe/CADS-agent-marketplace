@@ -14,8 +14,8 @@
     "en": "Design a door for someone and send it."
   },
   "howto": {
-    "de": "Das Türchen lässt sich jederzeit öffnen. Die Nummer sagt nur, für welchen Tag es gedacht ist.",
-    "en": "The door opens any time. The number only says which day it is meant for."
+    "de": "Jederzeit öffnen. Die Nummer zeigt nur den Tag.",
+    "en": "Opens any time. The number marks the day."
   },
   "players": {
     "min": 1,
@@ -238,8 +238,8 @@
         "default": null,
         "x-field": "weather",
         "x-label": {
-          "de": "Wetterbericht auf die Karte",
-          "en": "Weather report on the card"
+          "de": "Wetter auf Karte",
+          "en": "Weather on card"
         }
       },
       "gi": {
@@ -401,7 +401,7 @@
   "receive": {
     "accept": {
       "de": "Eigenes Türchen machen",
-      "en": "Make your own door"
+      "en": "Make own door"
     },
     "decline": {
       "de": "Weiter",

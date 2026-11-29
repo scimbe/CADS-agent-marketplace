@@ -54,7 +54,14 @@ export async function open(b, { view = "phone390", lang = "de", scheme = "light"
 }
 // Karte oeffnen: steht sie nicht auf der aktuellen Seite (Startseite zeigt nur das Blatt und diese Woche), dann ueber das Regal,
 // wo jede Karte des Registers eine Kachel hat (Strang H)
+/** Startseite: "Mehr" aufklappen (Absichten, Suche, Woche, Satzfeld liegen darunter); nichts tun, wenn es offen oder nicht da ist */
+export async function oeffneMehr(p) {
+  const m = p.locator('[data-act="home-mehr"][aria-expanded="false"]');
+  if (await m.count()) { await m.first().click(); await p.locator("#h-mehr").waitFor(); }
+}
+
 export async function act(p, id) {
+  if (!(await p.locator('[data-act="' + id + '"]').count())) await oeffneMehr(p);
   const l = p.locator('[data-act="' + id + '"]').first();
   if (id.startsWith("open-") && !(await l.count())) {
     const alle = p.locator('[data-act="intent-alle"]');

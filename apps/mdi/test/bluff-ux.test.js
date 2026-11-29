@@ -64,6 +64,6 @@ test("Ergebnis erklaert jede Karte; Summe der Kartenpunkte = Spielstand; status 
 test("Vorschau: ein Satz Regel mit Ziel, keine Frage", () => {
   const st = bluff.init({ params: P });
   const v = bluff.view(bluff.observe(st, 0), 0, { lang: "de", preview: true });
-  assert.match(texts(v)[0], /schwindeln.*Wer mehr Punkte hat, gewinnt\./);
+  assert.match(texts(v)[0], /schwindelt.*Mehr Punkte gewinnt\./); // Guss-Kurztext (<= 8 Woerter)
   assert.equal(choice(v), null);
 });

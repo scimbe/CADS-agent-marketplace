@@ -22,7 +22,7 @@
 //   MDI_BAU_TAGESGRENZE_USD  nur zum Senken der Tagesgrenze (Messlaeufe, z. B. A10 mit hartem Deckel); hoeher als
 //                            KOSTEN.jeTagUsd ist ein Startfehler
 //   MDI_BAU_POLL_MS          Abstand der Abfragen bei leerer Warteschlange (Standard 5000)
-//   MDI_BAU_MODELL_DOUBLE    1 = Modell-Double statt API (nur Staging/Tests: baut immer die Vorlage invaders)
+//   MDI_BAU_MODELL_DOUBLE    1 = Modell-Double statt API (nur Staging/Tests: baut immer die Vorlage segelflotte)
 import { PRICES } from "./llm.mjs";
 
 export const KOSTEN = Object.freeze({ jeAuftragUsd: 0.25, jeTagUsd: 5 });

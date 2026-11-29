@@ -244,9 +244,9 @@ test("Policy ohne Fehlalarme (Liste statt Bereiche) und Statik ohne parent-Fehla
   assert.deepEqual(checkSpielSource("function childRock(g, parent, size) { return { x: parent.x, s: size }; }\nexport default { title: \"t\" };"), []);
   assert.match(checkSpielSource("function a(parent) { return parent; }\nfunction b() { return parent.x; }\nexport default { a, b };").join(" "), /Global parent/);
   assert.match(checkSpielSource("export default { update(s) { parent.document.body.textContent = 1; } };").join(" "), /Global parent/);
-  assert.deepEqual([...VORLAGEN], ["invaders", "snake", "plattformer", "memory"]);
+  assert.deepEqual([...VORLAGEN], ["segelflotte", "schlange", "plattformer", "paare"]);
   const p = praefix();
-  for (const s of ["Bot-Regeln fuer Runden- und Brettspiele", "Zwischenpunkte je Zug", "Vorlage memory.js", "Szenario-Bots", "figur_bewegt"]) assert.ok(p.includes(s), s);
+  for (const s of ["Bot-Regeln fuer Runden- und Brettspiele", "Zwischenpunkte je Zug", "Vorlage paare.js", "Szenario-Bots", "figur_bewegt"]) assert.ok(p.includes(s), s);
 });
 
 test("Review S1: Pruef-Dienst getrennt (nur /pruefe und /fotos, Eingaben geprueft), Client mit gleicher Schnittstelle; Browser ohne WebRTC", async () => {
@@ -353,4 +353,25 @@ test("B1: Schreibtest beim Start – ein nicht beschreibbarer Kostenbuch-Ordner 
     assert.deepEqual([zeile.ok, zeile.why, zeile.dir, zeile.code], [false, "state-nicht-beschreibbar", dir, "EACCES"]);
     assert.deepEqual(holen, [], "kein Auftrag geholt");
   } finally { fs.chmodSync(dir, 0o755); }
+});
+
+// Rechte-Durchsicht 29.11.: harte Marken-Pruefung im Bau-Worker mit derselben Liste/Funktion wie das Harness-Gate (scripts/marken.mjs)
+test("Marken: Spieltexte mit Sperrlisten-Namen sind Policy-Befunde, Notizen keine Kundensaetze, Titel wird neutral (Log ohne Kundentext)", async () => {
+  const { NEUTRAL_TITEL } = await import("../bau/pipeline.mjs");
+  assert.ok(checkPolicy('export default { title: "Pac-Mann Jagd" };').some((b) => /Pac-Man/.test(b)), "Fast-Treffer im Code");
+  assert.ok(checkPolicy('const t = "Memory";').some((b) => /Memory/.test(b)), "Memory ist Wortmarke");
+  assert.deepEqual(checkPolicy('export default { title: "Segelabwehr" };'), []);
+  assert.ok(checkTexte(["Wie bei Tetris"]).length > 0);
+  assert.equal(istKundensatz("Das Spiel sieht aus wie Super Mario."), false);
+  const pruef = { async pruefe() { return { ok: true, policy: [], report: { ok: true, controls: ["left"], checks: {}, bots: {}, szenarien: [] } }; }, async fotos() { return { shots: [], status: null, errs: [] }; } };
+  const logs = [], ledger = () => createLedger({ cap: 1 });
+  const p = createBauPipeline({ llm: createLlm({ ledger: ledger(), fake: modellDouble() }), pruef, rollen: ROLLEN_STANDARD, log: (x) => logs.push(x) });
+  const e = await p.bauen({ ...AUFTRAG, titel: "Mein Tetris-Turm" }, { signal: new AbortController().signal, ledger: ledger() });
+  assert.equal(e.ok, true);
+  assert.equal(e.titel, NEUTRAL_TITEL.de);
+  const m = logs.find((x) => x.event === "fk2-bau-marke");
+  assert.deepEqual(m && m.namen, ["Tetris"]);
+  assert.ok(!JSON.stringify(logs).includes("Turm"), "kein Kundentext im Log");
+  const ok = await p.bauen(AUFTRAG, { signal: new AbortController().signal, ledger: ledger() });
+  assert.equal(ok.titel, AUFTRAG.titel, "ohne Treffer bleibt der Titel");
 });

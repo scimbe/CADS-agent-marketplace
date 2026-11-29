@@ -1,0 +1,339 @@
+{
+  "id": "karte-horoskop",
+  "version": "1.0.0",
+  "sdk": "mdi-sdk/0.2",
+  "kind": "card",
+  "mode": "static",
+  "engine": "poster:card",
+  "family": "gruessen",
+  "order": 41,
+  "title": {
+    "de": "Spaß-Horoskop",
+    "en": "Fun horoscope"
+  },
+  "teaser": {
+    "de": "✨ Nur Spaß! Zeile wählen, schicken.",
+    "en": "✨ Just for fun! Pick a line, send."
+  },
+  "howto": {
+    "de": "✨ Nur Spaß! Zeile wählen, schicken.",
+    "en": "✨ Just for fun! Pick a line, send."
+  },
+  "players": {
+    "min": 1,
+    "max": 1
+  },
+  "hidden": "none",
+  "uses": [],
+  "limits": {
+    "stepBudget": 1,
+    "stateBytes": 4096
+  },
+  "dur": 30,
+  "params": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "x",
+      "st",
+      "pair",
+      "sk"
+    ],
+    "properties": {
+      "x": {
+        "type": "string",
+        "maxLength": 90,
+        "pattern": "^[^\\u0000-\\u001f\\u007f<>]*$",
+        "default": "Die Sterne sagen: Heute wird ein Keks-Tag.",
+        "x-default": {
+          "en": "The stars say: today is a cookie day."
+        },
+        "x-field": "text",
+        "x-model": true,
+        "x-label": {
+          "de": "Text",
+          "en": "Text"
+        },
+        "x-suggest": {
+          "de": [
+            "Die Sterne sagen: Heute wird ein Keks-Tag.",
+            "Mars steht schief. Bleib einfach im Bett.",
+            "Ein Fremder lächelt dich an. Lächle zurück.",
+            "Heute klappt alles. Fast alles. Manches."
+          ],
+          "en": [
+            "The stars say: today is a cookie day.",
+            "Mars is crooked. Just stay in bed.",
+            "A stranger smiles at you. Smile back.",
+            "Everything works today. Almost. Some things."
+          ]
+        }
+      },
+      "st": {
+        "type": "string",
+        "enum": [
+          "zettel",
+          "druck",
+          "stempel",
+          "herz",
+          "advent"
+        ],
+        "default": "druck",
+        "x-field": "choice",
+        "x-label": {
+          "de": "Stil",
+          "en": "Style"
+        },
+        "x-names": {
+          "de": {
+            "advent": "Advent",
+            "druck": "Druck",
+            "zettel": "Zettel",
+            "stempel": "Stempel",
+            "herz": "Herz"
+          },
+          "en": {
+            "advent": "Advent",
+            "druck": "Print",
+            "zettel": "Note",
+            "stempel": "Stamp",
+            "herz": "Heart"
+          }
+        }
+      },
+      "pair": {
+        "type": "string",
+        "enum": [
+          "advent",
+          "p0",
+          "p1",
+          "p2",
+          "p3",
+          "p4",
+          "p5",
+          "p6",
+          "p7"
+        ],
+        "default": "p1",
+        "x-field": "pair",
+        "x-label": {
+          "de": "Farbe",
+          "en": "Colour"
+        },
+        "x-pairs": {
+          "advent": [
+            "#0f5132",
+            "#ffd400"
+          ],
+          "p0": [
+            "#ffd400",
+            "#ff3b1d"
+          ],
+          "p1": [
+            "#2b4bff",
+            "#ffe600"
+          ],
+          "p2": [
+            "#ff4fa3",
+            "#0a7f55"
+          ],
+          "p3": [
+            "#14c872",
+            "#ff3da5"
+          ],
+          "p4": [
+            "#ff6a1f",
+            "#1b2bd8"
+          ],
+          "p5": [
+            "#c8ff00",
+            "#7a1fff"
+          ],
+          "p6": [
+            "#ffffff",
+            "#ff2d2d"
+          ],
+          "p7": [
+            "#7ee0ff",
+            "#ff5a1f"
+          ]
+        }
+      },
+      "sk": {
+        "type": "array",
+        "maxItems": 8,
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "e",
+            "x",
+            "y",
+            "r",
+            "z"
+          ],
+          "properties": {
+            "e": {
+              "type": "string",
+              "enum": [
+                "🐸",
+                "🦆",
+                "🐙",
+                "🦝",
+                "🐌",
+                "🦖",
+                "🍕",
+                "🌮",
+                "🍩",
+                "🥨",
+                "🍟",
+                "🧃",
+                "🚀",
+                "🛸",
+                "👽",
+                "🪐",
+                "🌟",
+                "☄️",
+                "💥",
+                "🔥",
+                "💀",
+                "🤡",
+                "🌀",
+                "⚡",
+                "🎃",
+                "👻",
+                "🦇",
+                "🕷️",
+                "🧛",
+                "🕸️",
+                "💛",
+                "🌻",
+                "✨",
+                "🫶",
+                "🌈",
+                "☀️",
+                "🎄",
+                "⭐",
+                "🎁",
+                "❄️",
+                "⛄",
+                "🍪",
+                "🤖",
+                "🦄",
+                "🐝",
+                "🪁"
+              ]
+            },
+            "x": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "y": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "r": {
+              "type": "number",
+              "minimum": -3.14,
+              "maximum": 3.14
+            },
+            "z": {
+              "type": "number",
+              "minimum": 0.5,
+              "maximum": 2.5
+            }
+          }
+        },
+        "default": [
+          {
+            "e": "🌟",
+            "x": 0.9,
+            "y": 0.08,
+            "r": 0.2,
+            "z": 0.8
+          },
+          {
+            "e": "🪐",
+            "x": 0.1,
+            "y": 0.92,
+            "r": -0.3,
+            "z": 0.8
+          }
+        ],
+        "x-field": "stickers",
+        "x-set": "weltall",
+        "x-label": {
+          "de": "Sticker",
+          "en": "Stickers"
+        }
+      }
+    }
+  },
+  "parts": [
+    {
+      "id": "text",
+      "params": [
+        "x"
+      ],
+      "label": {
+        "de": "Text",
+        "en": "Text"
+      }
+    },
+    {
+      "id": "stil",
+      "params": [
+        "st"
+      ],
+      "label": {
+        "de": "Stil",
+        "en": "Style"
+      },
+      "at": [
+        0.5,
+        0.1
+      ]
+    },
+    {
+      "id": "farbe",
+      "params": [
+        "pair"
+      ],
+      "label": {
+        "de": "Farbe",
+        "en": "Colour"
+      },
+      "at": [
+        0.05,
+        0.5
+      ]
+    },
+    {
+      "id": "sticker",
+      "params": [
+        "sk"
+      ],
+      "label": {
+        "de": "Sticker",
+        "en": "Stickers"
+      },
+      "at": [
+        0.85,
+        0.2
+      ]
+    }
+  ],
+  "modes": [
+    "link"
+  ],
+  "thumb": {
+    "src": "shot",
+    "file": "thumb.webp",
+    "alt": {
+      "de": "Spaß-Horoskop",
+      "en": "Fun horoscope"
+    }
+  }
+}

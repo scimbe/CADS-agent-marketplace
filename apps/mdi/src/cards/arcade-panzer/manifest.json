@@ -13,8 +13,8 @@
     "en": "Read the wind, find the angle, hit."
   },
   "howto": {
-    "de": "Zieh wie eine Schleuder vom Ziel weg und lass los. Achte auf den Wind. Tastatur: Pfeil hoch/runter Winkel, links/rechts Kraft, Leertaste feuert.",
-    "en": "Pull back like a slingshot and let go. Mind the wind. Keyboard: up/down angle, left/right power, space fires."
+    "de": "Wie eine Schleuder ziehen, loslassen. Wind beachten.",
+    "en": "Pull back, let go. Mind the wind."
   },
   "family": "arcade-panzer",
   "on": [
@@ -257,8 +257,8 @@
         "default": null,
         "x-field": "media.local",
         "x-label": {
-          "de": "Eigenes Foto (bleibt auf dem Gerät)",
-          "en": "Your photo (stays on this device)"
+          "de": "Foto (nur hier)",
+          "en": "Photo (stays here)"
         }
       },
       "photoUse": {

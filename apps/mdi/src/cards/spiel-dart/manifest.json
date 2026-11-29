@@ -13,12 +13,12 @@
     "en": "Three darts. Then it's your turn."
   },
   "howto": {
-    "de": "Zielen mit Finger oder Maus. Halten lässt die Kraft pendeln, loslassen wirft; zu stark fliegt hoch, zu schwach tief. Wann du wirfst, ändert die Streuung nicht: Das Zittern zeigt nur, wie weit die Hand ausschlagen kann.",
-    "en": "Aim with a finger or the mouse. Holding swings the power, letting go throws; too hard flies high, too soft low. When you throw does not change the spread: the wobble only shows how far the hand can drift."
+    "de": "Zielen, halten für Kraft, loslassen zum Werfen.",
+    "en": "Aim, hold for power, release to throw."
   },
   "rule": {
-    "de": "Wirf deine drei Pfeile. Genau auf null, der letzte Pfeil ein Double – oder eine der anderen Spielarten.",
-    "en": "Throw your three darts. Exactly to zero, the last dart a double – or one of the other games."
+    "de": "Drei Pfeile je Runde. Genau auf null.",
+    "en": "Three darts per turn. Exactly to zero."
   },
   "seats": {
     "de": [

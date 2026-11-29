@@ -23,8 +23,8 @@
     "en": "Blurry is a feature here."
   },
   "howto": {
-    "de": "Dein Foto bleibt auf diesem Handy. Der Link trägt nur Text, Stil und Sticker.",
-    "en": "Your photo stays on this phone. The link carries only text, style and stickers."
+    "de": "Dein Foto bleibt auf diesem Handy.",
+    "en": "Your photo stays on this phone."
   },
   "uses": [
     "image"

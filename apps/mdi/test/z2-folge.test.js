@@ -26,7 +26,7 @@ test("jede Variante einer Zug- oder Duellkarte hat einen eigenen Regelsatz (de/e
     assert.notEqual(v.rule.de, base.de, id + "/" + v.id + ": Satz der Grundkarte");
     n++;
   }
-  assert.equal(n, 34, "Varianten geprueft (Z1: 19, Z2: 15)");
+  assert.equal(n, 43, "Varianten geprueft (Z1: 19, Z2: 15, Guss A Duell: 5, Guss C: 4)");
 });
 
 for (const lang of ["de", "en"]) {

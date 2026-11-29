@@ -13,8 +13,8 @@
     "en": "Two flippers, one gap."
   },
   "howto": {
-    "de": "Tipp links oder rechts: die Klappe schlägt. Lass den Ball nicht durch die Lücke. Tastatur: Pfeil links und Pfeil rechts schlagen die Klappen.",
-    "en": "Tap left or right: that flipper swings. Don't let the ball through the gap. Keyboard: left and right arrows swing the flippers."
+    "de": "Tipp links oder rechts: die Klappe schlägt.",
+    "en": "Tap left or right to flip."
   },
   "family": "arcade-kick",
   "dur": 120,
@@ -255,8 +255,8 @@
         "default": null,
         "x-field": "media.local",
         "x-label": {
-          "de": "Eigenes Foto (bleibt auf dem Gerät)",
-          "en": "Your photo (stays on this device)"
+          "de": "Foto (nur hier)",
+          "en": "Photo (stays here)"
         }
       },
       "photoUse": {
