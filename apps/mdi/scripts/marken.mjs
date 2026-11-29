@@ -47,7 +47,7 @@ export function sperrTreffer(text, liste, { gemeinPruefen = true } = {}) {
         if (c === e.s) { best = { name: e.n, art: "TREFFER", wort: ws.slice(i, i + n).join(" ") }; break; }
         if (e.gemein) continue;
         if (n === 1 && e.s.length >= 6 && c.length > e.s.length && c.includes(e.s)) { best = { name: e.n, art: "TREFFER", wort: c }; break; }
-        if (e.s.length >= 5 && n <= k && !(liste.erlaubt && liste.erlaubt.has(c))) {
+        if (e.s.length >= 5 && n <= k && Math.abs(c.length - e.s.length) <= 1 && !(liste.erlaubt && liste.erlaubt.has(c))) {
           const d = lev(c, e.s, 2);
           if (d <= (e.s.length >= 8 && n === 1 && k === 1 ? 2 : 1)) { best = best || { name: e.n, art: "FAST", wort: ws.slice(i, i + n).join(" ") }; }
         }
