@@ -1,6 +1,7 @@
 // Ansicht = reine Funktion des Statechart-Zustands (gegen A2). Was sichtbar ist, entscheidet nur matches()/ctx;
 // CSS kennt nur Darstellung. Je Zustand hoechstens eine Hauptaktion, hoechstens drei Nebenaktionen (04-ux/disclosure).
 import { h } from "./dom.js";
+import { icon } from "./icons.js";
 import { machine } from "../app/machine.js";
 import { texts, fmt } from "../app/texts.js";
 import { cardOf, ORDER, modesOf, manifestOf } from "../cards/index.js";
@@ -37,15 +38,15 @@ function winnerName(card, X, lang, st, mode, mine) {
 // Eigener Titel der Karte (params.title, Strang Z2) steht vor dem Manifesttitel; leer = Manifesttitel, kein Ersatztext
 function title(card, lang, params) { const t = params && typeof params.title === "string" ? params.title.trim() : ""; return t || card.manifest.title[lang] || card.manifest.title.de; }
 
-/** Symbol je Aktion (System-Emoji, keine fremden Bilder): wer nicht liest, erkennt die Aktion am Bild. Ein Eintrag je
- *  data-act; go-<modus> wie go. Unbekannte Aktionen haben kein Symbol (Test: test/ux-icons.test.js prueft die Abdeckung). */
+/** Symbol je Aktion (eigener SVG-Satz src/ui/icons.js, keine Emoji als Bedienzeichen): wer nicht liest, erkennt die Aktion am
+ *  Bild. Ein Eintrag je data-act; go-<modus> wie go. Unbekannte Aktionen haben kein Symbol (test/ux-icons.test.js: Abdeckung). */
 export const ACT_ICON = Object.freeze({
-  go: "▶️", play: "▶️", accept: "▶️", decline: "✖️", cancel: "✖️", back: "↩️", "to-shelf": "🏠", "k-home": "🏠", done: "✔️", close: "✔️", sent: "✔️",
-  share: "📤", copy: "📋", again: "🔁", retry: "🔁", "ki-again": "🔁", reinvite: "📨", "cover-ok": "👀", customize: "🎨", stil: "🎨",
-  robot: "♻️", "k-nachbauen": "♻️", melden: "🚩", "k-melden": "🚩", "k-melden-open": "🚩", "report-send": "🚩", "appeal-send": "📨",
-  klaeren: "💡", "k-go": "➡️", "k-fertig-bauen": "🛠️", "k-ja": "✅", "k-etwas": "✏️", "k-stand": "⏳", "k-neu": "🔄", "k-probe": "▶️", "k-probe-zu": "⏹️",
-  "k-nach": "🔧", "k-behalten": "💾", "mehr-einstellen": "⚙️", login: "🔑", logout: "🚪", "link-account": "🔗", send: "🚀", create: "🚀",
-  mine: "🗂️", deck: "🃏", bild: "🖼️", "bild-go": "🖼️", "bild-take": "✅", take: "✅", refine: "✏️", drop: "🗑️", delete: "🗑️", export: "💾", daten: "🗂️"
+  go: "play", play: "play", accept: "play", decline: "close", cancel: "close", back: "back", "to-shelf": "home", "k-home": "home", done: "check", close: "check", sent: "check",
+  share: "share", copy: "copy", again: "again", retry: "again", "ki-again": "again", reinvite: "send", "cover-ok": "eye", customize: "palette", stil: "palette",
+  robot: "remix", "k-nachbauen": "remix", melden: "flag", "k-melden": "flag", "k-melden-open": "flag", "report-send": "flag", "appeal-send": "send",
+  klaeren: "bulb", "k-go": "next", "k-fertig-bauen": "build", "k-ja": "check", "k-etwas": "edit", "k-stand": "clock", "k-neu": "again", "k-probe": "play", "k-probe-zu": "stop",
+  "k-nach": "edit", "k-behalten": "download", "mehr-einstellen": "settings", login: "login", logout: "logout", "link-account": "link", send: "send", create: "send",
+  mine: "folder", deck: "cards", bild: "image", "bild-go": "image", "bild-take": "check", take: "check", refine: "edit", drop: "trash", delete: "trash", export: "download", daten: "folder"
 });
 export const actIcon = (id) => ACT_ICON[id] || (/^go-/.test(String(id)) ? ACT_ICON.go : null);
 
@@ -229,7 +230,7 @@ function fieldControls(card, part, params, X, lang, dispatch, ctx = {}) {
         if (p["x-dice"]) {
           const next = (Math.imul(v ^ 0x5bd1e995, 2654435761) >>> 0) % (p.maximum - p.minimum + 1) + p.minimum;
           return h("div", { class: "field", key }, label ? h("p", { class: "seg-label", id: "lbl-" + key }, label) : null,
-            h("button", { type: "button", class: "btn secondary", "data-act": "dice-" + key, "aria-describedby": label ? "lbl-" + key : "dlg-title", on: { click: () => set(next) } }, "🎲 " + (lang === "en" ? "New course" : "Neue Strecke")));
+            h("button", { type: "button", class: "btn secondary", "data-act": "dice-" + key, "aria-describedby": label ? "lbl-" + key : "dlg-title", on: { click: () => set(next) } }, icon("dice", { size: 20 }), lang === "en" ? "New course" : "Neue Strecke"));
         }
         const unit = p["x-unit"] ? " " + (p["x-unit"][lang] || p["x-unit"].de) : "";
         return h("div", { class: "field", key }, label ? h("label", { for: id }, label) : null,
@@ -277,13 +278,13 @@ export function view(state, dispatch, env = {}) {
   // Wenig Text: jede Aktion traegt ihr Symbol (ACT_ICON) vor dem kurzen Wort; der Name des Knopfs bleibt der Text
   const btn = (act, cls) => { const ic = actIcon(act.id);
     return h("button", { type: "button", class: "btn " + cls + (act.cls ? " " + act.cls : ""), key: act.id, "data-act": act.id, "data-ux": act.ux || null, disabled: act.disabled ? true : null, on: { click: () => dispatch(act.ev) } },
-      act.sub ? [h("span", { class: "btn-t", key: "t" }, ic ? h("span", { class: "btn-ic", "aria-hidden": "true" }, ic) : null, act.label), h("span", { class: "btn-sub", key: "s" }, act.sub)]
-        : ic ? [h("span", { class: "btn-ic", key: "i", "aria-hidden": "true" }, ic), act.label] : act.label); };
+      act.sub ? [h("span", { class: "btn-t", key: "t" }, ic ? icon(ic, { size: 20, class: "btn-ic" }) : null, act.label), h("span", { class: "btn-sub", key: "s" }, act.sub)]
+        : ic ? [icon(ic, { size: 20, class: "btn-ic" }), act.label] : act.label); };
 
   // Spielkopf in der Familienfarbe (Canvas v54 Bote1/GFlugStart): Farbe und Tinte aus der Familie (D, Kontrast geprueft)
   const fam = card && L.startsWith("card.") ? familyOf(catalogIdOf(card.manifest.id)) || family(card.manifest.family) : null;
   const head = h("header", { class: "bar" + (headBack ? "" : " bar-noback") + (fam ? " bar-fam" : ""), key: "bar", style: fam ? { "--hb": fam.color, "--hc": fam.ink } : null },
-    headBack ? h("button", { type: "button", class: "icon", "aria-label": X.back, "data-act": "back", on: { click: () => dispatch({ type: "BACK" }) } }, "←") : h("span", { class: "icon-gap" }),
+    headBack ? h("button", { type: "button", class: "icon", "aria-label": X.back, "data-act": "back", on: { click: () => dispatch({ type: "BACK" }) } }, icon("back")) : h("span", { class: "icon-gap" }),
     h("h1", { class: "brand" + (homeR && !homeR.heading ? " home" : "") }, heading),
     m("raum.verbunden") ? h("span", { class: "badge", role: "status" }, X.connected)
       // Board Meins: auf „Mein Regal“ selbst keine Kopfknoepfe, damit die Ueberschrift ungekuerzt bleibt
@@ -482,7 +483,7 @@ function dialogLayer(card, ctx, X, dispatch, acts, state) {
     h("div", { class: "dialog", role: "dialog", "aria-modal": "true", "aria-labelledby": "dlg-title", "data-part": ctx.part, id: "dialog" },
       h("div", { class: "dlg-head" },
         h("h2", { id: "dlg-title", class: "t-label" }, label),
-        h("button", { type: "button", class: "icon", "aria-label": X.close, "data-act": "close-x", on: { click: () => dispatch({ type: "CLOSE" }) } }, "✕")),
+        h("button", { type: "button", class: "icon", "aria-label": X.close, "data-act": "close-x", on: { click: () => dispatch({ type: "CLOSE" }) } }, icon("close"))),
       host ? hostControls(card, part, ctx, X, dispatch) : [h("p", { class: "hint", key: "dh" }, X.dialogHint),
         fieldControls(card, part, G.paramsOf(ctx), X, ctx.lang, dispatch, ctx),
         // Strang K: "Mit KI" fuer Teile mit KI-faehigen Feldern (x-model); schliesst den Dialog vor dem KI-Ereignis
