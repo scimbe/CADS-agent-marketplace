@@ -291,6 +291,10 @@
     "assets": [],
     "thumbs": []
   },
+  "raum-finger": {
+    "assets": [],
+    "thumbs": []
+  },
   "raum-maschine": {
     "assets": [],
     "thumbs": []
@@ -300,6 +304,10 @@
     "thumbs": []
   },
   "raum-papagei": {
+    "assets": [],
+    "thumbs": []
+  },
+  "raum-pommes": {
     "assets": [],
     "thumbs": []
   },
@@ -426,6 +434,10 @@
     "thumbs": []
   },
   "zug-pokal": {
+    "assets": [],
+    "thumbs": []
+  },
+  "zug-rad": {
     "assets": [],
     "thumbs": []
   },
