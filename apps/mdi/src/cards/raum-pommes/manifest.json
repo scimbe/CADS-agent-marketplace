@@ -13,12 +13,12 @@
     "en": "Whoever takes the last one loses."
   },
   "howto": {
-    "de": "Drei Haufen Pommes. Du und der Bot nehmen abwechselnd aus einem Haufen. Wer die letzte nimmt, verliert.",
-    "en": "Three piles of fries. You and the bot take turns from one pile. Whoever takes the last one loses."
+    "de": "🍟 Abwechselnd nehmen. Letzte Pommes verliert.",
+    "en": "🍟 Take turns. The last fry loses."
   },
   "rule": {
-    "de": "Drei Haufen Pommes. Du und der Bot nehmen abwechselnd aus einem Haufen. Wer die letzte nimmt, verliert.",
-    "en": "Three piles of fries. You and the bot take turns from one pile. Whoever takes the last one loses."
+    "de": "🍟 Abwechselnd nehmen. Letzte Pommes verliert.",
+    "en": "🍟 Take turns. The last fry loses."
   },
   "seats": {
     "de": [

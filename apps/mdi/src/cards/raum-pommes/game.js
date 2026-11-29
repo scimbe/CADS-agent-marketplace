@@ -2,10 +2,16 @@
 // drei Haufen (3, 4, 5) gegen einen Bot. Leicht: zufaelliger Zug; Gut: Gewinnstrategie. Der Zufall des Bots kommt nur aus
 // dem Seed und der Zahl schon genommener Pommes (beide Geraete gleich). Das Widget nim (src/render/widgets-more.js) spielt;
 // die Karte liefert den Bot-Zug als Daten (n.botMove) aus dem Entwurf.
-import { T, mulberry32, hash32 } from "../../engines/zug-z2/lib.js";
+import { mulberry32, hash32 } from "../../engines/zug-z2/lib.js";
+import { textsFor } from "../../engines/zug/alt.js";
 import { base } from "../../engines/zug-z2/views.js";
 
 export const HEAPS = [3, 4, 5];
+export const TX = {
+  de: { pom_bot: "🤖 Wie stark?", pom_easy: "🐣 Leicht", pom_good: "🦉 Stark", pom_go: "🍟 Zweimal tippen nimmt. Letzte verliert.", pom_won: "🏆 Gewonnen!", pom_lost: "🍟 Letzte Pommes: verloren." },
+  en: { pom_bot: "🤖 How strong?", pom_easy: "🐣 Easy", pom_good: "🦉 Strong", pom_go: "🍟 Tap twice to take. Last loses.", pom_won: "🏆 You won!", pom_lost: "🍟 Last fry: you lost." }
+};
+const T = (lang) => textsFor(TX, lang);
 /** Bot-Zug [Haufen, neue Hoehe] fuer Misere-Nim; good = Gewinnstrategie, sonst Zufall aus r */
 export function nimMove(heaps, good, r) {
   const big = heaps.filter((h) => h > 1).length, x = heaps.reduce((a, h) => a ^ h, 0);

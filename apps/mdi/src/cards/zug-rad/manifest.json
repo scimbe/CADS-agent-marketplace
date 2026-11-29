@@ -13,12 +13,12 @@
     "en": "You fill the wheel, someone spins."
   },
   "howto": {
-    "de": "Du wählst drei Vorhersagen fürs Rad. Die andere Person wählt eine Zahl und bekommt ihr Schicksal.",
-    "en": "You pick three predictions for the wheel. The other person picks a number and gets their fate."
+    "de": "🎡 Drei Schicksale rein. Die andere Person dreht.",
+    "en": "🎡 Three fates in. The other one spins."
   },
   "rule": {
-    "de": "Du wählst drei Vorhersagen fürs Rad. Die andere Person wählt eine Zahl und bekommt ihr Schicksal.",
-    "en": "You pick three predictions for the wheel. The other person picks a number and gets their fate."
+    "de": "🎡 Drei Schicksale rein. Die andere Person dreht.",
+    "en": "🎡 Three fates in. The other one spins."
   },
   "seats": {
     "de": [
@@ -32,12 +32,12 @@
   },
   "roles": {
     "de": [
-      "Du füllst das Rad mit drei Vorhersagen.",
-      "Du drehst: Wähl eine Zahl."
+      "🎡 Wähl drei Schicksale.",
+      "🔢 Wähl eine Zahl."
     ],
     "en": [
-      "You fill the wheel with three predictions.",
-      "You spin: pick a number."
+      "🎡 Pick three fates.",
+      "🔢 Pick a number."
     ]
   },
   "grip": "abend",

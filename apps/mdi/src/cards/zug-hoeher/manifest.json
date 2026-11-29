@@ -13,12 +13,12 @@
     "en": "Five arrows. Who is right more often?"
   },
   "howto": {
-    "de": "Du siehst eine Zahl. Ist die nächste höher oder tiefer? Fünfmal. Dann rät die andere Person dieselben.",
-    "en": "You see a number. Is the next higher or lower? Five times. Then the other guesses the same."
+    "de": "⬆️⬇️ Nächste Zahl höher oder tiefer?",
+    "en": "⬆️⬇️ Next number higher or lower?"
   },
   "rule": {
-    "de": "Du siehst eine Zahl. Ist die nächste höher oder tiefer? Fünfmal. Dann rät die andere Person dieselben.",
-    "en": "You see a number. Is the next higher or lower? Five times. Then the other guesses the same."
+    "de": "⬆️⬇️ Nächste Zahl höher oder tiefer?",
+    "en": "⬆️⬇️ Next number higher or lower?"
   },
   "seats": {
     "de": [
@@ -32,12 +32,12 @@
   },
   "roles": {
     "de": [
-      "Du rätst fünfmal: höher oder tiefer.",
-      "Du rätst dieselben fünf Zahlen."
+      "⬆️⬇️ Du rätst zuerst.",
+      "⬆️⬇️ Du rätst dieselben."
     ],
     "en": [
-      "You guess five times: higher or lower.",
-      "You guess the same five numbers."
+      "⬆️⬇️ You guess first.",
+      "⬆️⬇️ You guess the same."
     ]
   },
   "grip": "pause",

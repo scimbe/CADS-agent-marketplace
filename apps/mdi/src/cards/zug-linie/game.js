@@ -1,16 +1,17 @@
-// zug-linie "Auf einer Linie" (Guss A, neu): zwei Pole aus der Entweder-oder-Liste und ein Ziel 1-10, beides aus dem Seed.
+// zug-linie "Auf einer Linie" (Guss A, neu): zwei Emoji-Pole und ein Ziel 1-10, beides aus dem Seed.
 // Person 1 sieht das Ziel und gibt ein Hinweiswort, Person 2 schiebt den Regler. Je naeher, desto besser.
-import { D, fmt, pair, mix } from "../../engines/zug-z2/lib.js";
+import { fmt, mix } from "../../engines/zug-z2/lib.js";
 import { textsFor } from "../../engines/zug/alt.js";
 
 export const TX = {
-  de: { lin_hint: "🎯 Ziel {t} von 10. Dein Hinweiswort:", lin_guess: "💬 „{w}“: Wo liegt das?", lin_top: "🎯 Volltreffer!", lin_near: "👌 Fast! Nur {d} daneben.", lin_far: "🙈 {d} daneben.", lin_line: "Ziel {t}, getippt {g}" },
-  en: { lin_hint: "🎯 Target {t} of 10. Your hint word:", lin_guess: "💬 “{w}”: where is it?", lin_top: "🎯 Bullseye!", lin_near: "👌 Close! Only {d} off.", lin_far: "🙈 {d} off.", lin_line: "Target {t}, guessed {g}" }
+  de: { lin_hint: "🎯 {t} von 10. Dein Hinweis (Wort oder Emoji)", lin_guess: "💬 {w}", lin_top: "🎯 Volltreffer!", lin_near: "👌 Fast! Nur {d} daneben.", lin_far: "🙈 {d} daneben.", lin_line: "🎯 {t} · 🎚️ {g}" },
+  en: { lin_hint: "🎯 {t} of 10. Your hint (word or emoji)", lin_guess: "💬 {w}", lin_top: "🎯 Bullseye!", lin_near: "👌 Close! Only {d} off.", lin_far: "🙈 {d} off.", lin_line: "🎯 {t} · 🎚️ {g}" }
 };
 const X = (lang) => textsFor(TX, lang);
 export function target(doc) { return mix(doc, "ziel", 10)[0] + 1; }
-export function poles(doc, lang) { return pair(D.either, mix(doc, "pol", D.either.length)[0], lang).split(lang === "en" ? " or " : " oder "); }
-const line = (doc, lang) => { const p = poles(doc, lang); return p[0] + " ⟷ " + p[1]; };
+export const POLES = [["🥶", "🥵"], ["🐢", "🐇"], ["🤫", "📢"], ["🌑", "☀️"], ["🐜", "🐘"], ["😴", "🤩"], ["🍋", "🍰"], ["🧊", "🌋"], ["🙂", "😂"], ["🐌", "🚀"]];
+export function poles(doc) { return POLES[mix(doc, "pol", POLES.length)[0]]; }
+const line = (doc) => { const p = poles(doc); return p[0] + " 1 ⟷ 10 " + p[1]; };
 export function score(t, g) { return Math.abs(t - g); }
 export default {
   turns: [
