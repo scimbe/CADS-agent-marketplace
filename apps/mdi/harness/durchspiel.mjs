@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const ANSICHTEN = ["phone390", "desk1280"];
+const SKRIPT_MS = Number(process.env.MDI_DURCHSPIEL_MS || 20000);
 
 /** Feste Skript-Eingaben (kein Math.random): mulberry32 aus der Karten-ID. */
 function folge(id) {
@@ -47,7 +48,10 @@ async function einLauf(b, id, view, dir, lib) {
     await shot(p, "2-spiel");
     const rnd = folge(id + view);
     let s = await screen(p), k = 0, knopf = new Set();
+    // Zeitbudget je Ansicht fuer Skript-Eingaben (Echtzeit-Karten enden evtl. erst nach Minuten): danach "Ende nicht erreicht"
+    const frist = Date.now() + SKRIPT_MS;
     for (let i = 0; i < 60 && s !== "card-play-over"; i++) {
+      if (s !== "card-play-turn" && s !== "card-play-cover" && Date.now() > frist) break;
       // Sichtschutz selbst bestaetigen: playTurn prueft nur den ersten Bildschirm, und der waere sonst der Sichtschutz
       if (s === "card-play-cover") { await act(p, "cover-ok"); await lib.z2.ready(p); s = await screen(p); continue; }
       if (s === "card-play-turn") {
