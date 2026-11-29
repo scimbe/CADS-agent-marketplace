@@ -48,8 +48,16 @@ async function einLauf(b, id, view, dir, lib) {
     const rnd = folge(id + view);
     let s = await screen(p), k = 0, knopf = new Set();
     for (let i = 0; i < 60 && s !== "card-play-over"; i++) {
-      if (s === "card-play-turn" || s === "card-play-cover") {
-        s = await playTurn(p, async (pg) => { await check(pg, id + " Zug " + (++k), bad); for (const x of await knopfBefunde(pg)) knopf.add(x); if (k <= 2) await shot(pg, "2-zug" + k); });
+      // Sichtschutz selbst bestaetigen: playTurn prueft nur den ersten Bildschirm, und der waere sonst der Sichtschutz
+      if (s === "card-play-cover") { await act(p, "cover-ok"); await lib.z2.ready(p); s = await screen(p); continue; }
+      if (s === "card-play-turn") {
+        // jeden neuen Bildschirm (anderer Buehnentext) pruefen; playTurn spielt den Zug und bestaetigt Sichtschutze selbst
+        let zuletzt = null;
+        s = await playTurn(p, null, async (pg) => {
+          const t = await pg.locator("#stage").innerText().catch(() => "");
+          if (t !== zuletzt) { zuletzt = t; await check(pg, id + " Bildschirm " + (++k), bad); for (const x of await knopfBefunde(pg)) knopf.add(x); if (k <= 4) await shot(pg, "2-zug" + k); }
+          return false;
+        });
         continue;
       }
       // Echtzeit/sonst: Skript-Eingaben (Tippen auf die Buehne, Pfeile, Leertaste) aus der festen Folge

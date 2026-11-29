@@ -22,7 +22,8 @@ export default {
   result(doc, m, lang) {
     const X = tx(lang), g = gesichter(doc), t = treffer(m), ok = (b) => (b ? "✅" : "❌");
     return {
-      h: X.kopf + " " + (t[0] && t[1] ? "🎉" : t[0] || t[1] ? "👍" : "🤷"),
+      // Kopf: Zahl der Treffer als Symbol + Zahl (Status nie nur als Farbe)
+      h: X.kopf + " 🎯 " + (Number(t[0]) + Number(t[1])) + "/2 " + (t[0] && t[1] ? "🎉" : t[0] || t[1] ? "👍" : "🤷"),
       lines: [
         X.eins + " " + g[m[0][0][0]] + "  ·  " + X.tipp + " " + g[m[1][1][0]] + " " + ok(t[0]),
         X.zwei + " " + g[m[1][0][0]] + "  ·  " + X.tipp + " " + g[m[0][1][0]] + " " + ok(t[1])
