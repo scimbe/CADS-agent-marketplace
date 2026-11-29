@@ -4,7 +4,7 @@
 //
 //   -> { how: "ok", body } | { how, reason?, help?, vorschlaege?, frage? }
 //   how: login | age16 | paused | throttled | daily | crisis | refused | blocked | bad | bad-request | gone | limit |
-//        conflict | unknown | guthaben | off | llm-off | store-off | auth-off | server (any other status, with status) | netz | nicht-hier
+//        conflict | unknown | guthaben | parallel | tageslimit | heute-voll (Plan-Policy, Wrapper lib/duell-plan.mjs) | off | llm-off | store-off | auth-off | server (any other status, with status) | netz | nicht-hier
 
 export const OPS = ["an", "fragen", "antwort", "liste", "auftrag", "optin", "status", "nachbessern", "melden", "behalten"];
 
@@ -14,7 +14,7 @@ export function klaerVerdict(status, body) {
   if (status === 200 || status === 202) return { how: "ok", body: b };
   if (status === 401) return { how: "login" };
   if (status === 403) return { how: b.error === "age16" ? "age16" : "paused" };
-  if (status === 429) return { how: b.error === "daily-cap" ? "daily" : "throttled" };
+  if (status === 429) return { how: b.error === "daily-cap" ? "daily" : ["parallel", "tageslimit"].includes(b.error) ? b.error : "throttled" };
   if (status === 422 && b.why === "crisis") return { how: "crisis", help: typeof b.help === "string" ? b.help.slice(0, 300) : "" };
   if (status === 422) {
     return { how: b.error === "blocked" ? "blocked" : "refused", reason: typeof b.reason === "string" && /^[a-z_]{1,20}$/.test(b.reason) ? b.reason : "other",
@@ -28,7 +28,7 @@ export function klaerVerdict(status, body) {
   if (status === 404) return { how: "unknown" };
   if (status === 503) {
     const e = b.error;
-    return { how: e === "off" ? "off" : e === "llm-off" || e === "check-off" ? "llm-off" : e === "store-off" ? "store-off" : e === "auth-unavailable" || e === "age-check-off" ? "auth-off" : "server", status };
+    return { how: e === "heute-voll" ? "heute-voll" : e === "off" ? "off" : e === "llm-off" || e === "check-off" ? "llm-off" : e === "store-off" ? "store-off" : e === "auth-unavailable" || e === "age-check-off" ? "auth-off" : "server", status };
   }
   return { how: "server", status: Number.isInteger(status) ? status : 0 };
 }
