@@ -13,12 +13,12 @@
     "en": "⛰️ Ten pieces, three hills. Who takes more?"
   },
   "howto": {
-    "de": "⛰️ Figuren geheim verteilen. Mehr auf einem Hügel holt ihn.",
-    "en": "⛰️ Place pieces secretly. More on a hill takes it."
+    "de": "⛰️ Figuren geheim verteilen. Mehr holt den Hügel.",
+    "en": "⛰️ Place pieces secretly. More takes the hill."
   },
   "rule": {
-    "de": "⛰️ Figuren geheim verteilen. Mehr auf einem Hügel holt ihn.",
-    "en": "⛰️ Place pieces secretly. More on a hill takes it."
+    "de": "⛰️ Figuren geheim verteilen. Mehr holt den Hügel.",
+    "en": "⛰️ Place pieces secretly. More takes the hill."
   },
   "seats": {
     "de": [
@@ -255,8 +255,8 @@
         "en": "⛰️+ growing"
       },
       "rule": {
-        "de": "Wie Drei Hügel, aber jede Runde kommt ein Hügel dazu: 3, 4, 5.",
-        "en": "Like Three hills, but each round adds a hill: 3, 4, 5."
+        "de": "Jede Runde ein Hügel mehr: 3, 4, 5.",
+        "en": "One more hill each round: 3, 4, 5."
       },
       "params": {
         "spiel": "wachsen"
@@ -277,8 +277,8 @@
         "en": "⭐ value"
       },
       "rule": {
-        "de": "Hügel 1 zählt 1, Hügel 2 zählt 2 … Jede Runde ein Hügel mehr.",
-        "en": "Hill 1 counts 1, hill 2 counts 2 … One more hill each round."
+        "de": "Hügel zählen 1, 2, 3 … mehr Hügel.",
+        "en": "Hills count 1, 2, 3 … more hills."
       },
       "params": {
         "spiel": "wert"
