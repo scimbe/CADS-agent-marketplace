@@ -471,7 +471,7 @@ export function view(state, dispatch, env = {}) {
     acts.primary ? btn(acts.primary, "primary") : null,
     acts.secondary.map((s) => btn(s, "secondary")));
 
-  const main = h("main", { id: "main", class: "main s-" + L.replace(/\./g, "-") + (L === "card.view" && card && card.manifest.mode === "realtime" ? " rt-dark" : "") + (homeR ? " h-at-" + homeR.cls : "") + (L === "card.view" ? " sticky-actions" + (tree && tree.t === "frame" ? " fit-card" : "") : ""), key: "main", tabindex: "-1",
+  const main = h("main", { id: "main", class: "main s-" + L.replace(/\./g, "-") + (L === "card.view" && card && card.manifest.mode === "realtime" ? " rt-dark" : "") + (homeR ? " h-at-" + homeR.cls : "") + (freiR && freiR.cls ? " " + freiR.cls : "") + (L === "card.view" ? " sticky-actions" + (tree && tree.t === "frame" ? " fit-card" : "") : ""), key: "main", tabindex: "-1",
     // Laden eines Teils (ctx.loading): fuer Screenreader (aria-busy) und Testtreiber (data-loading="<teil>") erkennbar
     "data-loading": typeof ctx.loading === "string" && ctx.loading ? ctx.loading : null, "aria-busy": ctx.loading ? "true" : null },
     h("div", { class: "col-a", key: "a" }, body),

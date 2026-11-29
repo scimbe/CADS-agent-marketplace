@@ -712,3 +712,14 @@ section.auftraege { margin-top: var(--s3); }
 /* Umbruch: Ueberschriften ausgeglichen, kurze Texte ohne Schusterjungen */
 .t-title, .k-h, .h-sec-h, .sc-title, .h-stamp, .result, .rt-duo-t, .h-erf-t, .mystil-nick, .k-titel, .h-heard-t, .w-big, .t-big { text-wrap: balance; }
 .t-body, .hint, .note, .h-teaser, .k-lede, .k-note, .h-erf-s, .sc-teaser, .w-line, .w-note, .h-sub, .h-work-t, .h-intent-t, .h-day-t { text-wrap: pretty; }
+
+/* Einstieg freie Karte: eine Spalte, eine grosse Karte als Hauptaktion, drei Kacheln, Guthaben und Gutschein nur im Konto */
+.main.frei-ein { grid-template-columns: minmax(0, 440px); justify-content: center; }
+.frei-ein .col-b { gap: var(--s5); }
+.frei-ein .actions { order: -1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); }
+.frei-ein .btn.primary { grid-column: 1 / -1; min-height: 240px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s4); border-radius: var(--r2); font-size: 1.4rem; text-wrap: balance; }
+.frei-ein .btn.primary .btn-ic { width: 88px; height: 88px; margin: 0; stroke-width: 1.5; }
+.frei-ein .btn.secondary { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: var(--s2); min-height: 96px; padding: var(--s3) var(--s1); border-radius: var(--r1); font-size: .85rem; line-height: 1.2; text-wrap: balance; }
+.frei-ein .btn.secondary .btn-ic { width: 28px; height: 28px; margin: 0; }
+.frei-zahl { display: flex; align-items: center; justify-content: center; gap: var(--s2); margin: 0; font-variant-numeric: tabular-nums; }
+.frei-zahl-n { font: 400 1.8rem/1 var(--font-head); padding-top: .12em; }

@@ -151,14 +151,12 @@ test("Absage mit Gegenvorschlag; Genre-Rueckfrage mit zwei Antworten; noch nicht
   assert.ok(txt(s).includes("Nummer gegen Kummer 116 111"));
 });
 
-test("Kein Kontingent: kein Senden; mit Gutschein Aufladen; unter 16 und Karte aus: ehrlich", async () => {
+test("Kein Kontingent: kein Senden; Gutschein nur im Konto; unter 16 und Karte aus: ehrlich", async () => {
   let s = go(await signedIn("status-leer"), { type: "FREI" });
   assert.ok(txt(s).includes("Alle 1 freien Karten sind erstellt."));
   s = go(go(go(s, { type: "ART", art: "card" }), { type: "TEXT", value: "Danke an mein Team" }), { type: "SEND", crisis: false }, { consumed: false });
   s = { ...s, ctx: { ...s.ctx, konto: { ...s.ctx.konto, st: { ...s.ctx.konto.st, karte: { ...s.ctx.konto.st.karte, voucher: true } } } } };
-  assert.ok(txt(s).includes("Gutschein-Code"));
-  s = go(s, { type: "VOUCHER_TEXT", value: "TEST-GUTSCHEIN-1" });
-  s = go(s, { type: "REDEEM" }); assert.equal(fx(s, "redeem").length, 1);
+  assert.ok(!txt(s).includes("Gutschein-Code"), "beim Erstellen kein Gutscheinfeld");
   let off = go(await signedIn("status-karte-aus"), { type: "FREI" });
   assert.ok(txt(off).includes("Eigene Karten sind gerade nicht verfügbar."));
 });

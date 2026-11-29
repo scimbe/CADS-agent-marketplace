@@ -4,9 +4,8 @@
 // Karten geladen sind. Reine Funktion des Statechart-Zustands (gegen A2); je Zustand hoechstens eine Hauptaktion und drei
 // Nebenaktionen (04-ux/disclosure). Texte: ./texts.js (Altcode-Schluessel unveraendert).
 import { ft } from "./texts.js";
-import { GUTHABEN_TEXTS } from "../guthaben/texts.js";
+import { icon } from "../../ui/icons.js";
 // ein Plan-Gutschein (added 0, plan { id, bis }) sagt den Plan und sein Ende, nie „0 Karten aufgeladen“
-const G_PLAN = (lang, p) => { const G = GUTHABEN_TEXTS[lang === "en" ? "en" : "de"]; let d = p.bis; try { d = new Date(p.bis).toLocaleDateString(lang === "en" ? "en-GB" : "de-DE", { day: "numeric", month: "short", year: "numeric" }); } catch (e) { /* ISO bleibt */ } return (G.plan[p.id] || p.id) + " · " + G.bis + " " + d; };
 import { makeKlaerenView } from "./klaeren-view.js";
 
 /** D: { h, matches, render, rng, cardOf, cardIdOf, modelFields, manifestOf, crisis, ARTS, GENRES, MODES, previewOf, targetOf, targetIdOf, freiParams } */
@@ -88,6 +87,13 @@ function potLine(k, lang) {
   return k.credit ? s + " " + ft(lang, k.credit === 1 ? "create_credit_1" : "create_credit", { n: k.credit }) : s;
 }
 
+/** Wie viele Karten gehen noch: Gratis-Rest plus Guthaben als eine Zahl; der ganze Satz bleibt fuer Screenreader. */
+function countChip(k, lang) {
+  const n = (k.remaining || 0) + (k.credit || 0);
+  return h("p", { class: "frei-zahl", key: "left", "data-k": "frei-left", "aria-live": "polite" },
+    icon("cards", { size: 24 }), h("span", { class: "frei-zahl-n", "aria-hidden": "true" }, String(n)),
+    h("span", { class: "visually-hidden" }, potLine(k, lang)));
+}
 function refusalBlock(ctx, lang, dispatch) {
   const r = ctx.frei.res; if (!r) return [];
   if (r.how === "kiaus") return [kiAus(lang, "res")];
@@ -164,24 +170,12 @@ function startView(state, dispatch) {
   panel.push(h("p", { class: "hint", key: "note" }, ft(lang, "aiNote")));
   if (k.remaining > 0) panel.push(h("p", { class: "hint", key: "drop" }, k.refundsLeft > 0 ? ft(lang, "create_drop_n", { n: k.refundsLeft }) : ft(lang, "create_drop_0")));
   else if (k.credit) panel.push(h("p", { class: "hint", key: "dropc" }, ft(lang, "create_drop_credit")));
-  if (k.remaining <= 0 && k.voucher) panel.push(topup(ctx, lang, dispatch));
+  // Keine Karte mehr: ein Weg ins Konto, dort liegen Guthaben und Gutschein
+  if (k.remaining <= 0 && !k.credit) panel.push(h("button", { type: "button", class: "btn secondary", key: "konto", "data-act": "frei-konto", on: { click: () => dispatch({ type: "STIL_GO" }) } }, icon("wallet", { size: 20, class: "btn-ic" }), ft(lang, "create_top_h")));
   if (k.paused) panel.push(status(ft(lang, "create_paused"), "warn", "pz"));
   body.push(...refusalBlock(ctx, lang, dispatch));
   const empty = k.remaining <= 0 && !k.credit;
   return { body, panel, gate: empty ? "empty" : k.paused ? "paused" : ready && [...f.text.trim()].length >= 3 ? "ready" : "form" };
-}
-
-function topup(ctx, lang, dispatch) {
-  const r = ctx.konto.redeem;
-  const msg = ctx.konto.redeeming ? "…" : r ? (r.ok ? (r.plan ? G_PLAN(lang, r.plan) : ft(lang, "create_top_ok", { n: r.added })) : ft(lang, "create_top_" + (["unknown", "limit", "login"].includes(r.error) ? r.error : "off"))) : "";
-  return h("form", { class: "topup", key: "topup", role: "group", "aria-labelledby": "ftop-h", on: { submit: (e) => { e.preventDefault(); dispatch({ type: "REDEEM" }); } } },
-    h("h3", { class: "t-label", id: "ftop-h" }, ft(lang, "create_top_h")),
-    h("label", { for: "frei-code" }, ft(lang, "create_top_code")),
-    h("div", { class: "inline" },
-      h("input", { id: "frei-code", class: "input", type: "text", maxlength: "64", autocomplete: "off", spellcheck: "false", autocapitalize: "characters", value: ctx.konto.voucher, on: { input: (e) => dispatch({ type: "VOUCHER_TEXT", value: e.target.value }) } }),
-      h("button", { type: "submit", class: "btn secondary small", "data-act": "redeem", disabled: ctx.konto.redeeming ? true : null }, ft(lang, "create_top_go"))),
-    h("p", { class: r && !r.ok ? "warn" : "hint strong", role: "status" }, msg),
-    h("p", { class: "hint" }, ft(lang, "credit_note")));
 }
 
 const STEPS = ["send", "make", "check", "ready"];
@@ -226,7 +220,7 @@ function freiView(state, X, dispatch, L) {
   const ctx = state.ctx, f = ctx.frei, lang = ctx.lang, leafName = L.slice("frei.".length);
   const kr = KV.klaerenView(state, dispatch, leafName);
   if (kr) return kr;
-  let body = [], panel = [], primary = null, secondary = [], heading = ft(lang, "create_title");
+  let body = [], panel = [], primary = null, secondary = [], heading = ft(lang, "create_title"), cls = "";
   const back = a("back", ft(lang, "frei_back"), "BACK");
   switch (leafName) {
     case "start": {
@@ -239,7 +233,10 @@ function freiView(state, X, dispatch, L) {
       // ein Einstieg: Satz -> Klaeren. Das Formular (Art, Genre, Spielweise) ist der Expertenpfad hinter "Mehr einstellen";
       // Kontingent, Aufladen und Pause bleiben sichtbar
       if (klaer && !f.formOffen) {
-        const KEEP = new Set(["left", "topup", "pz"]);
+        const KEEP = new Set(["konto", "pz"]);
+        // Einstieg ohne Lesestoff: eine Zahl (Gratis + Guthaben), eine grosse Karte, drei Kacheln; Aufladen eingeklappt
+        cls = "frei-ein";
+        body = [countChip(ctx.konto.st.karte, lang), ...body.filter((n) => n && n.key !== "h")];
         panel = r.panel.filter((n) => n && KEEP.has(n.key));
         primary = a("klaeren", KV.entryGo(lang), "KLAEREN");
         secondary = [a("mehr-einstellen", KV.mehrEinstellen(lang, false), "FREI_FORM"), ...extra];
@@ -414,7 +411,7 @@ function freiView(state, X, dispatch, L) {
     }
     default: break;
   }
-  return { body, panel, actions: { primary, secondary: secondary.slice(0, 3) }, heading };
+  return { body, panel, actions: { primary, secondary: secondary.slice(0, 3) }, heading, cls };
 }
 
 return { freiView, preview, refusalText };
