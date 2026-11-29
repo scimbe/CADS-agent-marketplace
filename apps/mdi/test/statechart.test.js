@@ -171,3 +171,16 @@ test("Wand \"Weiter bauen\": OPEN {id, params} oeffnet die Karte mit den gespeic
   const bad = go(machine.initial(initialContext("de")), { type: "OPEN", id: "gruss", params: { title: "<b>" } });
   assert.deepEqual(bad.ctx.params.gruss, std, "ungueltige Einstellungen werden nicht uebernommen");
 });
+
+test("Einstellungen angepasster Karten bleiben auf dem Geraet: gespeichert, nach Neuladen beim Oeffnen zurueck; zu grosse und ungueltige nicht", async () => {
+  const { kontoSaved, cleanGeraetParams } = await import("../src/app/konto-chart.js");
+  const go = (st, ev) => machine.send(st, { ...ev, rand: [1, 2, 3, 4] });
+  let s = go(machine.initial(initialContext("de")), { type: "OPEN", id: "gruss", params: { title: "Für Oma" } });
+  const saved = kontoSaved(s.ctx);
+  assert.equal(saved.params.gruss.title, "Für Oma");
+  const neu = go(machine.initial(initialContext("de", JSON.parse(JSON.stringify(saved)))), { type: "OPEN", id: "gruss" });
+  assert.equal(neu.ctx.params.gruss.title, "Für Oma", "nach Neuladen nicht die Standardkarte");
+  const bad = go(machine.initial(initialContext("de", { params: { gruss: { title: "<b>" } } })), { type: "OPEN", id: "gruss" });
+  assert.equal(bad.ctx.params.gruss, undefined, "ungueltig: Standard");
+  assert.deepEqual(cleanGeraetParams({ gruss: { bild: "x".repeat(5000) }, "../x": {}, ok: [1] }), {});
+});

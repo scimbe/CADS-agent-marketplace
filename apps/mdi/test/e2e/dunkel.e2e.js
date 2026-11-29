@@ -3,7 +3,7 @@
 // war genau so ein Fehler. Gemessen: Hauptknopf, „Neu erfinden“, Absichten und Blaetter-Pfeile gegen die Seite (Rand ab 2 px oder Fuellung).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { browser, open, act, axe } from "./lib/grund.mjs";
+import { browser, open, act, axe, oeffneMehr } from "./lib/grund.mjs";
 
 let b;
 test.before(async () => { b = await browser(); });
@@ -25,6 +25,7 @@ for (const scheme of ["light", "dark"]) {
     const { p, errs } = await open(b, { view: "phone390", scheme, lang: scheme === "dark" ? "en" : "de" }); // Befund Staging: en/dunkel
     await p.locator(".h-leaf").waitFor(); await p.waitForTimeout(400);
     const bad = [...(await axe(p, scheme + "/start"))];
+    await oeffneMehr(p); bad.push(...(await axe(p, scheme + "/start-mehr")));
     for (const [s, r] of await contrast(p, [".h-go", ".h-erf", ".h-intent", ".h-arrow-i"])) if (r < 3) bad.push(scheme + ": " + s + " " + r + ":1");
     // Satzfeld (Suchen) mit Knopf .h-field-go: Text >= 4,5:1 (Befund Staging-Abnahme en/dunkel)
     await act(p, "intent-suchen"); await p.locator(".h-field-go").waitFor(); bad.push(...(await axe(p, scheme + "/satz")));

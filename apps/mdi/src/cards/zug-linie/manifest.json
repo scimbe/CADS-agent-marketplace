@@ -13,12 +13,12 @@
     "en": "One word, one target. How close are you?"
   },
   "howto": {
-    "de": "Du siehst ein Ziel von 1 bis 10 und gibst ein Hinweiswort. Die andere Person schiebt den Regler.",
-    "en": "You see a target from 1 to 10 and give a hint word. The other person moves the slider."
+    "de": "🎯 Ein Hinweis, dann Regler aufs Ziel.",
+    "en": "🎯 One hint, then slider to target."
   },
   "rule": {
-    "de": "Du siehst ein Ziel von 1 bis 10 und gibst ein Hinweiswort. Die andere Person schiebt den Regler.",
-    "en": "You see a target from 1 to 10 and give a hint word. The other person moves the slider."
+    "de": "🎯 Ein Hinweis, dann Regler aufs Ziel.",
+    "en": "🎯 One hint, then slider to target."
   },
   "seats": {
     "de": [
@@ -32,12 +32,12 @@
   },
   "roles": {
     "de": [
-      "Du siehst das Ziel und gibst ein Wort.",
-      "Du schiebst den Regler zum Wort."
+      "🎯 Du siehst das Ziel.",
+      "🎚️ Du schiebst den Regler."
     ],
     "en": [
-      "You see the target and give a word.",
-      "You move the slider to the word."
+      "🎯 You see the target.",
+      "🎚️ You move the slider."
     ]
   },
   "grip": "abend",

@@ -11,7 +11,7 @@ import { fakeOnly } from "./lib/ziel.mjs";
 const test = fakeOnly(nodeTest); // Gegenstelle ist eine Attrappe: im URL-Modus uebersprungen
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { browser, VIEWS, act, axe, istSpielSonde, open } from "./lib/grund.mjs";
+import { browser, VIEWS, act, axe, istSpielSonde, open, oeffneMehr } from "./lib/grund.mjs";
 import { fakeWrapper, APP } from "./lib/fakewrapper.mjs";
 import { fakeFrei } from "./lib/fakefrei.mjs";
 import { ZIELE, gateModus, messeBildschirm, verstoesse, tabelle } from "./lib/ux-mass.mjs";
@@ -75,7 +75,8 @@ async function fakeKlaerung(ctx) {
 }
 
 const SATZ = "Segelboote von oben abwehren";
-const HOME = { kacheln: ".h-tile, .h-intent", gruppen: [".h-grid", ".h-go-row"] };
+// Aktionen der Startseite: die Gruppe .h-top-go (role=group "Was willst du tun?") umfasst Hauptknopf, Ueben, Neu erfinden, Mehr
+const HOME = { kacheln: ".h-tile, .h-intent", gruppen: [".h-grid", ".h-top-go"] };
 const DIALOG = { kacheln: ".k-tile" };
 
 async function zeile(p, name, cfg, extra = {}) {
@@ -207,13 +208,15 @@ for (const view of ["phone390", "desk1280"]) {
     const zeilen = [], shot = async (n) => { if (process.env.UX_SHOTS) { fs.mkdirSync(process.env.UX_SHOTS, { recursive: true }); await p.screenshot({ path: process.env.UX_SHOTS + "/" + view + "-" + n + ".png", fullPage: true }); } };
     const ohneSymbol = async () => p.evaluate(() => [...document.querySelectorAll(".actions .btn")].filter((b) => !b.querySelector(".btn-ic")).map((b) => b.dataset.act));
     await p.locator(".h-leaf").waitFor();
-    zeilen.push(await zeile(p, "Startseite", HOME)); await shot("startseite");
+    const erster = await zeile(p, "Startseite", HOME); zeilen.push(erster); await shot("startseite");
+    await oeffneMehr(p); zeilen.push(await zeile(p, "Startseite (Mehr)", HOME)); await shot("startseite-mehr");
     await act(p, "open-gruss"); await screenIs(p, "card-view");
     zeilen.push({ ...(await zeile(p, "Kartenansicht", { kacheln: ".bubble" })), ohne: await ohneSymbol() }); await shot("karte");
     await act(p, "go"); await screenIs(p, "card-share");
     zeilen.push({ ...(await zeile(p, "Teilen", { kacheln: ".bubble" })), ohne: await ohneSymbol() }); await shot("teilen");
     bericht(t, "Startseite-Karte-Teilen " + view, zeilen, zeilen.filter((z) => z.ohne).map((z) => z.name + " – Aktionen ohne Symbol: " + (z.ohne.join(", ") || "keine")));
     assert.ok(zeilen.every(vollstaendig));
+    assert.ok(erster.entscheidungen <= 2, "erster Bildschirm: hoechstens 2 Entscheidungen, ist " + erster.entscheidungen);
     assert.deepEqual(zeilen.filter((z) => z.ohne).flatMap((z) => z.ohne), [], "jede Aktion mit Symbol");
     assert.deepEqual(errs, []);
   });

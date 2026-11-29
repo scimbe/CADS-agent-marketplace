@@ -1,24 +1,24 @@
 {
-  "id": "zug-drei-worte",
+  "id": "zug-drei-emojis",
   "version": "1.0.0",
   "sdk": "mdi-sdk/0.1",
   "kind": "turn",
   "mode": "turn",
   "title": {
-    "de": "Drei Wörter für dich",
-    "en": "Three words for you"
+    "de": "Drei Emojis für dich",
+    "en": "Three emojis for you"
   },
   "teaser": {
-    "de": "Drei Wörter hin, eins zurück.",
-    "en": "Three words there, one back."
+    "de": "Drei hin, eins zurück.",
+    "en": "Three there, one back."
   },
   "howto": {
-    "de": "Schreib drei Wörter, die zur anderen Person passen. Sie wählt das beste und schickt eins zurück.",
-    "en": "Write three words that fit the other person. They pick the best and send one back."
+    "de": "💌 Drei Emojis hin, eins zurück.",
+    "en": "💌 Three emojis there, one back."
   },
   "rule": {
-    "de": "Schreib drei Wörter, die zur anderen Person passen. Sie wählt das beste und schickt eins zurück.",
-    "en": "Write three words that fit the other person. They pick the best and send one back."
+    "de": "💌 Drei Emojis hin, eins zurück.",
+    "en": "💌 Three emojis there, one back."
   },
   "seats": {
     "de": [
@@ -32,12 +32,12 @@
   },
   "roles": {
     "de": [
-      "Du schreibst drei Wörter.",
-      "Du wählst eins und schickst eins zurück."
+      "💌 Du wählst drei.",
+      "↩️ Du wählst eins zurück."
     ],
     "en": [
-      "You write three words.",
-      "You pick one and send one back."
+      "💌 You pick three.",
+      "↩️ You pick one back."
     ]
   },
   "grip": "geschenk",

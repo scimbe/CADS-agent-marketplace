@@ -1,8 +1,9 @@
 // Ansicht „Mein Guthaben“ und „Meine Auftraege“ (Teil konto-guthaben). Prueft die Antworten des Servers (Wrapper
 // lib/duell-plan.mjs) und zeigt nur sie: ob gebaut werden darf, entscheidet der Server. Plaene erscheinen nur mit
-// gueltigem Preis vom Server, als ruhige Liste; einen Kauf-Knopf gibt es nicht (kein Kaufweg, kein „Bald“, kein toter
-// Knopf). Status als Text mit Bild, nie nur als Farbe. h, fmt, date kommen aus der Kernansicht (deps).
+// gueltigem Preis vom Server (planAus) und werden heute nicht gezeigt: keine Kauf-/Abo-Oberflaeche ohne Preis, Anbieter,
+// AGB und Widerruf. Status als Icon + kurzes Wort, nie nur als Farbe. h, date kommen aus der Kernansicht (deps).
 import { GUTHABEN_TEXTS } from "./texts.js";
+import { ic as icon } from "./ic.js";
 
 const isObj = (x) => !!x && typeof x === "object" && !Array.isArray(x);
 const int = (x) => (Number.isSafeInteger(x) && x >= 0 ? x : null);
@@ -30,38 +31,38 @@ export function auftraegeAus(r) {
     auftrag: a.auftrag, titel: typeof a.titel === "string" ? a.titel.slice(0, 80) : "", at: isoOr(a.at), status: a.status,
     kosten: ["vorgemerkt", "gebucht", "frei"].includes(a.kosten) ? a.kosten : null, gemeldet: a.gemeldet === true, behalten: a.behalten === true }));
 }
-function preis(p, lang) {
-  try { return new Intl.NumberFormat(lang === "en" ? "en-GB" : "de-DE", { style: "currency", currency: p.waehrung }).format(p.cent / 100); } catch (e) { return (p.cent / 100).toFixed(2) + " " + p.waehrung; }
-}
-/** -> [section, section]; ctx.gh: {} (laedt) | { ok: 1, plan: {status, body}, auftraege: {status, body} } */
-export function guthabenSections(ctx, { h, fmt, date }) {
+// Bedien-/Status-Icons nur ueber die eine Stelle ./ic.js (spaeter src/ui/icons.js); Emoji bleiben Inhalt
+const ST_ICON = { bestaetigt: "orders", wartet: "pause", laeuft: "build", fertig: "check", gescheitert: "alert" };
+const row = (h, key, name, num, word, extra = {}) => h("li", { key, class: "g-row", ...extra }, [icon(name), h("span", { class: "g-num" }, num === null ? "" : num), h("span", { class: "g-word" }, word)]);
+/** -> [section, section]; ctx.gh: {} (laedt) | { ok: 1, plan: {status, body}, auftraege: {status, body} }.
+ *  Wenig Text: Symbol + Zahl + 1-3 Woerter je Zeile. Keine Kauf- oder Abo-Oberflaeche (Preis, Anbieter, AGB und Widerruf
+ *  fehlen); ein Plan, der per Gutschein gilt, wird nur genannt. */
+export function guthabenSections(ctx, { h, date }) {
   const lang = ctx.lang === "en" ? "en" : "de", G = GUTHABEN_TEXTS[lang], st = ctx.gh || {};
-  const name = (id) => G.plan[id] || id, d = (iso) => date(iso, lang);
-  const out = [h("h3", { class: "t-label", id: "g-h", key: "gh" }, G.h)];
+  const d = (iso) => date(iso, lang);
+  const kurz = (iso) => { try { return new Date(iso).toLocaleDateString(lang === "en" ? "en-GB" : "de-DE", { day: "numeric", month: "short" }); } catch (e) { return d(iso); } };
+  const out = [h("h3", { class: "t-label g-h", id: "g-h", key: "gh" }, [icon("wallet"), G.h])];
   const busy = !st.ok, g = busy ? null : planAus(st.plan);
   if (busy) out.push(h("p", { role: "status", key: "gl" }, G.laden));
-  else if (g.fehler) out.push(h("p", { class: "warn", role: "status", key: "gf", "data-g": g.fehler }, G.fehler));
+  else if (g.fehler) out.push(h("p", { class: "warn", role: "status", key: "gf", "data-g": g.fehler }, [icon("alert"), G.fehler]));
   else {
-    const k = g.kontingent;
-    out.push(h("p", { class: "meter strong", key: "gk", "data-g": "karten" }, g.karten === 0 ? G.karten0 : g.karten === 1 ? G.karten1 : fmt(G.karten, { n: g.karten })));
-    out.push(h("p", { class: "meter", key: "gq", "data-g": "kontingent" }, k.art === "plan" ? fmt(G.planMonat, { p: name(g.plan.id), r: k.rest, m: k.gesamt }) : fmt(G.frei, { r: k.rest, m: k.gesamt })));
-    if (g.guthaben > 0) out.push(h("p", { class: "meter", key: "gg" }, fmt(G.guthaben, { n: g.guthaben })));
-    if (g.plan.bis) out.push(h("p", { class: "hint", key: "gb" }, fmt(G.bis, { d: d(g.plan.bis) })));
-    else if (g.plan.abgelaufenAm) out.push(h("p", { class: "hint", key: "ga" }, fmt(G.abgelaufen, { d: d(g.plan.abgelaufenAm) })));
-    if (g.laufend > 0) out.push(h("p", { class: "hint", key: "glf" }, fmt(G.laufend, { n: g.laufend, m: g.max })));
-    if (g.heuteVoll) out.push(h("p", { class: "hint strong", key: "gv", "data-g": "heute-voll" }, G.heuteVoll));
-    if (g.karten === 0) out.push(h("p", { class: "hint strong", key: "gle", "data-g": "leer" }, g.plaene.length ? G.leerPlan : G.leer));
-    if (g.plaene.length) {
-      out.push(h("h4", { class: "t-label", key: "gph" }, G.plaeneH));
-      out.push(h("ul", { class: "why", key: "gp" }, g.plaene.map((p) => h("li", { key: p.id, "data-plan": p.id }, fmt(G.planZeile, { p: name(p.id), k: p.karten, preis: preis(p.preis, lang) })))));
-      out.push(h("p", { class: "hint", key: "gpw" }, G.planWeg));
-    }
+    const k = g.kontingent, rows = [];
+    rows.push(row(h, "gk", "build", String(g.karten), G.karten, { "data-g": "karten", "aria-label": g.karten + " " + G.karten }));
+    rows.push(row(h, "gq", "orders", k.rest + "/" + k.gesamt, k.art === "plan" ? (G.plan[g.plan.id] || g.plan.id) + " · " + G.monat : G.frei, { "data-g": "kontingent" }));
+    if (g.guthaben > 0) rows.push(row(h, "gg", "wallet", String(g.guthaben), G.guthaben, { "data-g": "guthaben" }));
+    if (g.plan.bis) rows.push(row(h, "gb", "check", null, G.bis + " " + d(g.plan.bis), { "data-g": "bis" }));
+    else if (g.plan.abgelaufenAm) rows.push(row(h, "ga", "info", null, G.abgelaufen + " " + d(g.plan.abgelaufenAm), { "data-g": "abgelaufen" }));
+    if (g.laufend > 0) rows.push(row(h, "glf", "build", g.laufend + "/" + g.max, G.laufend, { "data-g": "laufend" }));
+    if (g.heuteVoll) rows.push(row(h, "gv", "pause", null, G.heuteVoll, { "data-g": "heute-voll" }));
+    out.push(h("ul", { class: "g-rows", key: "gr" }, rows));
+    if (g.karten === 0) out.push(h("p", { class: "hint strong", key: "gle", "data-g": "leer" }, g.gutschein ? G.leer : G.leer0));
   }
-  const list = busy ? null : auftraegeAus(st.auftraege), aus = [h("h3", { class: "t-label", id: "a-h", key: "ah" }, G.aH)];
+  const list = busy ? null : auftraegeAus(st.auftraege), aus = [h("h3", { class: "t-label g-h", id: "a-h", key: "ah" }, [icon("orders"), G.aH])];
   if (busy) aus.push(h("p", { role: "status", key: "al" }, G.laden));
-  else if (!list) aus.push(h("p", { class: "warn", role: "status", key: "af" }, G.aFehler));
+  else if (!list) aus.push(h("p", { class: "warn", role: "status", key: "af" }, [icon("alert"), G.aFehler]));
   else if (!list.length) aus.push(h("p", { class: "hint", key: "an" }, G.aNone));
-  else aus.push(h("ul", { class: "why auftraege", key: "aul" }, list.map((a) => h("li", { key: a.auftrag, "data-status": a.status },
-    [a.titel || G.aOhne, G.st[a.status], a.kosten ? G.kosten[a.kosten] : "", a.gemeldet ? G.gemeldet : "", a.behalten ? G.behalten : "", a.at ? d(a.at) : ""].filter(Boolean).join(" · ")))));
+  else aus.push(h("ul", { class: "g-rows auftraege", key: "aul" }, list.map((a) => h("li", { key: a.auftrag, class: "g-row", "data-status": a.status }, [
+    icon(ST_ICON[a.status]), h("span", { class: "g-word g-st" }, G.st[a.status]),
+    h("span", { class: "g-titel" }, [a.titel || G.aOhne, a.kosten ? G.kosten[a.kosten] : "", a.gemeldet ? G.gemeldet : "", a.behalten ? G.behalten : "", a.at ? kurz(a.at) : ""].filter(Boolean).join(" · "))]))));
   return [h("section", { class: "guthaben", key: "guthaben", "aria-labelledby": "g-h" }, out), h("section", { class: "auftraege", key: "auftraege", "aria-labelledby": "a-h" }, aus)];
 }

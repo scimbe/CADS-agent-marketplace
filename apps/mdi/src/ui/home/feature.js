@@ -27,7 +27,7 @@ export const MAX_OFF = 31;
 const todayOf = (ev) => (Number.isFinite(ev.at) ? Math.floor(ev.at / R.DAY) : null);
 
 export function homeContext() {
-  return { thumbs: {}, wx: null, photo: null, home: { at: "day", off: 0, intent: null, text: "", res: null, rtab: "alles", fam: null, q: "", mtab: "wand", note: null, sure: null }, today: null, mine: { wall: [], saved: [], invites: [], undo: null, loaded: false, busy: null } };
+  return { thumbs: {}, wx: null, photo: null, home: { at: "day", off: 0, mehr: false, intent: null, text: "", res: null, rtab: "alles", fam: null, q: "", mtab: "wand", note: null, sure: null }, today: null, mine: { wall: [], saved: [], invites: [], undo: null, loaded: false, busy: null } };
 }
 const H = (ctx, o) => ({ ...ctx, home: { ...ctx.home, ...o } });
 const M = (ctx, o) => ({ ...ctx, mine: { ...ctx.mine, ...o } });
@@ -75,6 +75,7 @@ export const actions = {
   homeQuery: (ctx, ev) => H(day(ctx, ev), { q: String(ev.q || "").slice(0, 80), rtab: "alles", ...(ev.open && ctx.home.at !== "regal" ? { at: "regal", fam: null, focus: "search" } : {}) }),
   homeRtab: (ctx, ev) => H(ctx, { rtab: RTABS.includes(ev.tab) ? ev.tab : "alles" }),
   homeFam: (ctx, ev) => H(ctx, { fam: typeof ev.fam === "string" ? ev.fam : null }),
+  homeMehr: (ctx, ev) => H(ctx, { mehr: typeof ev.on === "boolean" ? ev.on : !ctx.home.mehr }),
   homeMtab: (ctx, ev) => H(ctx, { mtab: MTABS.includes(ev.tab) ? ev.tab : "wand", sure: null, menu: null }),
   homeMenu: (ctx, ev) => H(ctx, { menu: typeof ev.k === "string" && ctx.home.menu !== ev.k ? ev.k : null }),
   homeLoaded: (ctx, ev) => {
@@ -144,14 +145,22 @@ export const actions = {
     const p = { ...defaults(c.manifest.params), ...v.params };
     if (!validParams(ctx.cardId, p)) return ctx;
     const play = playOf(c, v.id), mode = playOf(c, v.id).offer.includes(ctx.mode) ? ctx.mode : play.default;
-    return { ...ctx, variant: v.id, mode, params: { ...ctx.params, [ctx.cardId]: p } };
+    // Rueckgaengig statt Warnung: der Stand vor dem Chip bleibt, bis ein Stufenregler oder Rueckgaengig ihn verbraucht
+    const undo = { cardId: ctx.cardId, variant: ctx.variant, mode: ctx.mode, params: ctx.params[ctx.cardId] };
+    return { ...ctx, variant: v.id, mode, params: { ...ctx.params, [ctx.cardId]: p }, variantUndo: undo };
+  },
+  levelUndo: (ctx) => {
+    const u = ctx.variantUndo;
+    if (!u || u.cardId !== ctx.cardId) return ctx;
+    const params = { ...ctx.params }; if (u.params) params[u.cardId] = u.params; else delete params[u.cardId];
+    return { ...ctx, variant: u.variant, mode: u.mode, params, variantUndo: null };
   },
   // Level-Regler in der Startansicht (Board GFlugStart): nur Parameter mit benannten Stufen (x-steps), nur Stufenwerte, Schema geprueft
   levelStep: (ctx, ev) => {
     const c = G.card(ctx), p = c && c.manifest.params.properties[ev.key], st = p && p["x-steps"];
     if (!st || !Array.isArray(st.values) || !st.values.includes(ev.value)) return ctx;
     const next = { ...G.paramsOf(ctx), [ev.key]: ev.value };
-    return validParams(ctx.cardId, next) ? { ...ctx, params: { ...ctx.params, [ctx.cardId]: next } } : ctx;
+    return validParams(ctx.cardId, next) ? { ...ctx, params: { ...ctx.params, [ctx.cardId]: next }, variantUndo: null } : ctx;
   },
   // Wetter im Editor (Feld weather, Strang P): Tag als Datum aus dem Ereignis-Zeitpunkt, der Server liefert echte Zahlen
   wxGet: (ctx, ev, emit) => {
@@ -187,6 +196,8 @@ export const shelfOn = {
   RTAB: { actions: ["homeRtab"] },
   FAM: { actions: ["homeFam"] },
   MTAB: { actions: ["homeMtab"] },
+  // Startseite: erster Bildschirm mit einer Hauptaktion; Absichten, Suche, Woche und Satzfeld liegen unter "Mehr"
+  HOME_MEHR: { actions: ["homeMehr"] },
   WMENU: { actions: ["homeMenu"] },
   WALL_OFF: { actions: ["wallOff"] },
   WALL_UNDO: { actions: ["wallUndo"] },
@@ -222,4 +233,4 @@ export const profileLocal = (ctx) => (ctx.mine ? { wall: S.wallForServer(ctx.min
 export const needParts = (ev) => (ev.type === "UNDERSTAND" || ev.type === "QUERY" ? ["home-find"] : []);
 
 // startsGo (Laufzeit F): PLAY_AS fuehrt im selben Schritt zu GO; die Laufzeit laedt vorher dessen Teile
-export const home = { id: "home", startsGo: ["PLAY_AS"], shelfOn, on: { inhalt: inhaltOn, "inhalt.card.view": { LEVEL_STEP: { actions: ["levelStep"] }, VARIANT: { actions: ["levelVariant"] }, PLAY_AS: { cond: "playAsOk", actions: ["playAs"], raise: (ctx, ev) => ({ type: "GO", rand: ev.rand, at: ev.at }) } }, "inhalt.card.share": { SHARE_IMAGE: { actions: ["shareImage"] } }, "inhalt.card.customize.dialog": { WX_GET: { actions: ["wxGet"] }, PHOTO_PUT: { actions: ["photoPut"] } } }, entry, guards, actions, context: homeContext, effects, profileLocal, needParts };
+export const home = { id: "home", startsGo: ["PLAY_AS"], shelfOn, on: { inhalt: inhaltOn, "inhalt.card.view": { LEVEL_STEP: { actions: ["levelStep"] }, VARIANT: { actions: ["levelVariant"] }, VARIANT_UNDO: { actions: ["levelUndo"] }, PLAY_AS: { cond: "playAsOk", actions: ["playAs"], raise: (ctx, ev) => ({ type: "GO", rand: ev.rand, at: ev.at }) } }, "inhalt.card.share": { SHARE_IMAGE: { actions: ["shareImage"] } }, "inhalt.card.customize.dialog": { WX_GET: { actions: ["wxGet"] }, PHOTO_PUT: { actions: ["photoPut"] } } }, entry, guards, actions, context: homeContext, effects, profileLocal, needParts };

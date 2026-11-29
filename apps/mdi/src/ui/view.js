@@ -38,17 +38,20 @@ function winnerName(card, X, lang, st, mode, mine) {
 // Eigener Titel der Karte (params.title, Strang Z2) steht vor dem Manifesttitel; leer = Manifesttitel, kein Ersatztext
 function title(card, lang, params) { const t = params && typeof params.title === "string" ? params.title.trim() : ""; return t || card.manifest.title[lang] || card.manifest.title.de; }
 
-/** Symbol je Aktion (eigener SVG-Satz src/ui/icons.js, keine Emoji als Bedienzeichen): wer nicht liest, erkennt die Aktion am
- *  Bild. Ein Eintrag je data-act; go-<modus> wie go. Unbekannte Aktionen haben kein Symbol (test/ux-icons.test.js: Abdeckung). */
+/** Symbol je Aktion: Name aus dem eigenen Icon-Satz (src/ui/icons.js); Emoji bleiben Inhalt, nie Bedienzeichen. Ein Eintrag je
+ *  data-act; go-<modus> wie go. Unbekannte Aktionen haben kein Symbol (test/ux-icons.test.js prueft die Abdeckung). */
 export const ACT_ICON = Object.freeze({
-  go: "play", play: "play", accept: "play", decline: "close", cancel: "close", back: "back", "to-shelf": "home", "k-home": "home", done: "check", close: "check", sent: "check",
-  share: "share", copy: "copy", again: "again", retry: "again", "ki-again": "again", reinvite: "send", "cover-ok": "eye", customize: "palette", stil: "palette",
-  robot: "remix", "k-nachbauen": "remix", melden: "flag", "k-melden": "flag", "k-melden-open": "flag", "report-send": "flag", "appeal-send": "send",
-  klaeren: "bulb", "k-go": "next", "k-fertig-bauen": "build", "k-ja": "check", "k-etwas": "edit", "k-stand": "clock", "k-neu": "again", "k-probe": "play", "k-probe-zu": "stop",
-  "k-nach": "edit", "k-behalten": "download", "mehr-einstellen": "settings", login: "login", logout: "logout", "link-account": "link", send: "send", create: "send",
-  mine: "folder", deck: "cards", bild: "image", "bild-go": "image", "bild-take": "check", take: "check", refine: "edit", drop: "trash", delete: "trash", export: "download", daten: "folder"
+  go: "play", play: "play", accept: "play", "k-probe": "play", decline: "close", cancel: "close", "k-probe-zu": "stop", drop: "trash", delete: "trash",
+  back: "back", "to-shelf": "home", "k-home": "home", done: "check", close: "check", sent: "check", "k-ja": "check", "bild-take": "check", take: "check",
+  share: "share", copy: "copy", again: "again", retry: "again", "ki-again": "again", "k-neu": "again", reinvite: "invite", "cover-ok": "eye",
+  customize: "palette", "k-etwas": "edit", refine: "edit", stil: "user", remix: "remix", robot: "remix", "k-nachbauen": "remix",
+  melden: "flag", "k-melden": "flag", "k-melden-open": "flag", "report-send": "flag", "appeal-send": "send", send: "send", create: "send",
+  klaeren: "sparkle", "k-go": "next", "k-fertig-bauen": "build", "k-nach": "build", "k-stand": "clock", daten: "info", "k-behalten": "download", export: "download",
+  "mehr-einstellen": "settings", login: "login", logout: "logout", "link-account": "link", mine: "folder", deck: "cards", bild: "image", "bild-go": "image"
 });
 export const actIcon = (id) => ACT_ICON[id] || (/^go-/.test(String(id)) ? ACT_ICON.go : null);
+/** die eine Stelle, an der ein Symbolname zum Bild wird */
+const actIconNode = (name) => icon(name, { size: 22, class: "btn-ic" });
 
 /** Aktionen je Zustand – Grundlage fuer Knoepfe und fuer den Disclosure-Test. */
 export function actionsOf(state) {
@@ -64,9 +67,10 @@ export function actionsOf(state) {
     case "demoinfo": return { primary: a("to-shelf", X.toShelf, "DONE"), secondary: [] };
     case "partfail": return { primary: a("retry", X.retry, "RETRY"), secondary: [a("to-shelf", X.toShelf, "BACK")] };
     case "card.view": {
-      const c = G.card(ctx), sec = [a("customize", X.customize, "CUSTOMIZE")];
-      // Strang K: Robot (eigene Karte daraus) fuer jede Karte mit Adapter; Melden fuer eine freie Karte mit Siegel
-      if (typeof c.toFree === "function") sec.push(a("robot", ft(ctx.lang, "create_robot_h"), "ROBOT"));
+      // Remix auf jeder Karte: "Nachbauen" ist die eigene freie Karte daraus (Strang K, Adapter toFree), sonst das Anpassen
+      // selbst (dann gibt es nur diesen einen Knopf, kein doppeltes "Anpassen"). Melden fuer eine freie Karte mit Siegel.
+      const c = G.card(ctx), frei = typeof c.toFree === "function";
+      const sec = frei ? [a("customize", X.customize, "CUSTOMIZE"), a("robot", X.remix, "ROBOT")] : [{ ...a("customize", X.remix, "CUSTOMIZE"), icon: "remix" }];
       if (ctx.cardId === "frei" && G.paramsOf(ctx).seal) sec.push(a("melden", ft(ctx.lang, "deck_report"), "MELDEN"));
       return { primary: duoOf(c, ctx) ? null : a("go", c.manifest.mode === "static" ? X.goSend : X.go, "GO"), secondary: sec };
     }
@@ -151,7 +155,9 @@ export function levelBox(card, ctx, dispatch) {
   return h("section", { class: "lv-box", key: "lvbox", "aria-label": L(v && v.title) || Y.level },
     h("p", { class: "lv-t", key: "lv-t" }, L(v && v.title) || Y.level), ...rows,
     chips.length ? h("div", { class: "lv-chips", key: "lv-c", role: "group", "aria-label": L(card.manifest.title) }, chips.map((c) => h("button", { type: "button", class: "chip", key: c.id, "data-act": "lv-var-" + c.id, "aria-pressed": c.id === ctx.variant ? "true" : "false", on: { click: () => dispatch({ type: "VARIANT", variant: c.id }) } }, L(c.chip)))) : null,
-    chips.length ? h("p", { class: "hint", key: "lv-h" }, lang === "en" ? "A chip loads that variant's values; your own changes go." : "Ein Chip lädt die Werte der Variante, eigene Änderungen gehen dabei verloren.") : null);
+    // nach einem Chip-Wechsel: kurz "Rueckgaengig" (der vorige Stand kommt zurueck), keine Warnung vorab
+    ctx.variantUndo && ctx.variantUndo.cardId === ctx.cardId ? h("button", { type: "button", class: "btn secondary lv-undo", key: "lv-undo", "data-act": "lv-undo", on: { click: () => dispatch({ type: "VARIANT_UNDO" }) } },
+      icon("back", { size: 22, class: "btn-ic" }), lang === "en" ? "Undo" : "Rückgängig") : null);
 }
 
 function radios(name, label, items, value, onPick, cls = "") {
@@ -276,10 +282,10 @@ export function view(state, dispatch, env = {}) {
   const heading = homeR ? homeR.heading || X.app : freiR ? freiR.heading : demoR ? demoR.heading : L === "stil.start" ? X.stil : L === "stil.daten" ? X.k.data : L === "stil.widerspruch" ? X.k.appealTitle : card && !L.startsWith("receive") && L !== "shelf" ? title(card, ctx.lang, G.paramsOf(ctx)) : X.app;
   // act: { id, label, ev, cls?, disabled?, sub? } – sub: eine zweite Zeile im Knopf (z. B. "kostenlos · noch 3×"), disabled: echt gesperrt
   // Wenig Text: jede Aktion traegt ihr Symbol (ACT_ICON) vor dem kurzen Wort; der Name des Knopfs bleibt der Text
-  const btn = (act, cls) => { const ic = actIcon(act.id);
+  const btn = (act, cls) => { const ic = act.icon || actIcon(act.id);
     return h("button", { type: "button", class: "btn " + cls + (act.cls ? " " + act.cls : ""), key: act.id, "data-act": act.id, "data-ux": act.ux || null, disabled: act.disabled ? true : null, on: { click: () => dispatch(act.ev) } },
-      act.sub ? [h("span", { class: "btn-t", key: "t" }, ic ? icon(ic, { size: 20, class: "btn-ic" }) : null, act.label), h("span", { class: "btn-sub", key: "s" }, act.sub)]
-        : ic ? [icon(ic, { size: 20, class: "btn-ic" }), act.label] : act.label); };
+      act.sub ? [h("span", { class: "btn-t", key: "t" }, ic ? actIconNode(ic) : null, act.label), h("span", { class: "btn-sub", key: "s" }, act.sub)]
+        : ic ? [actIconNode(ic), act.label] : act.label); };
 
   // Spielkopf in der Familienfarbe (Canvas v54 Bote1/GFlugStart): Farbe und Tinte aus der Familie (D, Kontrast geprueft)
   const fam = card && L.startsWith("card.") ? familyOf(catalogIdOf(card.manifest.id)) || family(card.manifest.family) : null;
