@@ -7,6 +7,6 @@ import { icon } from "./icons.js";
 const ICON = { room: "room", next: "next", play: "play", build: "build", leave: "close", wait: "room", invite: "invite" };
 
 /** Beschriftung fuer einen Knopf: Icon (aria-hidden) und kurzes Wort. */
-export function roomLabel(kind, text) { return [icon(ICON[kind], { size: 20 }), h("span", { class: "btn-t", key: "t" }, text)]; }
+export function roomLabel(kind, text) { return [icon(ICON[kind], { size: 20 }), h("span", { class: "rm-t", key: "t" }, text)]; }
 /** Nur das Icon (z. B. im Kopf; der Name steht dann im aria-label des Knopfs). */
 export function roomIcon(kind, opts) { return icon(ICON[kind], opts); }
