@@ -112,3 +112,10 @@ test("keine Emoji-Literale als Knopfinhalt im gemeinsamen UI (Aktionen per icons
   }
   assert.deepEqual(bad, []);
 });
+
+test("Aktionssymbole (ACT_ICON) sind Namen aus dem eigenen SVG-Satz, keine Emoji", async () => {
+  const { ACT_ICON } = await import("../src/ui/view.js");
+  const { ICON_NAMES } = await import("../src/ui/icons.js");
+  const bad = Object.entries(ACT_ICON).filter(([, v]) => !ICON_NAMES.includes(v) || PICTO.test(v)).map(([k, v]) => k + "=" + v);
+  assert.deepEqual(bad, []);
+});

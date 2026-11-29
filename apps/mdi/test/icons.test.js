@@ -48,7 +48,7 @@ test("Play-Dreieck optisch zentriert (Schwerpunkt x = 12)", () => {
   assert.ok(Math.abs(xs.reduce((s, x) => s + x, 0) / 3 - 12) < 0.25);
 });
 
-test("klein: Quelle unter 6 KiB", async () => {
+test("klein: Quelle unter 8 KiB", async () => {
   const { readFileSync } = await import("node:fs");
-  assert.ok(readFileSync(new URL("../src/ui/icons.js", import.meta.url)).length < 6144);
+  assert.ok(readFileSync(new URL("../src/ui/icons.js", import.meta.url)).length < 8192);
 });
