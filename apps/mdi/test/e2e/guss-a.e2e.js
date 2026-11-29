@@ -4,9 +4,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { browser, open, act, screen, waitScreen, shotsDir } from "./lib/grund.mjs";
 import { startGame, openCard, playTurn, roundTrip, check, ready } from "./lib/z2.mjs";
+import { pickMode } from "./lib/scenarios.mjs";
 
 const LINK = ["zug-rad", "zug-linie", "zug-drei-emojis", "zug-hoeher", "zug-versteck"];
-const DUELL = []; // Duell-Varianten raus: Vorschau von duell-liest ueberlappt bei 390 px (engines/duell/karte.js:144-150, Bestand)
+const DUELL = ["duell-elemente", "duell-snacks", "rap-toaster", "auktion-schatten", "auktion-geduld"];
 let b;
 test.before(async () => { b = await browser(); });
 test.after(async () => { await b.close(); });
@@ -54,25 +55,25 @@ for (const [view, lang] of [["phone390", "de"], ["desk1280", "en"]]) {
       await A.ctx.close();
     });
   }
+  test(`${view}/${lang} duell-liest: Kartenansicht ohne Chip ohne Befund`, async () => {
+    const A = await open(b, o), bad = [];
+    await openCard(A.p, "duell-liest", null, lang); await check(A.p, "duell-liest Karte", bad); await shot(A.p, `duell-liest-${view}-start`);
+    assert.deepEqual(bad, []); assert.deepEqual(A.errs, []); await A.ctx.close();
+  });
   for (const v of DUELL) {
-    test(`${view}/${lang} duell-liest/${v}: Chip waehlen, allein bis zum Ergebnis`, async () => {
-      const A = await open(b, o), bad = [];
-      await openCard(A.p, "duell-liest", "alone", lang);
-      await act(A.p, "lv-var-" + v); await ready(A.p); await check(A.p, v + " Karte", bad); await shot(A.p, `${v}-${view}-start`);
+    test(`${view}/${lang} duell-liest/${v}: Chip waehlen, per Link bis zum Ergebnis`, async () => {
+      const A = await open(b, o), B = await open(b, o), bad = [];
+      await openCard(A.p, "duell-liest", null, lang);
+      await act(A.p, "lv-var-" + v); await ready(A.p);
       assert.equal(await A.p.locator(`[data-act="lv-var-${v}"]`).getAttribute("aria-pressed"), "true");
+      await pickMode(A.p, lang, "link");
+      await check(A.p, v + " Karte", bad); await shot(A.p, `${v}-${view}-start`);
       await startGame(A.p);
       let k = 0;
-      for (let i = 0; i < 60 && (await screen(A.p)) !== "card-play-over"; i++) {
-        const go = A.p.locator('#stage [data-act="go-step"]:enabled, #stage [data-act^="w-"]:enabled, [data-act="go"]:enabled');
-        if (await go.count()) { if (k < 3) await shot(A.p, `${v}-${view}-z${++k}`); await go.first().click(); await A.p.waitForTimeout(200); continue; }
-        const opt = A.p.locator('#stage button[aria-pressed="false"]:enabled:not([data-act]), #stage [role="group"] button:not([aria-pressed]):not([data-act]):enabled, #stage button:not([data-act]):enabled');
-        if (await opt.count()) { await opt.first().click(); await A.p.waitForTimeout(200); continue; }
-        await A.p.waitForTimeout(300);
-      }
-      await waitScreen(A.p, "card-play-over", 30000);
-      await check(A.p, v + " Ergebnis", bad); await shot(A.p, `${v}-${view}-ende`);
-      assert.deepEqual(bad, []); assert.deepEqual(A.errs, []);
-      await A.ctx.close();
+      const r = await roundTrip(A, B, { onScreen: async (p) => { await check(p, v + " Zug " + (++k), bad); await shot(p, `${v}-${view}-zug${k}`); } });
+      await check(r.end.p, v + " Ergebnis", bad); await shot(r.end.p, `${v}-${view}-ende`);
+      assert.deepEqual(bad, []); assert.deepEqual([...A.errs, ...B.errs], []);
+      await A.ctx.close(); await B.ctx.close();
     });
   }
   test(`${view}/${lang} kanal-geheim/kanal-emoji: Chip waehlen, Karte ohne Befund`, async () => {
