@@ -188,7 +188,7 @@ function linkBox(X, link, ctx, dispatch, suffix = "") {
   const url = linkUrl(link), info = ctx.copied ? X.copied : ctx.copyFailed ? X.copyFail : ctx.shareFailed ? X.shareFail : null;
   return h("div", { class: "linkbox" },
     // Schluessel: kommt das Teilen-Ergebnis nach, bleibt das (evtl. aufgeklappte) Feld derselbe Knoten statt ersetzt zu werden
-    info ? h("p", { class: "hint strong", role: "status", key: "info" }, info) : null,
+    info ? h("p", { class: "hint strong", role: "status", key: "info" }, ctx.shareFailed && !ctx.copied ? icon("copy", { size: 20, class: "btn-ic" }) : null, info) : null,
     h("details", { class: "linkdetails", key: "details", open: ctx.copyFailed ? true : null },
       h("summary", null, X.shareTitle),
       h("input", { id: "linkfield" + suffix, class: "linkfield", type: "text", readonly: true, "aria-label": X.shareTitle, value: url, on: { focus: (e) => e.target.select() } })));
@@ -504,7 +504,7 @@ function hostControls(card, part, ctx, X, dispatch) {
     h("div", { class: "magic-rows", key: "mr" }, rows.map((r) => {
       const l = r.p.label[ctx.lang] || r.p.label.de;
       return h("button", { type: "button", class: "btn secondary magic-fill", key: r.p.id, "data-act": "magie-" + r.p.id, on: { click: () => { dispatch({ type: "CLOSE" }); dispatch({ type: "KI", part: r.p.id }); } } },
-        fmt(X.magicFill, { p: l }), r.open ? h("span", { class: "pill" }, X.magicOpen) : null);
+        h("span", { key: "t" }, icon("sparkle", { size: 20, class: "btn-ic" }), fmt(X.magicFill, { p: l })), r.open ? h("span", { class: "pill" }, X.magicOpen) : null);
     }))];
 }
 function dialogLayer(card, ctx, X, dispatch, acts, state) {

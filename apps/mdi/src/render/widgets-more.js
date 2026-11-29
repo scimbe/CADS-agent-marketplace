@@ -3,6 +3,7 @@
 // Jedes Zeiger- oder Mikrofon-Widget hat einen Tastatur- bzw. Tipp-Ersatz (Altcode-Luecke touch/react/blow).
 // Uhr und Ton kommen ueber host.clock()/host.audio (testbar), Zustand am Element (el.__w), nie global.
 import { h } from "../ui/dom.js";
+import { icon } from "../ui/icons.js";
 import { registerWidgets, internals, fmt, euro, why as whyBase, renderWidget } from "./widgets.js";
 import { clean, fold } from "../contract/text.js";
 
@@ -183,17 +184,17 @@ M.blow = (n, host, X) => {
 };
 
 // Ton (uses voice / audio-out): Aufnahme bleibt im Speicher des Geraets (host.audio), nie im Link
-function audioBtn(host, label, f) { return h("button", { type: "button", class: "btn", disabled: !host.audio ? true : null, on: { click: f } }, label); }
-M.rec = (n, host, X) => { const Z = Y(host), done = drafted(host, n, false); return wrap(n, host, [done ? h("p", { class: "w-big" }, "✓") : audioBtn(host, "🎙 " + Z.rec, () => host.audio.record(n.slot, n.ms || 3000).then(() => setDraft(host, n, true))), ...(done ? mainBtn(host, n, 0, "", X) : [])]); };
+function audioBtn(host, ic, label, f) { return h("button", { type: "button", class: "btn", disabled: !host.audio ? true : null, on: { click: f } }, icon(ic, { size: 20, class: "btn-ic" }), label); }
+M.rec = (n, host, X) => { const Z = Y(host), done = drafted(host, n, false); return wrap(n, host, [done ? h("p", { class: "w-big" }, "✓") : audioBtn(host, "mic", Z.rec, () => host.audio.record(n.slot, n.ms || 3000).then(() => setDraft(host, n, true))), ...(done ? mainBtn(host, n, 0, "", X) : [])]); };
 M.record = M.rec;
-M.once = (n, host, X) => { const Z = Y(host), done = drafted(host, n, false); return wrap(n, host, [done ? h("p", { class: "w-note" }, "✓") : audioBtn(host, "▶ " + Z.playOnce, () => host.audio.playOnce(n.slot, n.fx).then((ok) => setDraft(host, n, ok ? true : "gone"))), done === "gone" ? h("p", { class: "w-note" }, Z.gone) : null, ...(done ? mainBtn(host, n, 0, "", X) : [])]); };
-M.parrot = (n, host, X) => { const Z = Y(host), st = drafted(host, n, 0); return wrap(n, host, [audioBtn(host, "▶ " + Z.back, () => host.audio.playReversed(n.from).then(() => setDraft(host, n, Math.max(st, 1)))), st >= 1 ? audioBtn(host, "🎙 " + Z.rec, () => host.audio.record(n.slot, 2500).then(() => host.audio.playReversed(n.slot)).then(() => setDraft(host, n, 2))) : null, ...(st >= 2 ? mainBtn(host, n, 0, "", X) : [])]); };
-M.whose = (n, host, X) => { const Z = Y(host), played = drafted(host, n, false); /* beliebig oft abspielbar, der Slot bleibt (alt turn-ui.js whose, Studio.warp) */ return wrap(n, host, [audioBtn(host, "▶ " + Z.play, () => host.audio.playFx(n.slot, n.fx).then(() => setDraft(host, n, true))), played ? h("div", { class: "options" }, (n.options || []).slice(0, 3).map((o, i) => h("button", { type: "button", class: "chip", key: i, on: { click: () => send(host, n, i) } }, txt(o.label, 40)))) : null]); };
-M.audio = (n, host) => wrap(n, host, [audioBtn(host, "▶ " + txt(n.label || Y(host).play, 40), () => host.audio.play(n.src))]);
+M.once = (n, host, X) => { const Z = Y(host), done = drafted(host, n, false); return wrap(n, host, [done ? h("p", { class: "w-note" }, "✓") : audioBtn(host, "play", Z.playOnce, () => host.audio.playOnce(n.slot, n.fx).then((ok) => setDraft(host, n, ok ? true : "gone"))), done === "gone" ? h("p", { class: "w-note" }, Z.gone) : null, ...(done ? mainBtn(host, n, 0, "", X) : [])]); };
+M.parrot = (n, host, X) => { const Z = Y(host), st = drafted(host, n, 0); return wrap(n, host, [audioBtn(host, "play", Z.back, () => host.audio.playReversed(n.from).then(() => setDraft(host, n, Math.max(st, 1)))), st >= 1 ? audioBtn(host, "mic", Z.rec, () => host.audio.record(n.slot, 2500).then(() => host.audio.playReversed(n.slot)).then(() => setDraft(host, n, 2))) : null, ...(st >= 2 ? mainBtn(host, n, 0, "", X) : [])]); };
+M.whose = (n, host, X) => { const Z = Y(host), played = drafted(host, n, false); /* beliebig oft abspielbar, der Slot bleibt (alt turn-ui.js whose, Studio.warp) */ return wrap(n, host, [audioBtn(host, "play", Z.play, () => host.audio.playFx(n.slot, n.fx).then(() => setDraft(host, n, true))), played ? h("div", { class: "options" }, (n.options || []).slice(0, 3).map((o, i) => h("button", { type: "button", class: "chip", key: i, on: { click: () => send(host, n, i) } }, txt(o.label, 40)))) : null]); };
+M.audio = (n, host) => wrap(n, host, [audioBtn(host, "play", txt(n.label || Y(host).play, 40), () => host.audio.play(n.src))]);
 M.freeze = (n, host, X) => {
   const Z = Y(host), st = drafted(host, n, { r: 0, stopped: false });
   return wrap(n, host, [st.stopped ? h("p", { class: "w-big", "aria-live": "assertive" }, txt(n.statues && n.statues[st.r % n.statues.length], 60)) : null,
-    audioBtn(host, "▶ " + Z.play, () => host.audio.playUntil(n.beat, (n.pauses || [8])[st.r % (n.pauses || [8]).length]).then(() => { host.vibrate && host.vibrate(80); setDraft(host, n, { r: st.r + 1, stopped: true }); })),
+    audioBtn(host, "play", Z.play, () => host.audio.playUntil(n.beat, (n.pauses || [8])[st.r % (n.pauses || [8]).length]).then(() => { host.vibrate && host.vibrate(80); setDraft(host, n, { r: st.r + 1, stopped: true }); })),
     h("button", { type: "button", class: "btn", on: { click: () => send(host, n, Math.min(n.max || 99, st.r)) } }, Z.end)]);
 };
 M.voices = (n, host, X) => {
