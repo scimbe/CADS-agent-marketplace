@@ -105,6 +105,10 @@ test("UX-Messung: Startseite und Klaerungsdialog, Standardpfad Satz -> Ja, so ba
   zeilen.push(await zeile(p, "Startseite", HOME));
 
   await loginFromFrei(p);
+  // ein Einstieg: das Formular (Expertenpfad) liegt hinter "Mehr einstellen", der Hauptknopf fuehrt zum Klaeren
+  assert.equal(await p.locator("#frei-text").count(), 0, "Formular eingeklappt");
+  await act(p, "mehr-einstellen"); await p.locator("#frei-text").waitFor(); await act(p, "mehr-einstellen");
+  await p.locator("#frei-text").waitFor({ state: "detached" });
   await act(p, "klaeren"); await screenIs(p, "frei-klaeren");
   await p.locator("#k-satz").fill(SATZ);
   let taps = 0;
@@ -120,10 +124,8 @@ test("UX-Messung: Startseite und Klaerungsdialog, Standardpfad Satz -> Ja, so ba
     const z = await zeile(p, "Frage " + n, DIALOG, { frage: true });
     const v = taps;
     if (await abk()) await tap('[data-ux="abkuerzung"]');
-    else {
-      if (!(await p.locator('.k-tiles [aria-pressed="true"]').count())) await tap('[data-act="k-egal"]');
-      await tap('[data-act="k-weiter"]');
-    }
+    else if (await p.locator('.k-tiles [aria-pressed="true"]').count()) await tap('.k-tiles [aria-pressed="true"]');   // Antippen geht weiter
+    else await tap('[data-act="k-egal"]');
     z.taps = taps - v; zeilen.push(z);
     await p.waitForFunction((s) => !document.querySelector("main.s-frei-kfrage") || (document.querySelector(".k-step") || {}).innerText !== s, step);
   }
@@ -136,7 +138,11 @@ test("UX-Messung: Startseite und Klaerungsdialog, Standardpfad Satz -> Ja, so ba
 
   bericht(t, "Standardpfad", zeilen, ["Pflicht-Taps vom getippten Satz bis einschliesslich \"Ja, so bauen\": " + taps + " (Ziel <= " + ZIELE.taps + ")"]);
   // Bericht: die Messung selbst muss vollstaendig sein (jeder Bildschirm erreicht und gemessen), sonst ist sie wertlos
-  assert.deepEqual(zeilen.map((z) => z.name), ["Startseite", "Satz", "Frage 1", "Frage 2", "Frage 3", "Liste (So bauen wir es)", "Bauen"]);
+  // die Abkuerzung "Fertig bauen" ab Frage 1 fuehrt direkt zur Liste (offene Fragen gelten als egal)
+  assert.deepEqual(zeilen.map((z) => z.name), ["Startseite", "Satz", "Frage 1", "Liste (So bauen wir es)", "Bauen"]);
+  assert.ok(taps <= ZIELE.taps, "Pflicht-Taps " + taps + " > " + ZIELE.taps);
+  const f1 = zeilen.find((z) => z.name === "Frage 1");
+  assert.deepEqual([f1.entscheidungen, f1.kachelnVorlesen === f1.kacheln && f1.kacheln > 0, f1.vorlesen], [1, true, true], "Frage: 1 Entscheidung, Vorlesen an Frage und jeder Kachel");
   assert.ok(zeilen.every(vollstaendig), JSON.stringify(zeilen.map((z) => [z.name, z.woerter, z.lix, z.tippflaeche])));
   assert.ok(S.log.includes("auftrag"), "Standardpfad endet mit dem Auftrag: " + S.log.join(" "));
   assert.deepEqual(errs, []);
@@ -158,7 +164,7 @@ test("UX-Messung: Zurueck ohne Datenverlust im Klaerungsdialog (phone390)", asyn
   const gewaehlt = async () => p.evaluate(() => { const x = document.querySelector('.k-tiles [aria-pressed="true"]'); return x ? x.dataset.act : null; });
   const naechste = async (s0) => p.waitForFunction((s) => !document.querySelector("main.s-frei-kfrage") || (document.querySelector(".k-step") || {}).innerText !== s, s0);
   // vorwaerts: Frage 1 Kachel 0, Frage 2 Kachel 1, Frage 3 Kachel 2
-  for (const j of [0, 1, 2]) { const s0 = await step(); await p.locator('[data-act="k-kachel-' + j + '"]').click(); await act(p, "k-weiter"); await naechste(s0); }
+  for (const j of [0, 1, 2]) { const s0 = await step(); await p.locator('[data-act="k-kachel-' + j + '"]').click(); await naechste(s0); }   // Antippen geht weiter
   await screenIs(p, "frei-kliste");
   const fragenVorher = S.log.filter((x) => x === "fragen").length;
   const schritte = [];
@@ -186,6 +192,7 @@ test("UX-Messung: Zurueck ohne Datenverlust im Klaerungsdialog (phone390)", asyn
   const z = schritte.filter((s) => s.erhalten).length;
   bericht(t, "Zurueck", [], ["| Schritt | erhalten | Hinweis |", "|---|---|---|", ...schritte.map((s) => `| ${s.schritt} | ${s.erhalten ? "ja" : "nein"} | ${s.info} |`), "Zurueck ohne Verlust: " + z + " von " + schritte.length]);
   assert.equal(schritte.length, 6);
+  assert.deepEqual(schritte.filter((x) => !x.erhalten).map((x) => x.schritt), [], "Zurueck ohne Verlust 6/6");
   assert.deepEqual(errs, []);
   if (MODUS === "streng") assert.deepEqual(schritte.filter((s) => !s.erhalten).map((s) => s.schritt), []);
 });

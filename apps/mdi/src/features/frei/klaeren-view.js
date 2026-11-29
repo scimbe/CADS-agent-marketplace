@@ -5,6 +5,7 @@
 // und sagt sonst ehrlich, dass es hier nicht geht; was gehoert wurde, steht danach im Feld wie getippt.
 import { kt } from "./klaeren-texts.js";
 import { createSpielHost } from "../../broker/spiel-host.js";
+import { makeVorlesen } from "../../ui/vorlesen.js";
 
 /** Satz je Hinweis des Vertrags (K.HINWEISE): ein Eintrag je Wert, kein Sonderfall */
 const HINWEIS_TEXT = Object.freeze({ nachbessern_nicht_geschafft: "k_nach_alt", guthaben_fehlt: "k_nach_guthaben", ki_nicht_erreichbar: "k_nach_ki" });
@@ -12,6 +13,7 @@ const HINWEIS_TEXT = Object.freeze({ nachbessern_nicht_geschafft: "k_nach_alt", 
 /** D: { h, K } (K: ./klaerung.js, der Vertrag) */
 export function makeKlaerenView(D) {
   const { h, K } = D;
+  const say = makeVorlesen(h, D.win === undefined ? (typeof window !== "undefined" ? window : null) : D.win).knopf;
   const a = (id, label, ev, o = {}) => ({ id, label, ev: typeof ev === "string" ? { type: ev } : ev, ...o });
   const status = (text, cls, key) => h("p", { class: cls || "hint", role: "status", key: key || "st" }, text);
   const errKey = (how) => "k_e_" + String(how || "off").replace(/-/g, "_");
@@ -26,6 +28,7 @@ export function makeKlaerenView(D) {
   const svg = (d, size = 24) => h("svg", { class: "k-ico", width: String(size), height: String(size), viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", focusable: "false" }, d.map((x, i) => (x.r ? h("rect", { key: i, ...x.r }) : h("path", { key: i, d: x }))));
   const MIC = [{ r: { x: "9", y: "3", width: "6", height: "11", rx: "3" } }, "M5 11a7 7 0 0 0 14 0", "M12 18v3"];
   const CHECK = ["M4 12l5 5L20 6"];
+  const PEN = ["M4 20h4L19 9l-4-4L4 16v4z", "M14 6l4 4"];
   const DICE = [{ r: { x: "4", y: "4", width: "16", height: "16", rx: "3" } }, "M9 9h.01", "M15 9h.01", "M12 12h.01", "M9 15h.01", "M15 15h.01"];
 
   /** Spracherkennung des Browsers (einmal hoeren); ohne sie ein ehrlicher Hinweis */
@@ -49,7 +52,7 @@ export function makeKlaerenView(D) {
     const ex = ["k_bsp_1", "k_bsp_2", "k_bsp_3"].map((x) => kt(lang, x));
     const body = [
       h("h2", { class: "k-h", key: "h" }, kt(lang, "k_satz_h")),
-      h("p", { class: "k-lede", key: "l" }, kt(lang, "k_satz_lede")),
+      k.mehr ? h("p", { class: "k-lede", key: "l" }, kt(lang, "k_satz_lede")) : null,
       h("div", { class: "k-field", key: "f" },
         h("label", { for: "k-satz" }, kt(lang, "k_satz_label")),
         h("div", { class: "k-row" },
@@ -61,11 +64,16 @@ export function makeKlaerenView(D) {
         h("div", { class: "k-chips" }, ex.map((s, i) => h("button", { type: "button", class: "k-chip", key: "e" + i, "data-act": "k-bsp-" + i, on: { click: () => dispatch({ type: "K_EXAMPLE", value: s }) } }, s)))),
       k.note === "cancelled" ? status(kt(lang, "k_cancelled"), "hint strong", "nc") : null,
       errLine(lang, k.err),
-      h("p", { class: "k-note", key: "nt" }, kt(lang, "k_satz_note")),
-      h("p", { class: "hint", key: "mn" }, kt(lang, "k_mic_note"))];
+      // Hinweise eingeklappt (Kosten erst nach "Ja, so bauen", Spracherkennung): ein Tipp auf "Mehr" zeigt sie
+      mehrKnopf(lang, k, dispatch, "satz"),
+      k.mehr ? h("p", { class: "k-note", key: "nt" }, kt(lang, "k_satz_note")) : null,
+      k.mehr ? h("p", { class: "hint", key: "mn" }, kt(lang, "k_mic_note")) : null];
     const n = [...K.line(k.satz)].length;
     return { body, primary: a("k-go", kt(lang, "k_weiter"), "K_GO", { cls: "k-go", disabled: n < K.SATZ_MIN }), secondary: [] };
   }
+
+  /** "Mehr": klappt Hinweise auf (Zustand k.mehr im Statechart) */
+  const mehrKnopf = (lang, k, dispatch, id) => h("button", { type: "button", class: "k-link k-mehr", key: "mehr-" + id, "data-act": "k-mehr", "aria-expanded": k.mehr ? "true" : "false", on: { click: () => dispatch({ type: "K_MEHR" }) } }, kt(lang, k.mehr ? "k_weniger" : "k_mehr"));
 
   // ---- 2 Fragen (mit FreiAbsage) ------------------------------------------------------------------------------------
   function verstehe(lang, k, dispatch) {
@@ -74,30 +82,48 @@ export function makeKlaerenView(D) {
       h("p", null, h("strong", null, kt(lang, "k_verstehe")), " ", k.verstehe, extra.length ? " " + extra.join(" · ") : ""),
       h("button", { type: "button", class: "k-link", "data-act": "k-aendern", on: { click: () => dispatch({ type: "K_AENDERN" }) } }, kt(lang, "k_aendern")));
   }
+  // Eine Frage je Bildschirm: Bild zuerst, Antippen nimmt die Antwort und geht weiter. Eine Entscheidung: alle Wege, diese
+  // Frage zu beantworten (Kacheln, Egal, eigene Worte hinter dem Stift, Mehr), stehen in einer Gruppe; "Fertig bauen" ist
+  // der eine Knopf darunter (Abkuerzung: offene Fragen gelten als egal).
   function frageView(ctx, dispatch) {
     const lang = ctx.lang, k = ctx.frei.k, i = k.i, f = k.fragen[i], cur = k.antworten[i], p = k.pruef && k.pruef.i === i ? k.pruef : null;
     const refused = p && p.how === "refused";
-    const vs = verstehe(lang, k, dispatch);
-    const tile = (j, kc) => h("button", { type: "button", class: "k-tile", key: "t" + j, "data-act": "k-kachel-" + j, "aria-pressed": cur && cur.art === "kachel" && cur.kachel === j ? "true" : "false", on: { click: () => dispatch({ type: "K_PICK", kachel: j }) } },
-      h("span", { class: "k-emoji", "aria-hidden": "true" }, kc.emoji), h("span", { class: "k-tile-t" }, kc.label), kc.sub ? h("span", { class: "k-tile-s" }, kc.sub) : null);
     const eigenId = "k-eigen-" + i, eigenVal = k.eigen[i] || "";
+    const tile = (j, kc) => h("div", { class: "k-tile-w", key: "t" + j },
+      h("button", { type: "button", class: "k-tile", "data-act": "k-kachel-" + j, "aria-pressed": cur && cur.art === "kachel" && cur.kachel === j ? "true" : "false", on: { click: () => dispatch({ type: "K_PICK", kachel: j }) } },
+        h("span", { class: "k-emoji", "aria-hidden": "true" }, kc.emoji), h("span", { class: "k-tile-t" }, kc.label), kc.sub ? h("span", { class: "k-tile-s" }, kc.sub) : null),
+      say({ text: kc.label + (kc.sub ? ". " + kc.sub : ""), lang, fuer: "k-kachel-" + j, key: "s" }));
+    const egal = h("div", { class: "k-tile-w", key: "egal" },
+      h("button", { type: "button", class: "k-tile k-egal", "data-act": "k-egal", "aria-pressed": cur && cur.art === "egal" ? "true" : "false", on: { click: () => dispatch({ type: "K_EGAL" }) } },
+        h("span", { class: "k-emoji", "aria-hidden": "true" }, svg(DICE, 40)), h("span", { class: "k-tile-t" }, kt(lang, "k_egal"))),
+      say({ text: kt(lang, "k_egal"), lang, fuer: "k-egal", key: "s" }));
+    // eigene Worte: gleichwertig, aber eingeklappt hinter dem Stift; offen, sobald es eigene Worte oder eine Pruefung gibt
+    const stiftOffen = k.stift || !!K.line(eigenVal) || !!p || (cur && cur.art === "eigen");
+    const stift = h("button", { type: "button", class: "k-stift", key: "stift", "data-act": "k-stift", "aria-expanded": stiftOffen ? "true" : "false", "aria-controls": eigenId, "aria-label": kt(lang, "k_eigen"), on: { click: () => dispatch({ type: "K_STIFT" }) } }, svg(PEN, 28));
+    const eigenFeld = stiftOffen ? h("div", { class: "k-field", key: "eigen" },
+      h("label", { for: eigenId }, kt(lang, "k_eigen")),
+      h("div", { class: "k-row" },
+        h("input", { id: eigenId, class: "k-input" + (cur && cur.art === "eigen" ? " on" : ""), type: "text", maxlength: String(K.EIGEN_MAX), placeholder: kt(lang, "k_eigen_ph"), value: eigenVal, "aria-invalid": refused ? "true" : null, "aria-describedby": refused ? "k-absage" : "k-eigen-hint",
+          on: { input: (e) => dispatch({ type: "K_EIGEN_TEXT", value: e.target.value }), keydown: (e) => { if (e.key === "Enter") { e.preventDefault(); dispatch({ type: "K_EIGEN_GO" }); } } } }),
+        micBtn(lang, dispatch, (t) => dispatch({ type: "K_EIGEN_TEXT", value: t }), "eigen")),
+      h("p", { class: "hint", id: "k-eigen-hint" }, kt(lang, "k_eigen_hint")),
+      K.line(eigenVal) && !(cur && cur.art === "eigen") && !(p && p.how === "busy") && !(refused && K.line(eigenVal) === p.text) ? h("button", { type: "button", class: "btn secondary k-eigen-go", "data-act": "k-eigen-go", on: { click: () => dispatch({ type: "K_EIGEN_GO" }) } }, kt(lang, "k_eigen_go")) : null) : null;
+    // Hinweis der Frage, "So verstehe ich dich" und "Bisher gewaehlt": eingeklappt unter "Mehr"
+    const extra = k.antworten.map((x) => (x && x.art === "eigen" ? "„" + x.text + "“" : null)).filter(Boolean);
+    const mehr = k.mehr ? h("div", { class: "k-bisher", key: "mehr-box", id: "k-mehr" },
+      h("p", { key: "hint" }, f.hinweis || kt(lang, "k_tipp")),
+      h("p", { key: "vs" }, h("strong", null, kt(lang, "k_verstehe")), " ", k.verstehe, extra.length ? " " + extra.join(" · ") : ""),
+      i > 0 ? h("p", { key: "bl", class: "k-label" }, kt(lang, "k_bisher")) : null,
+      i > 0 ? h("p", { key: "b" }, k.fragen.slice(0, i).map((q, n) => { const x = k.antworten[n]; return q.frage.replace(/\?$/, "") + ": " + (!x ? kt(lang, "k_egal_kurz") : x.art === "eigen" ? "„" + x.text + "“ " + kt(lang, "k_deine") : x.art === "egal" ? kt(lang, "k_egal_kurz") : q.kacheln[x.kachel].label); }).join(" · ")) : null,
+      h("button", { type: "button", class: "k-link", key: "ae", "data-act": "k-aendern", on: { click: () => dispatch({ type: "K_AENDERN" }) } }, kt(lang, "k_aendern"))) : null;
     const body = [
-      h("p", { class: "k-step", key: "step" }, kt(lang, "k_von", { n: i + 1, m: k.fragen.length })),
-      vs,
-      h("h2", { class: "k-h", key: "h", id: "k-frage-h" }, f.frage),
-      h("p", { class: "k-lede", key: "hint" }, f.hinweis || kt(lang, "k_tipp")),
-      refused ? null : h("div", { class: "k-tiles", key: "tiles", role: "group", "aria-labelledby": "k-frage-h" },
-        f.kacheln.map((kc, j) => tile(j, kc)),
-        h("button", { type: "button", class: "k-tile k-egal", key: "egal", "data-act": "k-egal", "aria-pressed": cur && cur.art === "egal" ? "true" : "false", on: { click: () => dispatch({ type: "K_EGAL" }) } },
-          h("span", { class: "k-emoji", "aria-hidden": "true" }, svg(DICE, 40)), h("span", { class: "k-tile-t" }, kt(lang, "k_egal")))),
-      h("div", { class: "k-field", key: "eigen" },
-        h("label", { for: eigenId }, kt(lang, "k_eigen")),
-        h("div", { class: "k-row" },
-          h("input", { id: eigenId, class: "k-input" + (cur && cur.art === "eigen" ? " on" : ""), type: "text", maxlength: String(K.EIGEN_MAX), placeholder: kt(lang, "k_eigen_ph"), value: eigenVal, "aria-invalid": refused ? "true" : null, "aria-describedby": refused ? "k-absage" : "k-eigen-hint",
-            on: { input: (e) => dispatch({ type: "K_EIGEN_TEXT", value: e.target.value }), keydown: (e) => { if (e.key === "Enter") { e.preventDefault(); dispatch({ type: "K_EIGEN_GO" }); } } } }),
-          micBtn(lang, dispatch, (t) => dispatch({ type: "K_EIGEN_TEXT", value: t }), "eigen")),
-        h("p", { class: "hint", id: "k-eigen-hint" }, kt(lang, "k_eigen_hint")),
-        K.line(eigenVal) && !(cur && cur.art === "eigen") && !(p && p.how === "busy") && !(refused && K.line(eigenVal) === p.text) ? h("button", { type: "button", class: "btn secondary k-eigen-go", "data-act": "k-eigen-go", on: { click: () => dispatch({ type: "K_EIGEN_GO" }) } }, kt(lang, "k_eigen_go")) : null),
+      h("div", { class: "k-frage", key: "frage", role: "group", "aria-labelledby": "k-frage-h" },
+        h("p", { class: "k-step", key: "step" }, kt(lang, "k_von", { n: i + 1, m: k.fragen.length })),
+        h("div", { class: "k-frage-kopf", key: "kopf" }, h("h2", { class: "k-h", id: "k-frage-h" }, f.frage), say({ text: f.frage, lang, key: "sf", cls: "say-frage" })),
+        refused ? null : h("div", { class: "k-tiles", key: "tiles" }, f.kacheln.map((kc, j) => tile(j, kc)), egal),
+        h("div", { class: "k-frage-mehr", key: "fm" }, stift, mehrKnopf(lang, k, dispatch, "frage")),
+        mehr),
+      eigenFeld,
       micLine(lang, k)];
     if (p && p.how === "busy") body.push(status(kt(lang, "k_eigen_busy"), "hint strong", "pb"));
     else if (cur && cur.art === "eigen") body.push(status(kt(lang, "k_eigen_ok", { x: cur.text }), "k-ok", "po"));
@@ -110,23 +136,21 @@ export function makeKlaerenView(D) {
       body.push(h("p", { class: "hint", key: "vh" }, kt(lang, "k_no_vor")));
     } else if (p && p.how === "crisis") body.push(h("p", { class: "warn strong", role: "alert", key: "cr" }, p.help || kt(lang, "k_e_off")));
     else if (p && p.how !== "ok" && p.how !== "busy") body.push(errLine(lang, { how: p.how }, "pe"));
-    // Bisher gewaehlt (ab der zweiten Frage): eigene Worte woertlich und als solche markiert
-    if (i > 0) body.push(h("div", { class: "k-bisher", key: "bisher" }, h("p", { class: "k-label" }, kt(lang, "k_bisher")),
-      h("p", null, k.fragen.slice(0, i).map((q, n) => { const x = k.antworten[n]; return q.frage.replace(/\?$/, "") + ": " + (x.art === "eigen" ? "„" + x.text + "“ " + kt(lang, "k_deine") : x.art === "egal" ? kt(lang, "k_egal_kurz") : q.kacheln[x.kachel].label); }).join(" · "))));
     body.push(errLine(lang, k.err));
-    const lastQ = i === k.fragen.length - 1;
-    return { body, primary: a("k-weiter", kt(lang, lastQ ? "k_zusammen" : "k_weiter"), "K_WEITER", { cls: "k-go", disabled: !cur || !!k.busy }), secondary: [] };
+    return { body, primary: a("k-fertig-bauen", kt(lang, "k_fertig_bauen"), "K_FERTIG_BAUEN", { cls: "k-go", ux: "abkuerzung", disabled: !!k.busy }), secondary: [] };
   }
 
   // ---- 3 So bauen wir es ----------------------------------------------------------------------------------------------
-  function listeView(ctx) {
+  // Icon-Zeilen; wie jeder Punkt geprueft wird, steht unter "Mehr"
+  function listeView(ctx, dispatch) {
     const lang = ctx.lang, k = ctx.frei.k, l = k.liste;
     const body = [
-      h("h2", { class: "k-h", key: "h" }, kt(lang, "k_liste_h")),
-      h("p", { class: "k-lede", key: "l" }, kt(lang, "k_liste_lede")),
+      h("div", { class: "k-frage-kopf", key: "kopf" }, h("h2", { class: "k-h" }, kt(lang, "k_liste_h")), say({ text: [kt(lang, "k_liste_h"), l.titel, ...l.punkte.map((p) => p.text)].join(". "), lang, key: "sl", cls: "say-frage" })),
+      k.mehr ? h("p", { class: "k-lede", key: "l" }, kt(lang, "k_liste_lede")) : null,
       h("p", { class: "k-titel", key: "t" }, l.titel),
       h("ul", { class: "k-haken", key: "ul" }, l.punkte.map((p) => h("li", { key: p.id, "data-punkt": p.id }, svg(CHECK, 22),
-        h("span", null, p.text, h("span", { class: "k-pruef" }, kt(lang, "k_pruefung") + " " + p.pruefung))))),
+        h("span", null, p.text, k.mehr ? h("span", { class: "k-pruef" }, kt(lang, "k_pruefung") + " " + p.pruefung) : null)))),
+      mehrKnopf(lang, k, dispatch, "liste"),
       l.nicht.length ? h("div", { class: "k-ehrlich", key: "n" }, h("strong", null, kt(lang, "k_ehrlich")), " ", l.nicht.join(" ")) : null,
       h("p", { class: "k-kosten", key: "k" }, kt(lang, "k_kosten", { n: l.dauerMaxMin, m: l.kosten })),
       k.busy === "auftrag" ? status("…", "hint", "busy") : null,
@@ -241,11 +265,12 @@ export function makeKlaerenView(D) {
   function klaerenView(state, dispatch, leaf) {
     const ctx = state.ctx, lang = ctx.lang;
     const r = leaf === "klaeren" ? satzView(ctx, dispatch) : leaf === "kwarten" ? waitView(ctx, "k_warten") : leaf === "kfrage" ? frageView(ctx, dispatch)
-      : leaf === "klwarten" ? waitView(ctx, "k_warten_liste") : leaf === "kliste" ? listeView(ctx) : leaf === "kbauen" ? bauenView(ctx, dispatch)
+      : leaf === "klwarten" ? waitView(ctx, "k_warten_liste") : leaf === "kliste" ? listeView(ctx, dispatch) : leaf === "kbauen" ? bauenView(ctx, dispatch)
         : leaf === "kfertig" ? fertigView(ctx, dispatch) : leaf === "kmelden" ? meldenView(ctx, dispatch) : null;
     if (!r) return null;
     const mine = leaf === "kfertig" || leaf === "kmelden";
     return { body: r.body.filter(Boolean), panel: [], actions: { primary: r.primary, secondary: r.secondary }, heading: kt(lang, mine ? "k_head_mine" : "k_head"), cls: "k-screen" };
   }
-  return { klaerenView, entryLabel: (lang) => kt(lang, "k_entry") };
+  return { klaerenView, entryLabel: (lang) => kt(lang, "k_entry"), entryGo: (lang) => kt(lang, "k_entry_go"),
+    mehrEinstellen: (lang, offen) => kt(lang, offen ? "k_weniger" : "k_mehr_einstellen"), ausHinweis: (lang) => kt(lang, "k_aus") };
 }

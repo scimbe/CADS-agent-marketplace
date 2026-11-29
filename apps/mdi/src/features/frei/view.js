@@ -231,14 +231,26 @@ function freiView(state, X, dispatch, L) {
       body = r.body; panel = r.panel;
       // Freie Karte 2 (P1): erst klaeren, dann bauen – ein eigener Weg neben dem Formular, nur mit Konto und 16+
       // nur wenn der Server den Dialog eingeschaltet hat (DUELL_KLAERUNG=on, Standard aus bis P3 live ist)
-      if (ctx.frei.kan === true && ["ready", "form", "empty", "paused"].includes(r.gate)) body.unshift(h("button", { type: "button", class: "frei-row k-entry", key: "k-entry", "data-act": "klaeren", on: { click: () => dispatch({ type: "KLAEREN" }) } },
-        h("span", { class: "frei-row-t" }, KV.entryLabel(lang)), h("span", { class: "frei-row-arrow", "aria-hidden": "true" }, "→")));
+      const klaer = ctx.frei.kan === true && ["ready", "form", "empty", "paused"].includes(r.gate);
       const extra = [a("mine", ft(lang, "frei_mine"), "MINE"), a("deck", ft(lang, "deck_open"), "DECK"), a("bild", ft(lang, "frei_bild"), "BILD")];
+      // ein Einstieg: Satz -> Klaeren. Das Formular (Art, Genre, Spielweise) ist der Expertenpfad hinter "Mehr einstellen";
+      // Kontingent, Aufladen und Pause bleiben sichtbar
+      if (klaer && !f.formOffen) {
+        const KEEP = new Set(["left", "topup", "pz"]);
+        panel = r.panel.filter((n) => n && KEEP.has(n.key));
+        primary = a("klaeren", KV.entryGo(lang), "KLAEREN");
+        secondary = [a("mehr-einstellen", KV.mehrEinstellen(lang, false), "FREI_FORM"), ...extra];
+        break;
+      }
+      if (klaer) body.unshift(h("button", { type: "button", class: "frei-row k-entry", key: "k-entry", "data-act": "klaeren", on: { click: () => dispatch({ type: "KLAEREN" }) } },
+        h("span", { class: "frei-row-t" }, KV.entryLabel(lang)), h("span", { class: "frei-row-arrow", "aria-hidden": "true" }, "→")));
+      // der Server hat das Nachfragen aus (DUELL_KLAERUNG): ehrlich sagen, dass hier direkt gebaut wird
+      else if (ctx.frei.kan === false && ["ready", "form"].includes(r.gate)) body.push(h("p", { class: "hint", role: "status", key: "k-aus", "data-k": "klaeren-aus" }, KV.ausHinweis(lang)));
       if (r.gate === "login") primary = a("login", ft(lang, "create_login"), "LOGIN");
       else if (r.gate === "retry") primary = a("retry", ft(lang, "frei_retry"), "CHECK");
       else if (r.gate === "age16") primary = a("stil", X.stil, "STIL_GO");
       else if (r.gate === "ready" || r.gate === "form") primary = a("send", ft(lang, "create_go"), { type: "SEND", crisis: crisis(f.text) });
-      secondary = r.gate === "login" || r.gate === "wait" || r.gate === "retry" || r.gate === "here" || r.gate === "app" ? [a("deck", ft(lang, "deck_open"), "DECK")] : extra;
+      secondary = r.gate === "login" || r.gate === "wait" || r.gate === "retry" || r.gate === "here" || r.gate === "app" ? [a("deck", ft(lang, "deck_open"), "DECK")] : klaer ? [a("mehr-einstellen", KV.mehrEinstellen(lang, true), "FREI_FORM"), ...extra] : extra;
       break;
     }
     case "warten":
