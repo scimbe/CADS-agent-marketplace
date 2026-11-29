@@ -15,7 +15,7 @@ import { checkSpielSource } from "../scripts/harness.js";
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const BEISPIELE = path.join(DIR, "../src/spiel/beispiele"), NEG = path.join(DIR, "fixtures/spiel");
-const NAMES = ["invaders", "breakout", "snake", "rennen", "asteroids", "plattformer"];
+const NAMES = ["segelflotte", "mauerbrecher", "schlange", "rennen", "blasenregen", "plattformer"];
 const load = async (f) => (await import(f)).default;
 const now = () => performance.now();
 
@@ -28,7 +28,7 @@ test("Aktionsraum aus controls; Feuer wird gehaemmert (firePressed kommt vor)", 
 });
 
 test("Bots sind deterministisch und Greedy laesst den Spielzustand unveraendert (Vorausspielen per snapshot/restore)", async () => {
-  const mod = await load(path.join(BEISPIELE, "invaders.js"));
+  const mod = await load(path.join(BEISPIELE, "segelflotte.js"));
   const run = () => { const g = createGame(mod, { seed: "s" }), b = makeBot("greedy", g, "b"); const seen = []; for (let t = 0; t < 300; t++) { const before = g.hash(); const inp = b.next(t); assert.equal(g.hash(), before); g.step(inp); seen.push(g.hash()); } return seen; };
   assert.deepEqual(run(), run());
 });

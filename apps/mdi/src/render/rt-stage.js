@@ -3,6 +3,7 @@
 // Pause beim Verstecken der Seite. Zeichnet die Anzeigeliste mit src/render/canvas.js. view.js (Strang H) haengt den
 // Knoten aus stageNode() im Zustand inhalt.card.rt.* ein; main.js gibt draw() als deps.rt.draw an die Laufzeit.
 import { h } from "../ui/dom.js";
+import { icon } from "../ui/icons.js";
 import { paint, tokenColors } from "./canvas.js";
 import { fitView, toWorld } from "../app/rt/input.js";
 
@@ -122,7 +123,7 @@ export function createStage(env) {
     return h("div", { class: "rt-stage", key: "rt" },
       h("div", { key: "hud", class: "rt-hud" },
         phase === "run" || phase === "pause" ? h("button", { type: "button", class: "rt-btn rt-pause", key: "pause", "aria-pressed": phase === "pause" ? "true" : "false", on: { click: (e) => { dispatch({ type: phase === "pause" ? "RESUME" : "PAUSE" }); toField(e); } } }, phase === "pause" ? X.resume : X.pause) : null,
-        h("button", { type: "button", class: "rt-btn rt-sound", key: "sound", "aria-pressed": muted ? "true" : "false", "aria-label": X.soundOff, on: { click: (e) => { dispatch({ type: "MUTE", on: !muted }); toField(e); } } }, muted ? "🔇 " + X.soundOff : "🔊 " + X.sound)),
+        h("button", { type: "button", class: "rt-btn rt-sound", key: "sound", "aria-pressed": muted ? "true" : "false", "aria-label": X.soundOff, on: { click: (e) => { dispatch({ type: "MUTE", on: !muted }); toField(e); } } }, icon(muted ? "mute" : "speak", { size: 20 }), " ", muted ? X.soundOff : X.sound)),
       h("canvas", { key: "cv", class: "rt-canvas", role: "img", "aria-label": X.stage, tabindex: "0", style: { "aspect-ratio": ratio }, ref: mount }),
       h("p", { key: "msg", class: "rt-msg", "aria-hidden": "true", ref: (el) => { msg = el; } }, ""),
       h("p", { key: "say", class: "rt-say visually-hidden", "aria-live": "polite", ref: (el) => { live = el; } }, ""),

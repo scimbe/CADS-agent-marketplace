@@ -16,12 +16,12 @@
     "en": "Ball up, stones gone."
   },
   "rule": {
-    "de": "⬅️➡️ Brett bewegen. 🔘 Kugel los.",
-    "en": "⬅️➡️ Move paddle. 🔘 Launch ball."
+    "de": "👆 Ziehen oder ⬅️➡️. 🔘 Kugel los.",
+    "en": "👆 Drag or ⬅️➡️. 🔘 Launch ball."
   },
   "howto": {
-    "de": "⬅️➡️ Brett bewegen. 🔘 Kugel los.",
-    "en": "⬅️➡️ Move paddle. 🔘 Launch ball."
+    "de": "👆 Ziehen oder ⬅️➡️. 🔘 Kugel los.",
+    "en": "👆 Drag or ⬅️➡️. 🔘 Launch ball."
   },
   "grip": "pause",
   "dur": 60,
@@ -56,6 +56,9 @@
     "numeric": "f64",
     "net": "none",
     "maxTicks": 36000,
+    "preview": {
+      "ticks": 300
+    },
     "controls": {
       "buttons": [
         {
@@ -99,7 +102,10 @@
             "en": "🔘 Go"
           }
         }
-      ]
+      ],
+      "pointer": {
+        "max": 1
+      }
     },
     "sounds": {
       "coin": {
@@ -294,5 +300,13 @@
         "feld": "yellow"
       }
     }
-  ]
+  ],
+  "thumb": {
+    "src": "shot",
+    "file": "thumb.webp",
+    "alt": {
+      "de": "Steinwand",
+      "en": "Stone wall"
+    }
+  }
 }

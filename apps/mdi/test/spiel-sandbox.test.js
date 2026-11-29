@@ -97,7 +97,7 @@ test("Fristen: Fenster je Phase passen in die Host-Stille, Gesamtfrist waechst m
 });
 
 test("Fortschritt kommt aus allen Phasen (bots, eingaben, determinismus, neustart, szenarien), done bleibt <= total", async () => {
-  const mod = (await import(path.join(DIR, "../src/spiel/beispiele/breakout.js"))).default;
+  const mod = (await import(path.join(DIR, "../src/spiel/beispiele/mauerbrecher.js"))).default;
   const seen = new Set();
   let last = 0, total = 0;
   const szenarien = [{ id: "p1", schritte: [{ halte: ["left"], frames: 30 }], erwartung: { art: "punkte_steigen" } }];

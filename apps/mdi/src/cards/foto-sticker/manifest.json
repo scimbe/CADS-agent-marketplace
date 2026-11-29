@@ -376,5 +376,13 @@
         "pair": "p4"
       }
     }
-  ]
+  ],
+  "thumb": {
+    "src": "shot",
+    "file": "thumb.webp",
+    "alt": {
+      "de": "Foto-Sticker",
+      "en": "Photo sticker"
+    }
+  }
 }

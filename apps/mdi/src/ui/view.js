@@ -38,20 +38,19 @@ function winnerName(card, X, lang, st, mode, mine) {
 // Eigener Titel der Karte (params.title, Strang Z2) steht vor dem Manifesttitel; leer = Manifesttitel, kein Ersatztext
 function title(card, lang, params) { const t = params && typeof params.title === "string" ? params.title.trim() : ""; return t || card.manifest.title[lang] || card.manifest.title.de; }
 
-/** Symbol je Aktion: Name aus dem eigenen Icon-Satz (src/ui/icons.js); Emoji bleiben Inhalt, nie Bedienzeichen. Ein Eintrag je
- *  data-act; go-<modus> wie go. Unbekannte Aktionen haben kein Symbol (test/ux-icons.test.js prueft die Abdeckung). */
+/** Symbol je Aktion (eigener SVG-Satz src/ui/icons.js, keine Emoji als Bedienzeichen): wer nicht liest, erkennt die Aktion am
+ *  Bild. Ein Eintrag je data-act; go-<modus> wie go. Unbekannte Aktionen haben kein Symbol (test/ux-icons.test.js: Abdeckung). */
 export const ACT_ICON = Object.freeze({
-  go: "play", play: "play", accept: "play", "k-probe": "play", decline: "close", cancel: "close", "k-probe-zu": "close", drop: "close", delete: "close",
-  back: "back", "to-shelf": "home", "k-home": "home", done: "check", close: "check", sent: "check", "k-ja": "check", "bild-take": "check", take: "check",
-  share: "share", copy: "copy", again: "again", retry: "again", "ki-again": "again", "k-neu": "again", reinvite: "invite", "cover-ok": "next",
-  customize: "edit", "k-etwas": "edit", refine: "edit", stil: "user", remix: "remix", robot: "remix", "k-nachbauen": "remix",
-  melden: "alert", "k-melden": "alert", "k-melden-open": "alert", "report-send": "alert", "appeal-send": "send", send: "send", create: "send",
-  klaeren: "sparkle", "k-go": "next", "k-fertig-bauen": "build", "k-nach": "build", "k-stand": "info", daten: "info", "k-behalten": "download", export: "download",
-  "mehr-einstellen": "more", login: "login", logout: "logout", "link-account": "link", mine: "orders", deck: "user", bild: "camera", "bild-go": "camera"
+  go: "play", play: "play", accept: "play", decline: "close", cancel: "close", back: "back", "to-shelf": "home", "k-home": "home", done: "check", close: "check", sent: "check",
+  share: "share", copy: "copy", again: "again", retry: "again", "ki-again": "again", reinvite: "send", "cover-ok": "eye", customize: "palette", stil: "palette",
+  robot: "remix", "k-nachbauen": "remix", melden: "flag", "k-melden": "flag", "k-melden-open": "flag", "report-send": "flag", "appeal-send": "send",
+  klaeren: "bulb", "k-go": "next", "k-fertig-bauen": "build", "k-ja": "check", "k-etwas": "edit", "k-stand": "clock", "k-neu": "again", "k-probe": "play", "k-probe-zu": "stop",
+  "k-nach": "edit", "k-behalten": "download", "mehr-einstellen": "settings", login: "login", logout: "logout", "link-account": "link", send: "send", create: "send",
+  mine: "folder", deck: "cards", bild: "image", "bild-go": "image", "bild-take": "check", take: "check", remix: "remix", refine: "edit", drop: "trash", delete: "trash", export: "download", daten: "folder"
 });
 export const actIcon = (id) => ACT_ICON[id] || (/^go-/.test(String(id)) ? ACT_ICON.go : null);
 /** die eine Stelle, an der ein Symbolname zum Bild wird */
-const actIconNode = (name) => icon(name, { size: 22, class: "btn-ic" });
+const actIconNode = (name) => icon(name, { size: 20, class: "btn-ic" });
 
 /** Aktionen je Zustand – Grundlage fuer Knoepfe und fuer den Disclosure-Test. */
 export function actionsOf(state) {
@@ -236,7 +235,7 @@ function fieldControls(card, part, params, X, lang, dispatch, ctx = {}) {
         if (p["x-dice"]) {
           const next = (Math.imul(v ^ 0x5bd1e995, 2654435761) >>> 0) % (p.maximum - p.minimum + 1) + p.minimum;
           return h("div", { class: "field", key }, label ? h("p", { class: "seg-label", id: "lbl-" + key }, label) : null,
-            h("button", { type: "button", class: "btn secondary", "data-act": "dice-" + key, "aria-describedby": label ? "lbl-" + key : "dlg-title", on: { click: () => set(next) } }, "🎲 " + (lang === "en" ? "New course" : "Neue Strecke")));
+            h("button", { type: "button", class: "btn secondary", "data-act": "dice-" + key, "aria-describedby": label ? "lbl-" + key : "dlg-title", on: { click: () => set(next) } }, icon("dice", { size: 20 }), lang === "en" ? "New course" : "Neue Strecke"));
         }
         const unit = p["x-unit"] ? " " + (p["x-unit"][lang] || p["x-unit"].de) : "";
         return h("div", { class: "field", key }, label ? h("label", { for: id }, label) : null,
@@ -290,7 +289,7 @@ export function view(state, dispatch, env = {}) {
   // Spielkopf in der Familienfarbe (Canvas v54 Bote1/GFlugStart): Farbe und Tinte aus der Familie (D, Kontrast geprueft)
   const fam = card && L.startsWith("card.") ? familyOf(catalogIdOf(card.manifest.id)) || family(card.manifest.family) : null;
   const head = h("header", { class: "bar" + (headBack ? "" : " bar-noback") + (fam ? " bar-fam" : ""), key: "bar", style: fam ? { "--hb": fam.color, "--hc": fam.ink } : null },
-    headBack ? h("button", { type: "button", class: "icon", "aria-label": X.back, "data-act": "back", on: { click: () => dispatch({ type: "BACK" }) } }, "←") : h("span", { class: "icon-gap" }),
+    headBack ? h("button", { type: "button", class: "icon", "aria-label": X.back, "data-act": "back", on: { click: () => dispatch({ type: "BACK" }) } }, icon("back")) : h("span", { class: "icon-gap" }),
     h("h1", { class: "brand" + (homeR && !homeR.heading ? " home" : "") }, heading),
     m("raum.verbunden") ? h("span", { class: "badge", role: "status" }, X.connected)
       // Board Meins: auf „Mein Regal“ selbst keine Kopfknoepfe, damit die Ueberschrift ungekuerzt bleibt
@@ -489,7 +488,7 @@ function dialogLayer(card, ctx, X, dispatch, acts, state) {
     h("div", { class: "dialog", role: "dialog", "aria-modal": "true", "aria-labelledby": "dlg-title", "data-part": ctx.part, id: "dialog" },
       h("div", { class: "dlg-head" },
         h("h2", { id: "dlg-title", class: "t-label" }, label),
-        h("button", { type: "button", class: "icon", "aria-label": X.close, "data-act": "close-x", on: { click: () => dispatch({ type: "CLOSE" }) } }, "✕")),
+        h("button", { type: "button", class: "icon", "aria-label": X.close, "data-act": "close-x", on: { click: () => dispatch({ type: "CLOSE" }) } }, icon("close"))),
       host ? hostControls(card, part, ctx, X, dispatch) : [h("p", { class: "hint", key: "dh" }, X.dialogHint),
         fieldControls(card, part, G.paramsOf(ctx), X, ctx.lang, dispatch, ctx),
         // Strang K: "Mit KI" fuer Teile mit KI-faehigen Feldern (x-model); schliesst den Dialog vor dem KI-Ereignis

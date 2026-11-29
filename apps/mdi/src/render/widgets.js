@@ -4,6 +4,7 @@
 // a11y: echte Buttons/Inputs mit Beschriftung, aria-pressed fuer Umschalter, Pfeiltasten in Rastern, gesperrter
 // Hauptknopf nennt seinen Grund (aria-describedby). Groessen in rem (grosse Schrift skaliert alles).
 import { h } from "../ui/dom.js";
+import { icon } from "../ui/icons.js";
 import { clean, fold, utf8Bytes } from "../contract/text.js";
 
 export const TX = {
@@ -288,7 +289,7 @@ W.link = (n) => {
 W.copy = (n, host, X) => h("button", { type: "button", class: "chip", key: "copy", on: { click: () => host.onAction && host.onAction({ act: "copy", text: txt(n.text, 4000) }) } }, txt(n.label || X.copy, 40));
 W.file = (n, host, X) => (/^[a-z0-9._-]{1,40}\.(ics|txt)$/i.test(String(n.name)) && ["text/calendar", "text/plain"].includes(n.mime) ? h("button", { type: "button", class: "chip", key: "file", on: { click: () => host.onAction && host.onAction({ act: "file", name: n.name, mime: n.mime, text: txt(n.text, 20000) }) } }, txt(n.label || X.file, 40)) : null);
 W.action = (n, host) => (["age18"].includes(n.act) ? h("button", { type: "button", class: "chip", key: "act-" + n.act, on: { click: () => host.onAction && host.onAction({ act: n.act }) } }, txt(n.label, 60)) : null);
-W.ai = (n, host, X) => h("button", { type: "button", class: "chip", key: "ai-" + (n.into || ""), disabled: host.disabled || !host.onAction ? true : null, on: { click: () => host.onAction({ act: "ai", kind: n.kind, input: n.input, into: n.into }) } }, "✨ " + txt(n.label || X.ai, 60));
+W.ai = (n, host, X) => h("button", { type: "button", class: "chip", key: "ai-" + (n.into || ""), disabled: host.disabled || !host.onAction ? true : null, on: { click: () => host.onAction({ act: "ai", kind: n.kind, input: n.input, into: n.into }) } }, icon("sparkle", { size: 18 }), " ", txt(n.label || X.ai, 60));
 W.open = (n, host, X) => h("button", { type: "button", class: "btn", key: "open-" + n.card, on: { click: () => host.onAction && host.onAction({ act: "open", card: n.card }) } }, txt(n.label || fmt(X.openCard, { s: n.card }), 60));
 W.more = (n, host, X) => h("details", { class: "more", key: "more" }, h("summary", {}, txt(n.label || X.more2, 60)), ...(n.children || []).map((c) => host.renderChild(c)));
 
