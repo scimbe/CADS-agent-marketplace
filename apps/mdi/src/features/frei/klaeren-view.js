@@ -6,6 +6,7 @@
 import { kt } from "./klaeren-texts.js";
 import { createSpielHost } from "../../broker/spiel-host.js";
 import { makeVorlesen } from "../../ui/vorlesen.js";
+import { icon } from "../../ui/icons.js";
 
 /** Satz je Hinweis des Vertrags (K.HINWEISE): ein Eintrag je Wert, kein Sonderfall */
 const HINWEIS_TEXT = Object.freeze({ nachbessern_nicht_geschafft: "k_nach_alt", guthaben_fehlt: "k_nach_guthaben", ki_nicht_erreichbar: "k_nach_ki" });
@@ -146,7 +147,7 @@ export function makeKlaerenView(D) {
         h("span", null, p.text, k.mehr ? h("span", { class: "k-pruef" }, kt(lang, "k_pruefung") + " " + p.pruefung) : null)))),
       mehrKnopf(lang, k, dispatch, "liste"),
       l.nicht.length ? h("div", { class: "k-ehrlich", key: "n" }, h("strong", null, kt(lang, "k_ehrlich")), " ", l.nicht.join(" ")) : null,
-      h("p", { class: "k-kosten", key: "k" }, kt(lang, "k_kosten", { n: l.dauerMaxMin, m: l.kosten })),
+      h("p", { class: "k-kosten", key: "k" }, icon("wallet", { size: 20, class: "btn-ic" }), kt(lang, "k_kosten", { n: l.dauerMaxMin, m: l.kosten })),
       k.busy === "auftrag" ? status("…", "hint", "busy") : null,
       errLine(lang, k.err)];
     return { body, primary: a("k-ja", kt(lang, "k_ja"), "K_JA", { cls: "k-go", disabled: !!k.busy }), secondary: [a("k-etwas", kt(lang, "k_etwas"), "K_AENDERN")] };

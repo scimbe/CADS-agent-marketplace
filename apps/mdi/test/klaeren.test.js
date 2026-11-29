@@ -151,7 +151,7 @@ test("Ablauf: Satz -> Fragen -> eigene Worte abgelehnt (Weiter gesperrt, Vorschl
   const t = text({ children: v.body });
   assert.match(t, /SO BAUEN WIR ES|So bauen wir es/); assert.ok(!/Geprüft wird/.test(t), "Pruefungen unter Mehr");
   rt.dispatch({ type: "K_MEHR" }); assert.match(text({ children: view(rt).body }), /Geprüft wird: Wischen bewegt das Boot/);
-  assert.match(t, /Ehrlich gesagt: Gleichzeitig online/); assert.match(t, /⏱️ bis 15 Min · 🪙 1 Guthaben, nur bei Erfolg/);
+  assert.match(t, /Ehrlich gesagt: Gleichzeitig online/); assert.match(t, /Bis 15 Min · 1 Guthaben, nur bei Erfolg/);
   assert.equal(v.actions.primary.label, "Ja, so bauen");
   rt.dispatch({ type: "K_JA" }); await tick();
   assert.ok(rt.matches("inhalt.frei.kliste"), "ohne Bau-Zustand des Servers keine Annahme der App"); assert.equal(s.k().err.how, "off");
@@ -289,7 +289,7 @@ test("Preis und Dauer kommen vom Server; req laeuft monoton, eine spaete Antwort
   rt.dispatch({ type: "FREI" }); await tick(); rt.dispatch({ type: "KLAEREN" }); rt.dispatch({ type: "K_TEXT", value: "Boote von oben abwehren" }); rt.dispatch({ type: "K_GO" }); await tick();
   rt.dispatch({ type: "K_PICK", kachel: 0 }); rt.dispatch({ type: "K_WEITER" });
   rt.dispatch({ type: "K_EIGEN_TEXT", value: EIGEN }); rt.dispatch({ type: "K_EIGEN_GO" }); await tick(); rt.dispatch({ type: "K_WEITER" }); await tick();
-  assert.match(text({ children: view(rt).body }), /bis 20 Min · 🪙 2 Guthaben/);
+  assert.match(text({ children: view(rt).body }), /Bis 20 Min · 2 Guthaben/);
   const before = s.k().req;
   rt.dispatch({ type: "BACK" }); rt.dispatch({ type: "BACK" }); rt.dispatch({ type: "BACK" }); rt.dispatch({ type: "BACK" });
   rt.dispatch({ type: "K_FERTIG", auftrag: AUF }); assert.ok(s.k().req > before, "kein Zuruecksetzen auf 0");
