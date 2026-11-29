@@ -662,3 +662,5 @@ textarea.k-input { resize: none; }
 .auftraege .g-titel { grid-column: 2; }
 section.auftraege { margin-top: var(--s3); }
 .auftraege .g-st { font-weight: 700; }
+.guthaben > p, .auftraege > p { margin: 0; padding-left: calc(24px + var(--s2)); }
+.guthaben > p.warn, .auftraege > p.warn { display: flex; align-items: center; gap: var(--s2); padding-left: 0; }

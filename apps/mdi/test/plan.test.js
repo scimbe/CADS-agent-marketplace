@@ -130,3 +130,15 @@ test("Nach dem Einloesen eines Gutscheins liest das Profil das Guthaben neu (kei
   assert.ok(s.effects.some((e) => e.type === "gh.get"));
   assert.ok(txt(s).includes("Gutschein eingelöst."), "Plan-Gutschein (added 0) sagt nicht „0 Karten“");
 });
+
+test("Plan-Gutschein: die App prueft die Plan-Angabe und sagt Plan + Ende (nie „0 Karten aufgeladen“)", async () => {
+  const bis = "2026-12-29T10:00:00.000Z";
+  let r = await rig({ "/api/duell/credit/redeem": [200, { ok: true, added: 0, plan: { id: "plus", bis }, credit: 0 }] }).api.redeem("PLAN-1");
+  assert.deepEqual(r, { ok: true, added: 0, credit: 0, plan: { id: "plus", bis } });
+  r = await rig({ "/api/duell/credit/redeem": [200, { ok: true, added: 5, plan: { id: "<x>", bis: "morgen" }, credit: 5 }] }).api.redeem("X-1");
+  assert.equal(r.plan, undefined, "ungueltige Plan-Angabe wird verworfen");
+  let s = await profil(ok(PLAN_FREI));
+  s = go(s, { type: "REDEEMED", result: { ok: true, added: 0, credit: 0, plan: { id: "plus", bis } } });
+  assert.ok(s.effects.some((e) => e.type === "gh.get"), "Guthaben neu lesen: der Plan steht dann in „Mein Guthaben“");
+  assert.ok(txt(s).includes("Plan Plus bis 29. Dezember 2026."));
+});

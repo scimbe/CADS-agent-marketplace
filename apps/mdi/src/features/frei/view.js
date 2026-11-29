@@ -4,6 +4,9 @@
 // Karten geladen sind. Reine Funktion des Statechart-Zustands (gegen A2); je Zustand hoechstens eine Hauptaktion und drei
 // Nebenaktionen (04-ux/disclosure). Texte: ./texts.js (Altcode-Schluessel unveraendert).
 import { ft } from "./texts.js";
+import { GUTHABEN_TEXTS } from "../guthaben/texts.js";
+// ein Plan-Gutschein (added 0, plan { id, bis }) sagt den Plan und sein Ende, nie „0 Karten aufgeladen“
+const G_PLAN = (lang, p) => { const G = GUTHABEN_TEXTS[lang === "en" ? "en" : "de"]; let d = p.bis; try { d = new Date(p.bis).toLocaleDateString(lang === "en" ? "en-GB" : "de-DE", { day: "numeric", month: "short", year: "numeric" }); } catch (e) { /* ISO bleibt */ } return (G.plan[p.id] || p.id) + " · " + G.bis + " " + d; };
 import { makeKlaerenView } from "./klaeren-view.js";
 
 /** D: { h, matches, render, rng, cardOf, cardIdOf, modelFields, manifestOf, crisis, ARTS, GENRES, MODES, previewOf, targetOf, targetIdOf, freiParams } */
@@ -170,7 +173,7 @@ function startView(state, dispatch) {
 
 function topup(ctx, lang, dispatch) {
   const r = ctx.konto.redeem;
-  const msg = ctx.konto.redeeming ? "…" : r ? (r.ok ? ft(lang, "create_top_ok", { n: r.added }) : ft(lang, "create_top_" + (["unknown", "limit", "login"].includes(r.error) ? r.error : "off"))) : "";
+  const msg = ctx.konto.redeeming ? "…" : r ? (r.ok ? (r.plan ? G_PLAN(lang, r.plan) : ft(lang, "create_top_ok", { n: r.added })) : ft(lang, "create_top_" + (["unknown", "limit", "login"].includes(r.error) ? r.error : "off"))) : "";
   return h("form", { class: "topup", key: "topup", role: "group", "aria-labelledby": "ftop-h", on: { submit: (e) => { e.preventDefault(); dispatch({ type: "REDEEM" }); } } },
     h("h3", { class: "t-label", id: "ftop-h" }, ft(lang, "create_top_h")),
     h("label", { for: "frei-code" }, ft(lang, "create_top_code")),

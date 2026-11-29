@@ -3,7 +3,7 @@
 // gueltigem Preis vom Server (planAus) und werden heute nicht gezeigt: keine Kauf-/Abo-Oberflaeche ohne Preis, Anbieter,
 // AGB und Widerruf. Status als Icon + kurzes Wort, nie nur als Farbe. h, date kommen aus der Kernansicht (deps).
 import { GUTHABEN_TEXTS } from "./texts.js";
-import { icon } from "../../ui/icons.js";
+import { ic as icon } from "./ic.js";
 
 const isObj = (x) => !!x && typeof x === "object" && !Array.isArray(x);
 const int = (x) => (Number.isSafeInteger(x) && x >= 0 ? x : null);
@@ -31,7 +31,7 @@ export function auftraegeAus(r) {
     auftrag: a.auftrag, titel: typeof a.titel === "string" ? a.titel.slice(0, 80) : "", at: isoOr(a.at), status: a.status,
     kosten: ["vorgemerkt", "gebucht", "frei"].includes(a.kosten) ? a.kosten : null, gemeldet: a.gemeldet === true, behalten: a.behalten === true }));
 }
-// Bedien-/Status-Icons nur ueber diese eine Stelle (src/ui/icons.js); Emoji bleiben Inhalt
+// Bedien-/Status-Icons nur ueber die eine Stelle ./ic.js (spaeter src/ui/icons.js); Emoji bleiben Inhalt
 const ST_ICON = { bestaetigt: "orders", wartet: "pause", laeuft: "build", fertig: "check", gescheitert: "alert" };
 const row = (h, key, name, num, word, extra = {}) => h("li", { key, class: "g-row", ...extra }, [icon(name), h("span", { class: "g-num" }, num === null ? "" : num), h("span", { class: "g-word" }, word)]);
 /** -> [section, section]; ctx.gh: {} (laedt) | { ok: 1, plan: {status, body}, auftraege: {status, body} }.
