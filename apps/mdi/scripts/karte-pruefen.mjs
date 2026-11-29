@@ -261,4 +261,4 @@ async function main(argv) {
   if (flag("--json")) console.log(JSON.stringify(r, null, 1)); else druck(r);
   return r.ergebnisse.some((e) => e.ok === false) ? 1 : 0;
 }
-if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv).then((c) => process.exit(c), (e) => { console.error(e); process.exit(2); });
+if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv).then((c) => { process.exitCode = c; }, (e) => { console.error(e); process.exitCode = 2; }); // exitCode statt exit: lange Ausgabe in eine Pipe wird sonst abgeschnitten
