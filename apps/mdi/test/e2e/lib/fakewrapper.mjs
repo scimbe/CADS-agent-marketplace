@@ -79,6 +79,12 @@ export function fakeWrapper({ accounts = { "lea@example.org": "pw-lea", "tom@exa
       credit.set(id.email, (credit.get(id.email) || 0) + 5);
       return json(200, { ok: true, added: 5, credit: credit.get(id.email) });
     }
+    // Freie Karte 2 fuer alle (Wrapper lib/duell-plan.mjs): Kontingent und eigene Auftraege; S.plan/S.auftraege setzt der Test
+    if (p === "/api/duell/plan" || p === "/api/duell/plan/auftraege") {
+      if (!id.email) return json(401, { error: "login" });
+      if (p === "/api/duell/plan") return json(200, S.plan || { plan: { id: "frei", bis: null, abgelaufenAm: null }, kontingent: { art: "frei", gesamt: 5, verbraucht: 2, rest: 3, periode: "immer" }, guthaben: credit.get(id.email) || 0, karten: 3 + (credit.get(id.email) || 0), gleichzeitig: { laufend: 0, max: 1 }, heute: { rest: 3, max: 3, voll: false }, plaene: [], kauf: "nicht-verfuegbar", gutschein: true });
+      return json(200, { auftraege: S.auftraege || [] });
+    }
     if (p === "/api/duell/mod/me") {
       if (!id.email) return json(401, { error: "login" });
       return json(200, { st: "ok", notices: mod.get(id.email) || [] });
