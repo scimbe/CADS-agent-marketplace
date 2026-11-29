@@ -652,3 +652,13 @@ textarea.k-input { resize: none; }
 .btn .btn-t, .btn .btn-sub { display: block; }
 .btn .btn-sub { font-size: .8125rem; font-weight: 600; text-transform: none; letter-spacing: 0; }
 @media (prefers-color-scheme: dark) { .k-ok, .k-yes, .k-haken .k-ico { color: #7fd99a; } .k-steps li.done .k-dot { background: #2f7a47; border-color: #7fd99a; } }
+/* Mein Guthaben / Meine Auftraege: Icon + Zahl + Wort je Zeile, feste Icon-Spalte, Zahlen tabellarisch */
+.g-h { display: flex; align-items: center; gap: var(--s2); }
+.g-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
+.g-row { display: grid; grid-template-columns: 24px auto 1fr; align-items: center; gap: var(--s2); min-height: 32px; }
+.g-num { font-weight: 700; font-variant-numeric: tabular-nums; width: 5ch; }
+.g-word, .g-titel { text-wrap: pretty; overflow-wrap: anywhere; }
+.auftraege .g-row { grid-template-columns: 24px 1fr; row-gap: 2px; }
+.auftraege .g-titel { grid-column: 2; }
+section.auftraege { margin-top: var(--s3); }
+.auftraege .g-st { font-weight: 700; }
