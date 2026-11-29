@@ -2,11 +2,26 @@
 // alles (Moderation, Grenzen, Kosten, Nachbessern-Zaehler); hier wird nur ehrlich abgebildet, was zurueckkam.
 // Server: CADS-DEMO-wrapper lib/duell-klaerung.mjs.
 //
-//   -> { how: "ok", body } | { how, reason?, help?, vorschlaege?, frage? }
+//   -> { how: "ok", body } | { how, reason?, help?, vorschlaege?, frage?, grund?, vorschlag? }
+//   422 refused/blocked (Wrapper #152, additiv): grund (Code) und vorschlag { text, satz } – nur als Text, nie als HTML
 //   how: login | age16 | paused | throttled | daily | crisis | refused | blocked | bad | bad-request | gone | limit |
 //        conflict | unknown | guthaben | parallel | tageslimit | heute-voll (Plan-Policy, Wrapper lib/duell-plan.mjs) | off | llm-off | store-off | auth-off | server (any other status, with status) | netz | nicht-hier
 
 export const OPS = ["an", "fragen", "antwort", "liste", "auftrag", "optin", "status", "nachbessern", "melden", "behalten"];
+
+const zeile = (v, n) => (typeof v === "string" ? [...v.replace(/[\u0000-\u001f\u007f]+/g, " ").trim()].slice(0, n).join("") : "");
+/** vorschlag { text, satz } des Servers: ohne Text keiner; satz darf leer sein (dann nur der Text) */
+function vorschlagOf(v) {
+  if (!v || typeof v !== "object") return {};
+  const text = zeile(v.text, 300), satz = zeile(v.satz, 200);
+  return text ? { vorschlag: { text, satz } } : {};
+}
+/** hinweis { art, text, vorbild } bei 200 von fragen/liste (Wrapper #152): nur der Text zaehlt, ohne Text keiner */
+export function hinweisOf(v) {
+  if (!v || typeof v !== "object" || typeof v.art !== "string") return null;
+  const text = zeile(v.text, 300);
+  return text ? { art: zeile(v.art, 20), text } : null;
+}
 
 /** Bedeutung einer Serverantwort */
 export function klaerVerdict(status, body) {
@@ -18,7 +33,8 @@ export function klaerVerdict(status, body) {
   if (status === 422 && b.why === "crisis") return { how: "crisis", help: typeof b.help === "string" ? b.help.slice(0, 300) : "" };
   if (status === 422) {
     return { how: b.error === "blocked" ? "blocked" : "refused", reason: typeof b.reason === "string" && /^[a-z_]{1,20}$/.test(b.reason) ? b.reason : "other",
-      vorschlaege: Array.isArray(b.vorschlaege) ? b.vorschlaege.filter(Number.isInteger).slice(0, 2) : [], ...(Number.isInteger(b.frage) ? { frage: b.frage } : {}) };
+      vorschlaege: Array.isArray(b.vorschlaege) ? b.vorschlaege.filter(Number.isInteger).slice(0, 2) : [], ...(Number.isInteger(b.frage) ? { frage: b.frage } : {}),
+      ...(typeof b.grund === "string" && /^[a-z0-9_-]{1,30}$/.test(b.grund) ? { grund: b.grund } : {}), ...vorschlagOf(b.vorschlag) };
   }
   if (status === 400) return { how: "bad-request" };
   if (status === 402) return { how: "guthaben" };

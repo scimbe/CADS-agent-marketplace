@@ -464,3 +464,54 @@ test("Nachbauen auf einer fertigen Karte: neuer Dialog mit dem Titel als Satz, n
   assert.ok(rt.matches("inhalt.frei.klaeren")); assert.equal(s.k().satz, "Segelboot gegen Piraten"); assert.equal(s.k().auftrag, null);
   assert.ok(!s.klaerung.calls.some((c) => c.op === "fragen" || c.op === "auftrag"));
 });
+
+// ---- Wrapper #152 (additiv): hinweis bei 200, grund und vorschlag bei 422 ------------------------------------------------
+test("Dienst: hinweis und vorschlag nur als Text, ohne Text nichts; alter Server ohne Felder wie bisher", async () => {
+  const { hinweisOf } = await import("../src/broker/klaerung.js");
+  assert.deepEqual(hinweisOf({ art: "marke", text: "Nach dem Spielprinzip von „X“. Name und Figuren sind geschützt.", vorbild: "X" }), { art: "marke", text: "Nach dem Spielprinzip von „X“. Name und Figuren sind geschützt." });
+  assert.equal(hinweisOf({ art: "marke", text: "  " }), null); assert.equal(hinweisOf(null), null); assert.equal(hinweisOf({ text: "ohne art" }), null);
+  const r = klaerVerdict(422, { error: "refused", reason: "brand", grund: "marke-name", vorschlag: { text: "So geht es: <b>eigener</b> Name.", satz: "Ein Labyrinth-Spiel mit Geistern" } });
+  assert.deepEqual([r.how, r.grund, r.vorschlag], ["refused", "marke-name", { text: "So geht es: <b>eigener</b> Name.", satz: "Ein Labyrinth-Spiel mit Geistern" }]);
+  assert.deepEqual(klaerVerdict(422, { error: "blocked", vorschlag: { text: "Nur Text", satz: "" } }).vorschlag, { text: "Nur Text", satz: "" });
+  const alt = klaerVerdict(422, { error: "refused", reason: "weapons" });
+  assert.ok(!("vorschlag" in alt) && !("grund" in alt));
+  assert.ok(!("vorschlag" in klaerVerdict(422, { error: "refused", vorschlag: { text: "", satz: "x" } })), "ohne Text kein Vorschlag");
+});
+
+test("Hinweis (Marke) bei Fragen und Liste: ruhige Zeile mit Icon, vorlesbar, vor \"Ja, so bauen\"; fehlt er, erscheint nichts", async () => {
+  const HW = { art: "marke", text: "Nach dem Spielprinzip von „Vorbild“. Name und Figuren sind geschützt.", vorbild: "Vorbild" };
+  const s = boot({ fragen: { how: "ok", body: { ...FRAGEN, hinweis: HW } }, liste: { how: "ok", body: { ...LISTE, hinweis: HW } } });
+  const { rt } = s;
+  rt.dispatch({ type: "FREI" }); await tick(); rt.dispatch({ type: "KLAEREN" }); rt.dispatch({ type: "K_TEXT", value: "Geister im Labyrinth" }); rt.dispatch({ type: "K_GO" }); await tick();
+  const win = { SpeechSynthesisUtterance: function (t) { this.text = t; }, speechSynthesis: { speak() {}, cancel() {} } };
+  const Vw = makeKlaerenView({ h, K, win });
+  const hwNode = (leaf) => all({ children: Vw.klaerenView(rt.state, () => {}, leaf).body }).find((n) => n.props && n.props["data-k"] === "hinweis");
+  let n = hwNode("kfrage");
+  assert.ok(n && text(n).includes(HW.text) && all(n).some((x) => x.props && x.props["data-vorlesen"]), "Frage: Hinweis mit Vorlesen");
+  rt.dispatch({ type: "K_FERTIG_BAUEN" }); await tick();
+  assert.ok(rt.matches("inhalt.frei.kliste"));
+  const body = Vw.klaerenView(rt.state, () => {}, "kliste").body.filter(Boolean);
+  assert.ok(body.findIndex((x) => x.props && x.props["data-k"] === "hinweis") >= 0, "Liste: Hinweis vor den Knoepfen");
+  // ohne Feld: nichts
+  const s2 = boot({ fragen: { how: "ok", body: FRAGEN } });
+  s2.rt.dispatch({ type: "FREI" }); await tick(); s2.rt.dispatch({ type: "KLAEREN" }); s2.rt.dispatch({ type: "K_TEXT", value: "Geister im Labyrinth" }); s2.rt.dispatch({ type: "K_GO" }); await tick();
+  assert.ok(!all({ children: view(s2.rt).body }).some((x) => x.props && x.props["data-k"] === "hinweis"));
+});
+
+test("Absage mit Vorschlag: Text statt Sammel-Absage, \"So versuchen\" legt den Satz ins Feld; ohne satz nur der Text", async () => {
+  const s = boot({ fragen: [{ how: "refused", reason: "other", grund: "marke-name", vorschlag: { text: "Den Namen bauen wir nicht nach – das Spielprinzip schon.", satz: "Ein Labyrinth-Spiel mit Geistern" } }, { how: "blocked", reason: "other", vorschlag: { text: "Nur ein Hinweis.", satz: "" } }] });
+  const { rt } = s;
+  rt.dispatch({ type: "FREI" }); await tick(); rt.dispatch({ type: "KLAEREN" }); rt.dispatch({ type: "K_TEXT", value: "Ein Spiel wie Markenname" }); rt.dispatch({ type: "K_GO" }); await tick();
+  assert.ok(rt.matches("inhalt.frei.klaeren"));
+  let t = text({ children: view(rt).body });
+  assert.match(t, /Den Namen bauen wir nicht nach/); assert.ok(!t.includes(KLAEREN_TEXTS.de.k_no_other));
+  const btn = all({ children: view(rt).body }).find((n) => n.props && n.props["data-act"] === "k-so-versuchen");
+  assert.ok(btn && text(btn).includes("So versuchen"));
+  rt.dispatch({ type: "K_SO_VERSUCHEN" });
+  assert.equal(s.k().satz, "Ein Labyrinth-Spiel mit Geistern"); assert.ok(rt.matches("inhalt.frei.klaeren"), "bleibt im Satzfeld");
+  rt.dispatch({ type: "K_GO" }); await tick();
+  t = text({ children: view(rt).body });
+  assert.match(t, /Nur ein Hinweis\./);
+  assert.ok(!all({ children: view(rt).body }).some((n) => n.props && n.props["data-act"] === "k-so-versuchen"), "ohne satz kein Knopf");
+  rt.dispatch({ type: "K_SO_VERSUCHEN" }); assert.equal(s.k().satz, "Ein Labyrinth-Spiel mit Geistern");
+});

@@ -18,6 +18,7 @@
 // Gebaut wird im Bau-Worker (P3); kfertig zeigt, was der Server zu einem Auftrag meldet (K_FERTIG {auftrag}, ?go=fertig).
 // Abnahme und Guthaben entscheidet nur der Server-Lauf; was die Probe im Browser tut, entscheidet nichts.
 import * as K from "./klaerung.js";
+import { hinweisOf } from "../../broker/klaerung.js";
 
 const T = (p) => p;
 const KF = (ctx, o) => ({ ...ctx, frei: { ...ctx.frei, k: { ...ctx.frei.k, ...o } } });
@@ -28,7 +29,7 @@ export const freshK = () => ({ satz: "", req: 0, busy: null, err: null, id: null
   liste: null, auftrag: null, bau: null, optin: { push: false, mail: false }, kanaele: { push: false, mail: false }, optErr: null, fertig: null, meldText: "", meld: null, note: null, mic: null,
   nachText: "", probe: null,
   // Satz, zu dem die Fragen gehoeren (gleicher Satz nach Zurueck: Antworten bleiben); aufgeklappte Teile (eigene Worte, Mehr)
-  fragenSatz: "", stift: false, mehr: false,
+  fragenSatz: "", stift: false, mehr: false, hinweis: null,
   // Push-Abo dieses Geraets (Marke aus /api/duell/push/subscribe, src/broker/push-abo.js) und wie die Erlaubnis ausging
   pushMark: null, pushSt: null });
 
@@ -39,6 +40,8 @@ export const KLAEREN_STATES = {
       K_EXAMPLE: { actions: ["kSatz"] },
       K_MIC: { actions: ["kMic"] },
       K_MEHR: { actions: ["kMehr"] },
+      // Vorschlag des Servers nach einer Absage: "So versuchen" legt seinen Satz ins Satzfeld (geprueft wird erst bei Weiter)
+      K_SO_VERSUCHEN: { cond: "kSoVersuchenOk", actions: ["kSoVersuchen"] },
       // derselbe Satz wie bei den letzten Fragen: zurueck zu Frage 1, die Antworten bleiben (kein neuer Aufruf)
       K_GO: [
         { target: T("inhalt.frei.kfrage"), cond: "kSatzGleich", actions: ["kFirst"] },
@@ -176,6 +179,7 @@ export const klaerenGuards = {
   kSatzOk: (ctx) => { const n = [...K.line(k(ctx).satz)].length; return n >= K.SATZ_MIN && n <= K.SATZ_MAX; },
   kCur: (ctx, ev) => ev.req === k(ctx).req && ev.op === k(ctx).busy,
   kIdle: (ctx) => !k(ctx).busy,
+  kSoVersuchenOk: (ctx) => { const e = k(ctx).err; return !!e && !!e.vorschlag && !!e.vorschlag.satz && !k(ctx).busy; },
   // die Antwort des Servers wird wie ein fremder Link geprueft (gleicher Vertrag wie im Server)
   kFragenOk: (ctx, ev) => isR("fragen")(ctx, ev) && ok(ev) && typeof ev.r.body.id === "string" && /^[A-Za-z0-9_-]{22}$/.test(ev.r.body.id) && K.checkFragen({ ok: true, verstehe: ev.r.body.verstehe, fragen: ev.r.body.fragen }).ok,
   kPickOk: (ctx, ev) => { const f = k(ctx).fragen[k(ctx).i]; return !!f && Number.isInteger(ev.kachel) && ev.kachel >= 0 && ev.kachel < f.kacheln.length; },
@@ -218,7 +222,7 @@ function call(ctx, emit, op, body, o = {}) {
   emit({ type: "frei.k", op, req, body });
   return KF(ctx, { req, busy: op, err: null, ...o });
 }
-const errOf = (r) => (r && r.how && r.how !== "ok" ? { how: r.how, reason: r.reason || "", help: r.help || "" } : { how: "off" });
+const errOf = (r) => (r && r.how && r.how !== "ok" ? { how: r.how, reason: r.reason || "", help: r.help || "", ...(r.vorschlag ? { vorschlag: r.vorschlag } : {}) } : { how: "off" });
 
 export const klaerenActions = {
   kClear: (ctx) => fresh(ctx),
@@ -231,6 +235,7 @@ export const klaerenActions = {
   // ein schon getippter Satz der freien Karte kommt mit; ohne neuen Satz bleibt der laufende Dialog (Zurueck ohne Verlust)
   kStart: (ctx) => { const neu = K.line(cut(ctx.frei.text, K.SATZ_MAX)), ks = k(ctx);
     return (!neu || neu === K.line(ks.satz)) && K.line(ks.satz) && !ks.auftrag ? KF(ctx, { busy: null, err: null, note: null }) : fresh(ctx, { satz: cut(ctx.frei.text, K.SATZ_MAX) }); },
+  kSoVersuchen: (ctx) => KF(ctx, { satz: cut(k(ctx).err.vorschlag.satz, K.SATZ_MAX), err: null }),
   kSatz: (ctx, ev) => KF(ctx, { satz: cut(ev.value, K.SATZ_MAX), err: null }),
   kMic: (ctx, ev) => KF(ctx, { mic: ["hoert", "nein", "fehler"].includes(ev.st) ? ev.st : null }),
   kFragenFx: (ctx, ev, emit) => call(ctx, emit, "fragen", { satz: K.line(k(ctx).satz), lang: ctx.lang }),
@@ -238,7 +243,7 @@ export const klaerenActions = {
   kFail: (ctx, ev) => KF(ctx, { busy: null, err: errOf(ev.r) }),
   kTakeFragen: (ctx, ev) => {
     const v = K.checkFragen({ ok: true, verstehe: ev.r.body.verstehe, fragen: ev.r.body.fragen }).value;
-    return KF(ctx, { busy: null, err: null, note: null, fragenSatz: K.line(k(ctx).satz), stift: false, mehr: false, id: ev.r.body.id, verstehe: v.verstehe, fragen: v.fragen, i: 0, antworten: v.fragen.map(() => null), eigen: v.fragen.map(() => ""), pruef: null, liste: null });
+    return KF(ctx, { busy: null, err: null, note: null, fragenSatz: K.line(k(ctx).satz), stift: false, mehr: false, hinweis: hinweisOf(ev.r.body.hinweis), id: ev.r.body.id, verstehe: v.verstehe, fragen: v.fragen, i: 0, antworten: v.fragen.map(() => null), eigen: v.fragen.map(() => ""), pruef: null, liste: null });
   },
   // zurueck zum Satz: Fragen und Antworten bleiben; erst ein geaenderter Satz holt neue Fragen (kSatzGleich)
   kReset: (ctx) => KF(ctx, { busy: null, err: null, pruef: null, i: 0, stift: false }),
@@ -261,7 +266,7 @@ export const klaerenActions = {
     if (ok(ev) && K.line(ev.r.body.text) === p.text) { const ant = ks.antworten.slice(); ant[p.i] = { art: "eigen", text: p.text }; return KF(ctx, { busy: null, antworten: ant, pruef: { ...p, how: "ok" } }); }
     const r = ev.r || {}, f = ks.fragen[p.i];
     const vorschlaege = Array.isArray(r.vorschlaege) ? r.vorschlaege.filter((j) => Number.isInteger(j) && j >= 0 && j < f.kacheln.length).slice(0, 2) : [];
-    return KF(ctx, { busy: null, pruef: { ...p, how: r.how === "refused" || r.how === "blocked" ? "refused" : r.how || "off", reason: r.reason || "", help: r.help || "", vorschlaege } });
+    return KF(ctx, { busy: null, pruef: { ...p, how: r.how === "refused" || r.how === "blocked" ? "refused" : r.how || "off", reason: r.reason || "", help: r.help || "", vorschlaege, ...(r.vorschlag ? { vorschlag: r.vorschlag } : {}) } });
   },
   kVorschlag: (ctx, ev) => setAnswer(ctx, { art: "kachel", kachel: ev.kachel }, ""),
   kNext: (ctx) => KF(ctx, { i: k(ctx).i + 1, pruef: null, err: null, stift: false, mehr: false }),
@@ -274,13 +279,13 @@ export const klaerenActions = {
     if (r.how === "refused" || r.how === "blocked") {
       const ant = ks.antworten.slice(), text = ant[i] && ant[i].art === "eigen" ? ant[i].text : "";
       ant[i] = null;
-      return KF(ctx, { busy: null, i, antworten: ant, pruef: { i, text, how: "refused", reason: r.reason || "", vorschlaege: (r.vorschlaege || []).filter((j) => Number.isInteger(j) && j >= 0 && j < ks.fragen[i].kacheln.length) } });
+      return KF(ctx, { busy: null, i, antworten: ant, pruef: { i, text, how: "refused", reason: r.reason || "", vorschlaege: (r.vorschlaege || []).filter((j) => Number.isInteger(j) && j >= 0 && j < ks.fragen[i].kacheln.length), ...(r.vorschlag ? { vorschlag: r.vorschlag } : {}) } });
     }
     return KF(ctx, { busy: null, err: errOf(r) });
   },
   kTakeListe: (ctx, ev) => {
     const b = ev.r.body, v = K.checkListe({ ok: true, titel: b.titel, verstehe: b.verstehe, punkte: b.punkte.map((p) => ({ text: p.text, pruefung: p.pruefung })), nicht: b.nicht }, eigene(k(ctx))).value;
-    return KF(ctx, { busy: null, err: null, mehr: false, liste: { ...v, dauerMaxMin: b.dauerMaxMin, kosten: b.kosten.guthaben } });
+    return KF(ctx, { busy: null, err: null, mehr: false, liste: { ...v, hinweis: hinweisOf(b.hinweis), dauerMaxMin: b.dauerMaxMin, kosten: b.kosten.guthaben } });
   },
   kAuftragFx: (ctx, ev, emit) => call(ctx, emit, "auftrag", { id: k(ctx).id }),
   kTakeAuftrag: (ctx, ev) => KF(ctx, { busy: null, auftrag: ev.r.body.auftrag, bau: ev.r.body.bau, optin: { push: false, mail: false }, kanaele: kanaeleOf(ev.r.body) }),
