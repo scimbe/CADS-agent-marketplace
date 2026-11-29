@@ -15,7 +15,7 @@ import { depthOk } from "../contract/equal.js";
 import { decode } from "./link.js";
 import { kontoSaved } from "./konto-chart.js";
 
-const EVENT_OF = { hello: "HELLO", join: "JOIN", start: "START", in: "PEER_IN", show: "SHOW", bye: "LIVE_DOWN", again: "PEER_AGAIN", void: "PEER_VOID" };
+const EVENT_OF = { hello: "HELLO", join: "JOIN", start: "START", in: "PEER_IN", show: "SHOW", bye: "LIVE_DOWN", again: "PEER_AGAIN", void: "PEER_VOID", card: "PEER_CARD", ready: "PEER_READY", op: "PEER_OP", nm: "PEER_NAME", re: "PEER_RE" };
 // Echtzeit-Nachrichten gehen direkt an die laufende Sitzung, nicht durch die Statechart (60–120 je Sekunde)
 const RT_MSG = new Set(["rt", "rh", "rs", "pause", "resume"]);
 
@@ -70,7 +70,7 @@ export function createRuntime(deps) {
     let id = null;
     if (ev.type === "OPEN") id = ev.id;
     else if (ev.type === "ACT" && ev.act === "open") id = ev.card;
-    else if ((ev.type === "HELLO" || ev.type === "SHOW") && ev.msg) id = ev.msg.c;
+    else if ((ev.type === "HELLO" || ev.type === "SHOW" || ev.type === "PEER_CARD") && ev.msg) id = ev.msg.c;
     else if (ev.type === "LINK") { const d = decode(ev.hash); if (d.ok && d.data && typeof d.data.c === "string") id = d.data.c; }
     const ids = [...(typeof id === "string" ? [id] : []), ...featureNeeds(ev, state.ctx)];
     return [...new Set(ids)].filter((x) => manifestOf(x) && !isLoaded(x));
@@ -152,6 +152,8 @@ export function createRuntime(deps) {
         if (state.ctx.mode === "bot") { const m = fx.msg; schedule(() => bot && bot.receive(m)); }
         else sendPeer(fx);
         break;
+      // Raum-Nachrichten (Sitzname, Reaktion) nur ueber Live-Kanaele, nie an einen Bot
+      case "live.send": sendPeer(fx); break;
       case "bot.new":
         bot = createBotAgent(cardOf(state.ctx.cardId), { seat: fx.seat, level: fx.level, today: fx.today, entropy: deps.entropy, send: (m) => schedule(() => fromPeer(m)) });
         break;
@@ -290,5 +292,6 @@ export function createRuntime(deps) {
     hidden: () => { if (rtSess && rtSess.phase === "run" && !rtSess.paused) dispatch({ type: "PAUSE" }); },
     status: () => (rtSess ? rtSess.status() : null)
   };
-  return { dispatch, link, rt, get state() { return state; }, matches: (p) => machine.matches(state, p) };
+  // fromPeer: derselbe Eingang wie der Live-Kanal (Schema + Tiefe), fuer Tests mit boesartigen Nachrichten
+  return { dispatch, link, rt, fromPeer, get state() { return state; }, matches: (p) => machine.matches(state, p) };
 }
