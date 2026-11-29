@@ -9,8 +9,13 @@ import { extras } from "../src/ui/home/families.js";
 import rad, { fateIndex } from "../src/cards/zug-rad/game.js";
 import { nimMove, botFor, HEAPS } from "../src/cards/raum-pommes/game.js";
 import { mix } from "../src/engines/zug-z2/lib.js";
+import linie, { target, poles, score } from "../src/cards/zug-linie/game.js";
+import worte from "../src/cards/zug-drei-worte/game.js";
+import hoeher, { row, hits } from "../src/cards/zug-hoeher/game.js";
+import frage from "../src/cards/zug-frage/game.js";
+import versteck, { found } from "../src/cards/zug-versteck/game.js";
 
-const NEW_CARDS = ["raum-finger", "zug-rad", "raum-pommes"];
+const NEW_CARDS = ["raum-finger", "zug-rad", "raum-pommes", "zug-linie", "zug-drei-worte", "zug-hoeher", "zug-frage", "zug-versteck"];
 const NEW_VARIANTS = { "duell-elemente": "duell-liest", "duell-snacks": "duell-liest", "rap-toaster": "duell-liest", "auktion-schatten": "duell-liest", "auktion-geduld": "duell-liest", "kanal-emoji": "kanal-geheim" };
 
 async function load(id) { return (await import(`../src/cards/${id}/card.js`)).default; }
@@ -110,4 +115,42 @@ test("raum-finger: ein Geraet, ein Schritt mit dem Widget touch", async () => {
   const v = card.view(card.observe(st, 0), 0, { lang: "de" });
   assert.ok(v.children.some((c) => c.t === "touch"));
   assert.equal(card.manifest.players.max, 1);
+});
+
+test("zug-linie: Ziel 1-10 und Pole nur aus dem Seed; Abstand zaehlt, Volltreffer bei 0", () => {
+  for (const seed of [1, 2, 3, 4, 5, 77, 9999]) { const t = target({ seed }); assert.ok(t >= 1 && t <= 10); assert.equal(target({ seed }), t); }
+  assert.equal(poles({ seed: 5 }, "de").length, 2); assert.equal(poles({ seed: 5 }, "en").length, 2);
+  assert.equal(score(7, 7), 0); assert.equal(score(3, 8), 5);
+  const doc = { seed: 5 }, t = target(doc);
+  assert.match(linie.result(doc, [["warm"], [t]], "de").h, /Volltreffer/);
+  assert.match(linie.result(doc, [["warm"], [t === 10 ? 9 : t + 1]], "en").h, /Close/);
+  assert.equal(linie.turns[1][0].peek(doc, [["warm"]], [], "de").includes("warm"), true, "Hinweiswort kommt an");
+});
+
+test("zug-drei-worte: gewaehltes Wort ist eins der drei, Antwortwort steht im Ergebnis", () => {
+  const r = worte.result({ seed: 1 }, [[["mutig", "lustig", "laut"]], [[1], "danke"]], "de");
+  assert.match(r.h, /lustig/); assert.ok(r.lines.some((l) => l.includes("danke")));
+  assert.equal(worte.turns[1][0].from({}, [[["a", "b", "c"]]]).length, 3);
+});
+
+test("zug-hoeher: Reihe aus dem Seed ohne Wiederholung; Treffer richtig gezaehlt; mehr Treffer gewinnt", () => {
+  const doc = { seed: 42 }, r = row(doc);
+  assert.equal(r.length, 6); assert.equal(new Set(r).size, 6); assert.ok(r.every((x) => x >= 1 && x <= 20));
+  const right = r.slice(1).map((x, i) => [x > r[i] ? 0 : 1]), wrong = right.map((a) => [1 - a[0]]);
+  assert.equal(hits(doc, right), 5); assert.equal(hits(doc, wrong), 0);
+  assert.match(hoeher.result(doc, [right, wrong], "de").h, /Spieler 1 gewinnt 5 zu 0/);
+  assert.match(hoeher.result(doc, [wrong, right], "en").h, /Player 2 wins 5 to 0/);
+});
+
+test("zug-frage: Frage oben, beide Antworten im Ergebnis", () => {
+  const r = frage.result({}, [["Lieblingstier?", "Otter"], ["Katze"]], "de");
+  assert.match(r.h, /Lieblingstier/); assert.ok(r.lines[0].includes("Otter") && r.lines[1].includes("Katze"));
+  assert.equal(frage.turns[1][0].top({}, [["Lieblingstier?", "Otter"]]), "Lieblingstier?");
+});
+
+test("zug-versteck: drei Sterne verstecken, fuenf Tipps; gefundene Sterne werden gezaehlt", () => {
+  assert.equal(versteck.turns[0][0].n, 3); assert.equal(versteck.turns[1][0].n, 5);
+  assert.equal(found([1, 2, 3], [3, 4, 5, 6, 1]), 2);
+  assert.match(versteck.result({}, [[[1, 2, 3]], [[1, 2, 3, 4, 5]]], "de").lines[0], /Alle/);
+  assert.match(versteck.result({}, [[[1, 2, 3]], [[9, 10, 11, 12, 13]]], "en").h, /0 of 3/);
 });

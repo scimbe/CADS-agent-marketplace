@@ -389,6 +389,10 @@
     "assets": [],
     "thumbs": []
   },
+  "zug-drei-worte": {
+    "assets": [],
+    "thumbs": []
+  },
   "zug-einig": {
     "assets": [],
     "thumbs": []
@@ -397,11 +401,19 @@
     "assets": [],
     "thumbs": []
   },
+  "zug-frage": {
+    "assets": [],
+    "thumbs": []
+  },
   "zug-gutschein": {
     "assets": [],
     "thumbs": []
   },
   "zug-hoeflich": {
+    "assets": [],
+    "thumbs": []
+  },
+  "zug-hoeher": {
     "assets": [],
     "thumbs": []
   },
@@ -414,6 +426,10 @@
     "thumbs": []
   },
   "zug-kreis": {
+    "assets": [],
+    "thumbs": []
+  },
+  "zug-linie": {
     "assets": [],
     "thumbs": []
   },
@@ -490,6 +506,10 @@
     "thumbs": []
   },
   "zug-umschlag": {
+    "assets": [],
+    "thumbs": []
+  },
+  "zug-versteck": {
     "assets": [],
     "thumbs": []
   },
