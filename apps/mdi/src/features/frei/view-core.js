@@ -3,6 +3,7 @@
 // (Statechart, Kartenregister, Renderer); geladen wird er von der Laufzeit vor jedem Ereignis, das in inhalt.frei.* fuehrt
 // (needParts, src/features/frei/chart.js). Fehlt er trotzdem, sagt die Ansicht das ehrlich (kein stiller Ersatz).
 import { h } from "../../ui/dom.js";
+import { icon } from "../../ui/icons.js";
 import { machine } from "../../app/machine.js";
 import { render } from "../../render/render.js";
 import { rng } from "../../contract/sdk.js";
@@ -41,7 +42,7 @@ export function freiEntry(state, X, dispatch, opts = {}) {
   // schlanke Zeile fuer das Regal (Design D, Board "Regal": Leseschrift, Pfeil rechts); Gestalt der Klasse frei-row bei H
   if (opts.compact) return h("div", { class: "frei-entry compact", key: "frei-entry" },
     h("button", { type: "button", class: "frei-row", "data-act": "frei", on: { click: () => dispatch({ type: "FREI" }) } },
-      h("span", { class: "frei-row-t" }, ftCore(L, "create_row")), h("span", { class: "frei-row-arrow", "aria-hidden": "true" }, "→")),
+      h("span", { class: "frei-row-t" }, ftCore(L, "create_row")), h("span", { class: "frei-row-arrow", "aria-hidden": "true" }, icon("next"))),
     off ? h("p", { class: "hint", role: "status" }, ftCore(L, "aiNet")) : null);
   return h("div", { class: "frei-entry", key: "frei-entry" },
     h("button", { type: "button", class: "btn primary frei-tile", "data-act": "frei", on: { click: () => dispatch({ type: "FREI" }) } },

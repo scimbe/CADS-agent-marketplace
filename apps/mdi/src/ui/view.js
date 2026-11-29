@@ -1,6 +1,7 @@
 // Ansicht = reine Funktion des Statechart-Zustands (gegen A2). Was sichtbar ist, entscheidet nur matches()/ctx;
 // CSS kennt nur Darstellung. Je Zustand hoechstens eine Hauptaktion, hoechstens drei Nebenaktionen (04-ux/disclosure).
 import { h } from "./dom.js";
+import { icon } from "./icons.js";
 import { machine } from "../app/machine.js";
 import { texts, fmt } from "../app/texts.js";
 import { cardOf, ORDER, modesOf, manifestOf } from "../cards/index.js";
@@ -217,7 +218,7 @@ function fieldControls(card, part, params, X, lang, dispatch, ctx = {}) {
         if (p["x-dice"]) {
           const next = (Math.imul(v ^ 0x5bd1e995, 2654435761) >>> 0) % (p.maximum - p.minimum + 1) + p.minimum;
           return h("div", { class: "field", key }, label ? h("p", { class: "seg-label", id: "lbl-" + key }, label) : null,
-            h("button", { type: "button", class: "btn secondary", "data-act": "dice-" + key, "aria-describedby": label ? "lbl-" + key : "dlg-title", on: { click: () => set(next) } }, "🎲 " + (lang === "en" ? "New course" : "Neue Strecke")));
+            h("button", { type: "button", class: "btn secondary", "data-act": "dice-" + key, "aria-describedby": label ? "lbl-" + key : "dlg-title", on: { click: () => set(next) } }, icon("dice", { size: 20 }), lang === "en" ? "New course" : "Neue Strecke"));
         }
         const unit = p["x-unit"] ? " " + (p["x-unit"][lang] || p["x-unit"].de) : "";
         return h("div", { class: "field", key }, label ? h("label", { for: id }, label) : null,
@@ -267,7 +268,7 @@ export function view(state, dispatch, env = {}) {
   // Spielkopf in der Familienfarbe (Canvas v54 Bote1/GFlugStart): Farbe und Tinte aus der Familie (D, Kontrast geprueft)
   const fam = card && L.startsWith("card.") ? familyOf(catalogIdOf(card.manifest.id)) || family(card.manifest.family) : null;
   const head = h("header", { class: "bar" + (headBack ? "" : " bar-noback") + (fam ? " bar-fam" : ""), key: "bar", style: fam ? { "--hb": fam.color, "--hc": fam.ink } : null },
-    headBack ? h("button", { type: "button", class: "icon", "aria-label": X.back, "data-act": "back", on: { click: () => dispatch({ type: "BACK" }) } }, "←") : h("span", { class: "icon-gap" }),
+    headBack ? h("button", { type: "button", class: "icon", "aria-label": X.back, "data-act": "back", on: { click: () => dispatch({ type: "BACK" }) } }, icon("back")) : h("span", { class: "icon-gap" }),
     h("h1", { class: "brand" + (homeR && !homeR.heading ? " home" : "") }, heading),
     m("raum.verbunden") ? h("span", { class: "badge", role: "status" }, X.connected)
       // Board Meins: auf „Mein Regal“ selbst keine Kopfknoepfe, damit die Ueberschrift ungekuerzt bleibt
@@ -466,7 +467,7 @@ function dialogLayer(card, ctx, X, dispatch, acts, state) {
     h("div", { class: "dialog", role: "dialog", "aria-modal": "true", "aria-labelledby": "dlg-title", "data-part": ctx.part, id: "dialog" },
       h("div", { class: "dlg-head" },
         h("h2", { id: "dlg-title", class: "t-label" }, label),
-        h("button", { type: "button", class: "icon", "aria-label": X.close, "data-act": "close-x", on: { click: () => dispatch({ type: "CLOSE" }) } }, "✕")),
+        h("button", { type: "button", class: "icon", "aria-label": X.close, "data-act": "close-x", on: { click: () => dispatch({ type: "CLOSE" }) } }, icon("close"))),
       host ? hostControls(card, part, ctx, X, dispatch) : [h("p", { class: "hint", key: "dh" }, X.dialogHint),
         fieldControls(card, part, G.paramsOf(ctx), X, ctx.lang, dispatch, ctx),
         // Strang K: "Mit KI" fuer Teile mit KI-faehigen Feldern (x-model); schliesst den Dialog vor dem KI-Ereignis
