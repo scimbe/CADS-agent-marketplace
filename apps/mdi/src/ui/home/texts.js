@@ -1,6 +1,7 @@
 // Texte der Heimseite (de/en). Woertlich aus dem Altcode, wo es sie gab (alt:start.json texts, alt:texts.json; Abzug in
 // test/fixtures/home-alt-texts.json), sonst neu: Praesens, kurze Saetze. "easy" ersetzt einzelne Saetze in einfacher Sprache.
 const de = {
+  mehr: "Mehr", weniger: "Weniger", erfinden: "Neu erfinden", jetzt: "Was willst du tun?",
   ask: "Wem willst du heute eine Freude machen?", field: "Sag in einem Satz, was du vorhast", hint: "Danke an Oma", fieldGo: "Weiter",
   local: "Dein Satz bleibt auf dem Gerät.",
   intents: {
@@ -29,7 +30,7 @@ const de = {
   ready: "Schon spielbar", week: "Diese Woche im Kalender", lastDays: "Letzte Tage", lastSeen: "zuletzt am {d}", calendarOnly: "nur an bestimmten Tagen",
   heard: "So verstehe ich dich", forName: "Für: {n}", missing: "{w} habe ich noch nicht. Stattdessen:", none: "Dazu habe ich noch keine passende Karte. Probier ein anderes Wort.",
   exact: "Passt genau", near: "Passt ungefähr", change: "Andere Absicht",
-  regal: "Alle Karten", search: "Karten suchen", searchAllPh: "Alle {n} Karten durchsuchen", searchPh: "z. B. Quiz, Skat, Wichteln", searchNone: "Keine Karte gefunden.", hits: "{n} Karten",
+  regal: "Alle Karten", search: "Karten suchen", searchAllPh: "Karten durchsuchen", searchPh: "z. B. Quiz, Skat, Wichteln", searchNone: "Keine Karte gefunden.", hits: "{n} Karten",
   tabs: { alles: "Alles", tage: "Letzte Tage", andere: "Von anderen" }, filterAll: "Alle",
   others: "Von anderen", othersSoon: "Karten von anderen erscheinen hier, sobald jemand eine teilt und sie geprüft ist.",
   meins: "Mein Regal", meinsOpen: "Mein Regal öffnen: Wand, Einladungen, Gemerkt",
@@ -48,6 +49,7 @@ const de = {
   open: "Öffnen", play: "Spielen", soonA11y: "{t} (kommt)", thumbAlt: "Vorschau: {t}"
 };
 const en = {
+  mehr: "More", weniger: "Less", erfinden: "Invent new", jetzt: "What do you want to do?",
   ask: "Who do you want to make happy today?", field: "Say in one sentence what you have in mind", hint: "Thanks to Grandma", fieldGo: "Next",
   local: "Your sentence stays on this device.",
   intents: {
@@ -76,7 +78,7 @@ const en = {
   ready: "Ready to play", week: "This week in the calendar", lastDays: "Last days", lastSeen: "last on {d}", calendarOnly: "only on certain days",
   heard: "This is how I understand you", forName: "For: {n}", missing: "I don't have {w} yet. Instead:", none: "I have no card for that yet. Try another word.",
   exact: "Exact match", near: "Close match", change: "Other intent",
-  regal: "All cards", search: "Search cards", searchAllPh: "Search all {n} cards", searchPh: "e.g. quiz, Skat, Secret Santa", searchNone: "No card found.", hits: "{n} cards",
+  regal: "All cards", search: "Search cards", searchAllPh: "Search cards", searchPh: "e.g. quiz, Skat, Secret Santa", searchNone: "No card found.", hits: "{n} cards",
   tabs: { alles: "All", tage: "Last days", andere: "From others" }, filterAll: "All",
   others: "From others", othersSoon: "Cards from others show up here once someone shares one and it has been checked.",
   meins: "My shelf", meinsOpen: "Open My shelf: wall, invitations, saved",

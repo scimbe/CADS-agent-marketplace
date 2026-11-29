@@ -216,8 +216,11 @@ test("Gate C: Mein Regal heisst so (de/en) und hat ein Symbol; Eigene Karte ist 
   const s = start(), t = texts(s);
   assert.ok(t.includes("Mein Regal"), "Kopfzeile");
   assert.ok(!/"Meins"/.test(t), "kein altes Wort");
-  assert.ok(t.includes('"data-act":"frei"') && t.includes('"id":"frei-satz"') && t.includes("Neu erfinden"), "Block Neu erfinden mit Satzfeld");
-  assert.ok(t.includes('"data-act":"intent-suchen"') && !t.includes('"data-act":"intent-eigene"'), "Suchen statt Eigene Karte");
+  // erster Bildschirm: eine Aktionsgruppe (Hauptknopf, Neu erfinden, Mehr); Satzfeld und Absichten unter "Mehr"
+  assert.ok(t.includes('"data-act":"erfinden"') && t.includes('"data-act":"home-mehr"') && !t.includes('"data-act":"intent-suchen"') && !t.includes('"id":"frei-satz"'), "erster Bildschirm ruhig");
+  const tm = texts(go(s, { type: "HOME_MEHR" }));
+  assert.ok(tm.includes('"data-act":"frei"') && tm.includes('"id":"frei-satz"') && tm.includes("Neu erfinden"), "Block Neu erfinden mit Satzfeld");
+  assert.ok(tm.includes('"data-act":"intent-suchen"') && !tm.includes('"data-act":"intent-eigene"'), "Suchen statt Eigene Karte");
   const en = machine.send(machine.initial(initialContext("en")), { type: "HOME_LOADED", data: {}, at: AT });
   assert.ok(texts(en).includes("My shelf"));
   const m = go(s, { type: "HOME", to: "meins" });
@@ -309,13 +312,13 @@ test("Mein Regal wie Board Meins: Gemacht | Verschickt | Gemerkt, Kacheln mit â‹
 test("Board Desktop: Suchfeld in der Kopfzeile nur breit (Umgebung wide), Tippen fuehrt mit einem Ereignis ins Regal; Absicht-Symbole als Strich", () => {
   const s = start();
   const wide = JSON.stringify(view(s, () => {}, { wide: true }), (k, x) => (k === "on" || k === "el" ? undefined : x));
-  assert.ok(wide.includes('"class":"h-headsearch"') && wide.includes("Alle "), "breit: Suchfeld in der Kopfzeile");
+  assert.ok(wide.includes('"class":"h-headsearch"') && wide.includes("Karten durchsuchen"), "breit: Suchfeld in der Kopfzeile");
   assert.ok(!texts(s).includes('"class":"h-headsearch"'), "schmal: kein Suchfeld oben");
   const r = go(s, { type: "QUERY", q: "quiz", open: true });
   assert.equal(r.ctx.home.at, "regal"); assert.equal(r.ctx.home.q, "quiz"); assert.equal(r.ctx.home.rtab, "alles");
   const rw = JSON.stringify(view(r, () => {}, { wide: true }), (k, x) => (k === "on" || k === "el" ? undefined : x));
   assert.equal((rw.match(/"id":"h-q"/g) || []).length, 1, "breit genau ein Suchfeld (oben), im Regal nicht doppelt");
-  assert.ok(texts(s).includes('"class":"h-ico h-line"'), "Strich-Symbole");
+  assert.ok(texts(go(s, { type: "HOME_MEHR" })).includes('"class":"h-ico h-line"'), "Strich-Symbole");
 });
 
 test("Startansicht Flug (Board GFlugStart): Level-Regler mit -/+ und Stufennamen; LEVEL_STEP setzt nur Stufenwerte; Spielkopf mit Leiste und Regeln", () => {

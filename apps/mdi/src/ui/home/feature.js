@@ -27,7 +27,7 @@ export const MAX_OFF = 31;
 const todayOf = (ev) => (Number.isFinite(ev.at) ? Math.floor(ev.at / R.DAY) : null);
 
 export function homeContext() {
-  return { thumbs: {}, wx: null, photo: null, home: { at: "day", off: 0, intent: null, text: "", res: null, rtab: "alles", fam: null, q: "", mtab: "wand", note: null, sure: null }, today: null, mine: { wall: [], saved: [], invites: [], undo: null, loaded: false, busy: null } };
+  return { thumbs: {}, wx: null, photo: null, home: { at: "day", off: 0, mehr: false, intent: null, text: "", res: null, rtab: "alles", fam: null, q: "", mtab: "wand", note: null, sure: null }, today: null, mine: { wall: [], saved: [], invites: [], undo: null, loaded: false, busy: null } };
 }
 const H = (ctx, o) => ({ ...ctx, home: { ...ctx.home, ...o } });
 const M = (ctx, o) => ({ ...ctx, mine: { ...ctx.mine, ...o } });
@@ -75,6 +75,7 @@ export const actions = {
   homeQuery: (ctx, ev) => H(day(ctx, ev), { q: String(ev.q || "").slice(0, 80), rtab: "alles", ...(ev.open && ctx.home.at !== "regal" ? { at: "regal", fam: null, focus: "search" } : {}) }),
   homeRtab: (ctx, ev) => H(ctx, { rtab: RTABS.includes(ev.tab) ? ev.tab : "alles" }),
   homeFam: (ctx, ev) => H(ctx, { fam: typeof ev.fam === "string" ? ev.fam : null }),
+  homeMehr: (ctx, ev) => H(ctx, { mehr: typeof ev.on === "boolean" ? ev.on : !ctx.home.mehr }),
   homeMtab: (ctx, ev) => H(ctx, { mtab: MTABS.includes(ev.tab) ? ev.tab : "wand", sure: null, menu: null }),
   homeMenu: (ctx, ev) => H(ctx, { menu: typeof ev.k === "string" && ctx.home.menu !== ev.k ? ev.k : null }),
   homeLoaded: (ctx, ev) => {
@@ -187,6 +188,8 @@ export const shelfOn = {
   RTAB: { actions: ["homeRtab"] },
   FAM: { actions: ["homeFam"] },
   MTAB: { actions: ["homeMtab"] },
+  // Startseite: erster Bildschirm mit einer Hauptaktion; Absichten, Suche, Woche und Satzfeld liegen unter "Mehr"
+  HOME_MEHR: { actions: ["homeMehr"] },
   WMENU: { actions: ["homeMenu"] },
   WALL_OFF: { actions: ["wallOff"] },
   WALL_UNDO: { actions: ["wallUndo"] },

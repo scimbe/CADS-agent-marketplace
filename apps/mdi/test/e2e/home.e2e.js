@@ -2,7 +2,7 @@
 // Blaettern; Wischen blaettert; Satz fuehrt zur Familie; Zurueck (System) fuehrt von der Familie zum Blatt; kein Ueberlauf.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { browser, open, act, noOverflow, URL_MODE } from "./lib/grund.mjs";
+import { browser, open, act, noOverflow, URL_MODE, oeffneMehr } from "./lib/grund.mjs";
 
 let b;
 test.before(async () => { b = await browser(); });
@@ -134,7 +134,7 @@ test("Jede Karte im Register oeffnet aus dem Regal und zeigt ihre Vorschau (alle
 
 test("Gate C: Satz in der eigenen Karte fuehrt direkt in die freie Karte (FREI mit Satz)", async () => {
   const { p, errs } = await open(b, { view: "phone390" });
-  await p.locator("#frei-satz").fill("Quiz über unsere Klassenfahrt");
+  await oeffneMehr(p); await p.locator("#frei-satz").fill("Quiz über unsere Klassenfahrt");
   await act(p, "frei");
   await p.locator("main:not(.h-at-day)").waitFor();
   assert.ok(!(await p.locator("main.s-shelf").count()) || (await p.locator("main.h-at-eigene").count()), "weg vom Kalenderblatt");

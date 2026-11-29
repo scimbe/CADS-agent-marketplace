@@ -300,7 +300,7 @@ textarea.input { resize: vertical; }
 @keyframes h-stamp { from { transform: scale(1.35) rotate(-6deg); } to { transform: none; } }
 .h-teaser { margin: 0; font-size: var(--t-m); font-weight: 600; }
 .h-soonline { margin: 0; font-size: var(--t-s); color: var(--pmuted); }
-.h-flip { display: flex; gap: var(--s2); align-items: flex-start; }
+.h-flip { display: flex; gap: var(--s2); align-items: flex-start; justify-content: flex-end; }
 .h-flip .h-teaser { flex: 1; min-width: 0; }
 .h-flipnav { display: flex; gap: 6px; flex: none; }
 .h-arrow { display: grid; justify-items: center; gap: 2px; padding: 0; border: 0; background: none; color: var(--ink); font: 700 .875rem/1.1 var(--font-body); cursor: pointer; }
@@ -612,6 +612,7 @@ textarea.k-input { resize: none; }
 /* Vorlesen (src/ui/vorlesen.js), Frage: Kachel mit Vorlese-Knopf daneben, Stift fuer eigene Worte, Mehr */
 .say { flex: none; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 2px solid; border-radius: 99px; background: var(--surface); color: var(--text); font-size: 1.25rem; cursor: pointer; }
 .btn-ic { flex: none; margin-inline-end: .4em; vertical-align: -.2em; }
+.h-next-row { display: grid; grid-template-columns: 1fr auto; gap: var(--s2); margin-top: var(--s2); }
 .k-tile-w { position: relative; display: grid; }
 .k-tile-w > .k-tile { padding-top: 42px; }
 .k-tile-w > .say { position: absolute; top: 6px; right: 6px; }
