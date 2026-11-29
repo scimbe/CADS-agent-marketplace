@@ -116,3 +116,16 @@ test("neue-karte: lehnt ungueltige ID, Sperrlisten-ID, unbekannte Engine/Familie
     assert.ok(!fs.existsSync(path.join(r, "src/cards/gut-name")));
   } finally { fs.rmSync(r, { recursive: true, force: true }); }
 });
+
+test("Sperrliste: Fast-Suche trifft keine Woerterbuchwoerter, faengt aber echte Verschreiber", () => {
+  const namen = (s) => sperrTreffer(s, liste).map((h) => h.art + " " + h.name);
+  for (const frei of ["pictures", "Take pictures", "switch lanes", "Spurwechsel switch", "scramble", "double", "blue", "milky", "garlic", "strategy", "minion", "Linde", "Sonne", "googly"]) assert.deepEqual(namen(frei), [], frei);
+  assert.deepEqual(namen("Tetriss"), ["TREFFER Tetris"]); // enthaelt den Namen
+  assert.deepEqual(namen("Tettris"), ["FAST Tetris"]);
+  assert.deepEqual(namen("twitchy"), []);
+  assert.deepEqual(namen("Pac-Mann"), ["FAST Pac-Man"]);
+  assert.deepEqual(namen("Pokemen"), ["FAST Pokemon"]);
+  assert.deepEqual(namen("Minekraft"), ["FAST Minecraft"]);
+  assert.deepEqual(namen("Twiitch"), ["FAST Twitch"]);
+  assert.deepEqual(namen("Monopolly"), ["FAST Monopoly"]);
+});
