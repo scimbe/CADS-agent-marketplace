@@ -63,7 +63,8 @@ export const KLAEREN_TEXTS = {
     k_nach_guthaben: "Die Nachbesserung ist gelungen, aber dafür fehlt dir 1 Guthaben. Du siehst die vorige Version; abgebucht ist nichts.",
     k_nach_ki: "Die KI war gerade nicht erreichbar – dein Versuch zählt nicht. Du siehst die vorige Version.",
     k_nach_label: "Was soll anders werden? (optional)", k_nach_ph: "z. B. Die Boote sollen schneller werden.",
-    k_behalten_ab: "Behalten. {n} Guthaben ist abgebucht.", k_e_guthaben: "Dafür fehlt dir Guthaben. Abgebucht ist nichts."
+    k_behalten_ab: "Behalten. {n} Guthaben ist abgebucht.", k_e_guthaben: "Dafür fehlt dir Guthaben. Nichts abgebucht. Gutschein im Profil einlösen.",
+    k_e_parallel: "Ein Bau läuft schon. Warte, bis er fertig ist.", k_e_tageslimit: "Für heute genug gebaut. Morgen geht es weiter.", k_e_heute_voll: "Heute voll – morgen wieder. Nichts abgebucht."
   },
   en: {
     k_entry: "New: clarify first, then build", k_head: "Free card", k_head_mine: "My free cards",
@@ -126,7 +127,8 @@ export const KLAEREN_TEXTS = {
     k_nach_guthaben: "The fix worked, but you are missing 1 credit for it. You see the previous version; nothing is charged.",
     k_nach_ki: "The AI could not be reached just now – this try does not count. You see the previous version.",
     k_nach_label: "What should change? (optional)", k_nach_ph: "e.g. The boats should get faster.",
-    k_behalten_ab: "Kept. {n} credit is charged.", k_e_guthaben: "You don't have enough credit for this. Nothing is charged."
+    k_behalten_ab: "Kept. {n} credit is charged.", k_e_guthaben: "Not enough credit. Nothing charged. Redeem a voucher in your profile.",
+    k_e_parallel: "A build is already running. Wait until it is done.", k_e_tageslimit: "Enough built for today. Back tomorrow.", k_e_heute_voll: "Full today – back tomorrow. Nothing charged."
   }
 };
 export function kt(lang, key, vars) {
