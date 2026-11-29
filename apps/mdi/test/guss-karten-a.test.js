@@ -15,7 +15,7 @@ import hoeher, { row, hits } from "../src/cards/zug-hoeher/game.js";
 import versteck, { found } from "../src/cards/zug-versteck/game.js";
 
 const NEW_CARDS = ["raum-finger", "zug-rad", "raum-pommes", "zug-linie", "zug-drei-emojis", "zug-hoeher", "zug-versteck"];
-const NEW_VARIANTS = { "kanal-emoji": "kanal-geheim" };
+const NEW_VARIANTS = { "duell-elemente": "duell-liest", "duell-snacks": "duell-liest", "rap-toaster": "duell-liest", "auktion-schatten": "duell-liest", "auktion-geduld": "duell-liest", "kanal-emoji": "kanal-geheim" };
 
 async function load(id) { return (await import(`../src/cards/${id}/card.js`)).default; }
 function play(card, params, seed) {
@@ -53,6 +53,8 @@ for (const [v, carrier] of Object.entries(NEW_VARIANTS)) {
     const card = await load(carrier), man = card.manifest.variants.find((x) => x.id === v);
     assert.ok(man.chip && man.chip.de && man.chip.en, "Chip");
     for (const k of ["title", "teaser"]) assert.ok(man[k].de && man[k].en, k);
+    if (man.rule) for (const l of ["de", "en"]) assert.ok(man.rule[l].split(" ").length <= 8, "Regel <= 8 Woerter");
+    if (carrier === "duell-liest") play(card, { ...defaults(card.manifest.params), ...man.params }, v);
   });
 }
 
@@ -140,4 +142,16 @@ test("zug-versteck: drei Sterne verstecken, fuenf Tipps; gefundene Sterne werden
   assert.equal(found([1, 2, 3], [3, 4, 5, 6, 1]), 2);
   assert.match(versteck.result({}, [[[1, 2, 3]], [[1, 2, 3, 4, 5]]], "de").lines[0], /Alle/);
   assert.match(versteck.result({}, [[[1, 2, 3]], [[9, 10, 11, 12, 13]]], "en").h, /0 of 3/);
+});
+
+test("duell-liest: Vorschau knapp – Gegner nur Bild und Name, alle Regeln <= 8 Woerter, kein Agenten-Reglertext", async () => {
+  const card = await load("duell-liest");
+  for (const v of [{ id: "", params: {} }, ...card.manifest.variants]) {
+    const st = card.init({ rng: rng("pv"), params: { ...defaults(card.manifest.params), ...v.params }, players: 2 });
+    const n = card.view(card.observe(st, 0), 0, { lang: "de", preview: true });
+    const texts = n.children.filter((c) => c.t === "text").map((c) => c.text);
+    assert.ok(texts.length <= 4, v.id + ": hoechstens Titel, Arena, Gegner, Regel");
+    assert.ok(texts.every((t) => !/\d+ · |Lernt so schnell|Mut \d/.test(t)), v.id + ": keine Reglerwerte in der Vorschau");
+    assert.ok((v.rule || card.manifest.rule).de.split(" ").length <= 8, v.id);
+  }
 });

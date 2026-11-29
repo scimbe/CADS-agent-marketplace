@@ -17,7 +17,7 @@ export const CODE_HASH = {
   "beat-disco": "b6fe76f3baac099058e937fcb27577c1",
   "beat-pausenhof": "72fcd5db4042694dda9745a55170bb92",
   "bluff": "1dbb115e89c56138bf24e376b9e1f4f6",
-  "duell-liest": "d62e5f1aef90607515c6ae68a967b01b",
+  "duell-liest": "8e9d219c94fd0237e59ffe126fdbaf1f",
   "flug": "093f4eeba49e2e903494713e4c8fbde2",
   "foto-alien": "0937fca6d2c197ac54a056d84085165a",
   "frei": "b86a2d0d3fb24adf3018908059df23d8",
