@@ -14,6 +14,7 @@
 // Harte Grenzen: Gesamtzeit (AbortSignal des Auftrags, GRENZEN.bauzeitMs), Kosten (Ledger des Auftrags unter der
 // Tagesgrenze, bau/llm.mjs). Modell je Rolle aus der Konfiguration (bau/konfig.mjs). Kein stilles Ausweichen: jedes Ende
 // ohne Spiel hat einen Grund aus BAU_GRUENDE.
+import { markenIn } from "../scripts/marken.mjs";
 import { createHash } from "node:crypto";
 import { praefix, ROLLEN, SCHEMA_PLAN, SCHEMA_ABNAHME } from "./doku.mjs";
 import { repairNotes, errorKinds, extractCode } from "./befund.mjs";
@@ -62,6 +63,9 @@ function bauText(auftrag, plan) {
  *          rollen:{planer:string,bauer:string,abnahme:string}, effort?:{planer?:string,bauer?:string,abnahme?:string},
  *          now?:() => number, log?:(o:object) => void}} deps
  */
+/** Neutraler Titel, wenn der Wunsch-Titel eine fremde Marke enthaelt. */
+export const NEUTRAL_TITEL = Object.freeze({ de: "Mein Spiel", en: "My game" });
+
 export function createBauPipeline(deps) {
   const PRAEFIX = praefix();
   const now = deps.now || Date.now, log = deps.log || (() => {});
@@ -190,8 +194,15 @@ export function createBauPipeline(deps) {
       return fertig(ctx, { ok: false, grund: "fehler" });
     }
   }
+  // Titel gegen die Marken-Sperrliste (scripts/marken.mjs): bei Treffer neutraler Titel; Log nennt nur die Listennamen, nie Kundentext
+  const titelOf = (ctx, auftrag) => {
+    const namen = markenIn([auftrag.titel]);
+    if (!namen.length) return auftrag.titel;
+    log({ event: "fk2-bau-marke", tag: ctx.tag, feld: "titel", namen });
+    return NEUTRAL_TITEL[auftrag.lang === "en" ? "en" : "de"];
+  };
   const lieferung = (ctx, auftrag, plan, gebaut, ab, versuche) => fertig(ctx, {
-    ok: true, titel: auftrag.titel, punkte: ab.punkte, fehlt: ab.fehlt, ersetzt: ab.ersetzt, ueberstimmt: ab.ueberstimmt, szenarien: szenarienKurz(gebaut.report), nachbessernHinweis: ab.nachbessern,
+    ok: true, titel: titelOf(ctx, auftrag), punkte: ab.punkte, fehlt: ab.fehlt, ersetzt: ab.ersetzt, ueberstimmt: ab.ueberstimmt, szenarien: szenarienKurz(gebaut.report), nachbessernHinweis: ab.nachbessern,
     spiel: { code: gebaut.code, sha256: sha256(gebaut.code) }, plan: { typ: plan.typ, spielplan: plan.spielplan, punkte: plan.punkte }, versuche
   });
 

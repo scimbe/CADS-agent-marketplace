@@ -48,8 +48,10 @@ test("Sperrliste: exakte Treffer, Schreibvarianten, Fast-Treffer; gewoehnliche W
   assert.deepEqual(namen("Superkräfte im Tetrisfieber"), ["TREFFER Tetris"]);
   for (const frei of ["Telefon und phone", "Doppel double", "Gleiches Gefühl?", "Sterne starten", "Wörterbuch dictionary", "blue Wolke"]) assert.deepEqual(namen(frei), [], frei);
   // gewoehnliche Woerter (gemein) nur, wenn ausdruecklich geprueft (Titel/ID)
-  assert.deepEqual(namen("Memory", { gemeinPruefen: false }), []);
-  assert.deepEqual(namen("Memory"), ["TREFFER Memory"]);
+  assert.deepEqual(namen("das ist tabu", { gemeinPruefen: false }), []);
+  assert.deepEqual(namen("Tabu"), ["TREFFER Tabu"]);
+  // Memory ist in Deutschland Wortmarke: immer gesperrt, auch im Fliesstext
+  assert.deepEqual(namen("Memory-Spiel", { gemeinPruefen: false }), ["TREFFER Memory"]);
 });
 
 test("Hilfen: lev, woerter, wortzahl (Emoji zaehlen nicht)", () => {
@@ -63,7 +65,7 @@ test("Hilfen: lev, woerter, wortzahl (Emoji zaehlen nicht)", () => {
 function kopie() {
   const r = fs.mkdtempSync(path.join(os.tmpdir(), "mdi-neue-karte-"));
   fs.cpSync(path.join(ROOT, "harness/vorlagen"), path.join(r, "harness/vorlagen"), { recursive: true });
-  fs.copyFileSync(path.join(ROOT, "harness/sperrliste.json"), path.join(r, "harness/sperrliste.json"));
+  fs.mkdirSync(path.join(r, "scripts")); fs.copyFileSync(path.join(ROOT, "scripts/sperrliste.json"), path.join(r, "scripts/sperrliste.json"));
   fs.mkdirSync(path.join(r, "src/ui/home"), { recursive: true }); fs.mkdirSync(path.join(r, "test"));
   fs.copyFileSync(path.join(ROOT, "src/ui/home/catalog-tags.json"), path.join(r, "src/ui/home/catalog-tags.json"));
   fs.cpSync(path.join(ROOT, "src/cards/zug-lob"), path.join(r, "src/cards/zug-lob"), { recursive: true });

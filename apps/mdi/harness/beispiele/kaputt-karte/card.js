@@ -7,3 +7,4 @@ export default {
   manifest,
   init() { return { pub: { wurf: Math.random(), seit: Date.now(), bild: BILD, kram }, priv: [] }; }
 };
+export const STIL = "transition: all 1s; background: linear-gradient(#8a2be2, #1e90ff); box-shadow: 0 0 24px #8a2be2;";

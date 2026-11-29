@@ -4,11 +4,31 @@
   "sdk": "mdi-sdk/0.1",
   "kind": "turn",
   "mode": "turn",
-  "title": { "de": "Pac-Mann Party", "en": "" },
-  "howto": { "de": "Lies diesen langen Absatz genau durch, bevor du überhaupt anfangen darfst zu spielen.", "en": "Read this long paragraph carefully before you are even allowed to start playing." },
-  "players": { "min": 1, "max": 2 },
+  "title": {
+    "de": "Pac-Mann Party",
+    "en": ""
+  },
+  "howto": {
+    "de": "Lies diesen langen Absatz genau durch, bevor du überhaupt anfangen darfst zu spielen.",
+    "en": "Read this long paragraph carefully before you are even allowed to start playing."
+  },
+  "players": {
+    "min": 1,
+    "max": 2
+  },
   "hidden": "none",
   "uses": [],
-  "params": { "type": "object", "properties": {} },
-  "parts": [ { "id": "farbe", "params": [], "label": { "de": "Hier die Farbe der Karte wählen" } } ]
+  "params": {
+    "type": "object",
+    "properties": {}
+  },
+  "parts": [
+    {
+      "id": "farbe",
+      "params": [],
+      "label": {
+        "de": "🎨 Hier die Farbe der Karte wählen"
+      }
+    }
+  ]
 }

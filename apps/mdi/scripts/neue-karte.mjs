@@ -22,7 +22,7 @@ export function neueKarte(id, { engine, von = null, familie = null, tags = null,
   const cards = path.join(root, "src/cards"), dir = path.join(cards, id);
   if (!/^[a-z][a-z0-9-]{1,31}$/.test(id || "")) no("ID ungueltig (a-z, 0-9, -, 2..32 Zeichen): " + id);
   if (fs.existsSync(dir)) no("ID vergeben: src/cards/" + id + " existiert schon (nichts geaendert)");
-  const treffer = sperrTreffer(id.replace(/-/g, " "), ladeSperrliste(path.join(root, "harness/sperrliste.json")));
+  const treffer = sperrTreffer(id.replace(/-/g, " "), ladeSperrliste(path.join(root, "scripts/sperrliste.json")));
   if (treffer.length) no("ID auf der Sperrliste: " + treffer.map((t) => t.art + " " + t.name).join(", "));
   if (familie && !FAMILIEN.includes(familie)) no("Familie unbekannt: " + familie + " (" + FAMILIEN.join(", ") + ")");
   const [ename, espiel] = String(engine || "").split(":");

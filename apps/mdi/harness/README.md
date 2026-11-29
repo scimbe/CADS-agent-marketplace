@@ -118,6 +118,22 @@ oder f64-Physik ohne `Math.sin` – `harness.js` prüft das) plus Eintrag in `in
 - **Vorlesen**: Emoji haben Namen; Ergebnis als Zeilen (`lines`), keine Bilder mit Text.
 - **Fair**: keine versteckte Schwierigkeitssteuerung, kein Dark Pattern, Zufall nur aus dem Seed.
 
+## 3b. Design-Richtung und verbotene Generator-Muster („kein KI-Slop“)
+
+Eine Richtung für alles: verspielt, aber ruhig und handwerklich, wie ein gut gemachter Abreißkalender oder Brettspiel-
+Karton. Im ersten Bildschirm steht das Spielobjekt, nicht die Erklärung.
+
+- **Verboten**: lila/blaue Verläufe, Glow/Schein, dekorative Blobs, Glas als Deko, Karten in Karten, übergroße
+  Hero-Texte, Werbesprüche, Stock-Stimmungsbilder, eigener Stil je Karte, Funktionen in Sätzen beschrieben.
+- **Emoji sind Inhalt** (Figuren, Auswahlkacheln, Reaktionen), **nie Bedien-Icon**. Aktionen (Teilen, Nochmal, Zurück,
+  Start, Vorlesen …) bekommen Icons aus `src/ui/icons.js` (`icon(name)`, currentColor, eine Strichstärke) plus kurzes Wort.
+- **Handwerk**: nur Tokens (Farbe, Abstand, Radius, Schrift, Dauer), keine festen Farbwerte; `transition` nur mit
+  konkreten Eigenschaften, 150 ms ease-out, nie `all`; Druckzustand `scale(.96)`; reduzierte Bewegung respektieren;
+  Zahlen `tabular-nums`; feste Maße, nichts springt; Zustände hover/active/focus-visible/disabled/lädt/leer/Fehler.
+- **Prüfung**: Regel `design` in `karte-pruefen` (Kartendateien: `transition: all`, `will-change: all`, Verläufe, Glow,
+  feste Farben, Emoji in Aktions-Labels). Den gemeinsamen UI-Code bewacht `test/design-waechter.test.js` (Agent design) –
+  dort nicht doppelt bauen.
+
 ## 4. Kommunikationsschicht: Mehrspieler nur über das Manifest
 
 Die Karte schreibt keinen Netzcode. Das Manifest wählt, der Host (Broker, Link, Live-Raum) liefert:
@@ -136,7 +152,7 @@ Die Karte schreibt keinen Netzcode. Das Manifest wählt, der Host (Broker, Link,
 ## 5. Rechte (Klagen vermeiden)
 
 - Keine fremden Marken, Spiel-/Film-/Figurennamen, Logos, Musik, Level, Zitate – auch keine fast gleichen Namen
-  („Pac-Mann“). Nur allgemeine Mechaniken, eigene Namen und Gestaltung. `harness/sperrliste.json` wird geprüft
+  („Pac-Mann“). Nur allgemeine Mechaniken, eigene Namen und Gestaltung. `scripts/sperrliste.json` (dieselbe Liste wie der Bau-Worker, `scripts/marken.mjs`) wird geprüft
   (normalisiert: Groß/klein, Umlaute, Akzente, Leetspeak, Bindestriche; Fast-Treffer per Levenshtein) über Titel,
   Texte, ID und Zeichenketten im Code. Fehlalarm bei einem gewöhnlichen Wort → in `erlaubt` eintragen, mit Begründung im PR.
 - Keine fremden Assets, Schriften, Klänge, URLs, keine neuen Abhängigkeiten. Bilder: System-Emoji, SVG/Code;
@@ -154,9 +170,10 @@ Die Karte schreibt keinen Netzcode. Das Manifest wählt, der Host (Broker, Link,
 | aktion-aria | jede Aktion aus dem Manifest hat eine Beschriftung de+en (Quelle des aria-label) |
 | rechte | Sperrliste inkl. Fast-Treffer über Titel, Texte, ID, Zeichenketten im Code |
 | fremd | nur .js/.json/.webp/.png/.svg; keine URL, keine Paket-Importe; Assets mit Lizenz |
-| groesse | Kartenteil gebündelt < 300 KB, Beitrag zum Kern (Register-Metadaten) ≤ 4 KB |
+| groesse | Kartenteil gebündelt < 300 KB, Beitrag zum Kern ≤ 4 KB und ≤ Luft bis `KERN_LIMIT` (800 KiB, gemessen an dist/index.html) |
 | regeltest | ein `test/*.test.js` nennt die ID (Gerüst: `test/karte-<id>.test.js`) |
 | determinismus | kein `Math.random`, `Date.now`, `new Date`, `performance.now`, `getRandomValues` in eigenen Dateien |
+| design | kein `transition: all`/`will-change: all`, keine Verläufe, kein Glow, keine festen Farben, kein Emoji in Aktions-Labels (§3b) |
 | durchspiel | `--browser`: Start → Spielen → Ende → Teilen bei 390 px und 1280 px; keine Konsolenfehler, keine Verdeckung, kein Überlauf, axe 0, Knöpfe mit Name + Symbol + ≥ 44 px |
 
 Zug-Widgets spielt das Durchspielen über die sichtbare UI (wie `test/e2e/lib/z2.mjs`); Echtzeit-Karten bekommen

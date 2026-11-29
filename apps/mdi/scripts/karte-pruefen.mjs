@@ -18,62 +18,16 @@ import { generate, engineSource, metaOf, GenError } from "./gen.js";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = path.join(ROOT, "src");
 const CARDS = path.join(SRC, "cards");
-export const REGELN = ["kontrakt", "texte", "worte-anleitung", "worte-knoepfe", "aktion-aria", "rechte", "fremd", "groesse", "regeltest", "determinismus", "durchspiel"];
+export const REGELN = ["kontrakt", "texte", "worte-anleitung", "worte-knoepfe", "aktion-aria", "rechte", "fremd", "groesse", "regeltest", "determinismus", "design", "durchspiel"];
 export const GRENZEN = Object.freeze({ anleitung: 8, knopf: 3, teil: 300000, kern: 4096 });
+/** Kern-Budget (dist/index.html), gegen das der Groessenbeitrag gerechnet wird: 800 KiB (Integrator, 29.11.; test/build.test.js folgt beim Merge). */
+export const KERN_LIMIT = 800 * 1024;
 const LIZENZEN = /^(MIT|BSD(-[23]-Clause)?|Apache-2\.0|CC0(-1\.0)?|OFL(-1\.1)?|eigen)$/;
 const DATEIEN_OK = /\.(js|json|webp|png|svg)$/;
 
-// ---------------- Normalisierung und Sperrliste ----------------
-const LEET = { 0: "o", 1: "i", 3: "e", 4: "a", 5: "s", 7: "t", "@": "a", $: "s" };
-/** Text -> Woerter in Kleinbuchstaben ohne Akzente (ae/oe/ue/ss), Leetspeak in gemischten Woertern aufgeloest. */
-export function woerter(s) {
-  const t = String(s).toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
-    .normalize("NFKD").replace(/\p{M}/gu, "");
-  return t.split(/[^a-z0-9@$]+/).filter(Boolean)
-    .map((w) => (/[a-z]/.test(w) && /[0-9@$]/.test(w) ? w.replace(/[013457@$]/g, (c) => LEET[c]) : w.replace(/[@$]/g, "")))
-    .filter(Boolean);
-}
-/** Levenshtein mit Abbruch, sobald die Grenze ueberschritten ist. */
-export function lev(a, b, max = 3) {
-  if (Math.abs(a.length - b.length) > max) return max + 1;
-  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
-  for (let i = 1; i <= a.length; i++) {
-    const cur = [i]; let lo = i;
-    for (let j = 1; j <= b.length; j++) { cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); lo = Math.min(lo, cur[j]); }
-    if (lo > max) return max + 1;
-    prev = cur;
-  }
-  return prev[b.length];
-}
-export function ladeSperrliste(file = path.join(ROOT, "harness/sperrliste.json")) {
-  const j = JSON.parse(fs.readFileSync(file, "utf8")), erlaubt = new Set((j.erlaubt || []).map((w) => woerter(w).join("")));
-  const liste = j.namen.map((e) => { const w = woerter(e.n); return { n: e.n, w, s: w.join(""), gemein: !!e.gemein }; });
-  liste.erlaubt = erlaubt;
-  return liste;
-}
-/** Treffer eines Textes gegen die Sperrliste: [{name, art: "TREFFER"|"FAST", wort}]. nurExakt: gemeine Woerter erlaubt. */
-export function sperrTreffer(text, liste, { gemeinPruefen = true } = {}) {
-  const ws = woerter(text), out = [];
-  for (const e of liste) {
-    if (e.gemein && !gemeinPruefen) continue;
-    const k = e.w.length;
-    let best = null;
-    for (let n = Math.max(1, k - 1); n <= k + 1 && !best; n++) {
-      for (let i = 0; i + n <= ws.length; i++) {
-        const c = ws.slice(i, i + n).join("");
-        if (c === e.s) { best = { name: e.n, art: "TREFFER", wort: ws.slice(i, i + n).join(" ") }; break; }
-        if (e.gemein) continue;
-        if (n === 1 && e.s.length >= 6 && c.length > e.s.length && c.includes(e.s)) { best = { name: e.n, art: "TREFFER", wort: c }; break; }
-        if (e.s.length >= 5 && n <= k && !(liste.erlaubt && liste.erlaubt.has(c))) {
-          const d = lev(c, e.s, 2);
-          if (d <= (e.s.length >= 8 && n === 1 && k === 1 ? 2 : 1)) { best = best || { name: e.n, art: "FAST", wort: ws.slice(i, i + n).join(" ") }; }
-        }
-      }
-    }
-    if (best) out.push(best);
-  }
-  return out;
-}
+// Normalisierung, Sperrliste und Treffer: EINE Quelle fuer Harness-Gate und Bau-Worker (scripts/marken.mjs)
+import { woerter, lev, ladeSperrliste, sperrTreffer } from "./marken.mjs";
+export { woerter, lev, ladeSperrliste, sperrTreffer };
 
 // ---------------- Hilfen ----------------
 const isI18n = (o) => o && typeof o === "object" && !Array.isArray(o) && "de" in o && "en" in o;
@@ -206,8 +160,12 @@ function rGroesse(dir, id, man) {
     if (gen !== null) o.stdin = { contents: gen, resolveDir: dir, sourcefile: "card.js", loader: "js" }; else o.entryPoints = [path.join(dir, "card.js")];
     const teil = esbuild.buildSync(o).outputFiles[0].contents.length;
     const kern = JSON.stringify(metaOf(man)).length;
-    const ok = teil < GRENZEN.teil && kern <= GRENZEN.kern;
-    return ergebnis("groesse", ok, "Teil " + Math.round(teil / 1024) + " KB (< " + GRENZEN.teil / 1000 + " KB), Kern +" + kern + " B (<= " + GRENZEN.kern + " B)");
+    // Kern heute (falls gebaut) gegen KERN_LIMIT: die Karte darf die Luft nicht aufbrauchen
+    const html = path.join(ROOT, "dist/index.html"), jetzt = fs.existsSync(html) ? fs.statSync(html).size : null;
+    const luft = jetzt === null ? null : KERN_LIMIT - jetzt;
+    const ok = teil < GRENZEN.teil && kern <= GRENZEN.kern && (luft === null || kern <= luft);
+    return ergebnis("groesse", ok, "Teil " + Math.round(teil / 1024) + " KB (< " + GRENZEN.teil / 1000 + " KB), Kern +" + kern + " B (<= " + GRENZEN.kern + " B)" +
+      (jetzt === null ? ", Kern ungebaut" : ", Kern " + jetzt + " B von " + KERN_LIMIT + " B, Luft " + luft + " B"));
   } catch (e) { return ergebnis("groesse", false, "Buendeln scheitert: " + String(e.message || e).split("\n")[0]); }
 }
 function rRegeltest(id) {
@@ -220,6 +178,28 @@ function rDeterminismus(dir) {
   const bad = [];
   for (const f of eigeneDateien(dir)) if (f.endsWith(".js")) { const m = ohneKommentare(fs.readFileSync(path.join(dir, f), "utf8")).match(UNRUHE); if (m) bad.push(f + ": " + m[0]); }
   return ergebnis("determinismus", !bad.length, bad.length ? bad.join("; ") + " (Zufall nur aus dem Seed: init({rng}))" : "kein Math.random/Date.now/new Date");
+}
+
+// Design-Waechter fuer Kartendateien (Nachtrag 13:50, "kein KI-Slop"). Den gemeinsamen UI-Code prueft test/design-waechter.test.js
+// (Agent design); Bedien-Icons kommen aus src/ui/icons.js, Emoji sind nur Inhalt.
+const SLOP = [
+  [/transition\s*:\s*all\b|transition-property\s*:\s*all\b/i, "transition: all"],
+  [/will-change\s*:\s*all\b/i, "will-change: all"],
+  [/(linear|radial|conic)-gradient\s*\(|create(Linear|Radial|Conic)Gradient\s*\(/, "Verlauf"],
+  [/text-shadow|drop-shadow\s*\(|box-shadow\s*:\s*0(px)?\s+0(px)?\s+[1-9]|shadowBlur|\bglow\b/i, "Glow/Schein"],
+  [/#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3}(?:[0-9a-fA-F]{2})?)?\b|\b(rgb|hsl)a?\s*\(/, "feste Farbe ausserhalb der Tokens"]
+];
+const PIKTO = /\p{Extended_Pictographic}/u;
+function rDesign(dir, man) {
+  const bad = [];
+  for (const f of eigeneDateien(dir)) {
+    if (!/\.(js|css)$/.test(f) || f === "card.js" && fs.readFileSync(path.join(dir, f), "utf8").startsWith("// ERZEUGT")) continue;
+    const code = ohneKommentare(fs.readFileSync(path.join(dir, f), "utf8"));
+    for (const [re, was] of SLOP) { const m = code.match(re); if (m) bad.push(was + " in " + f + " (" + m[0].slice(0, 24) + ")"); }
+  }
+  // Emoji nicht als Bedien-Icon: Aktionen (Knoepfe, Blasen, Annehmen/Ablehnen) tragen Wort + icons.js, kein Emoji
+  for (const [p, o] of knoepfe(man)) if (o && typeof o === "object") for (const l of ["de", "en"]) if (typeof o[l] === "string" && PIKTO.test(o[l])) bad.push("Emoji als Bedien-Icon: " + p + "." + l + " (Icon aus src/ui/icons.js)");
+  return ergebnis("design", !bad.length, bad.slice(0, 4).join("; ") + (bad.length > 4 ? " (+" + (bad.length - 4) + ")" : ""));
 }
 
 /** Alle statischen Regeln fuer einen Kartenordner. */
@@ -235,7 +215,7 @@ export function pruefeOrdner(dir, { liste = ladeSperrliste() } = {}) {
     ergebnisse: [
       run(() => rKontrakt(dir, id)), run(() => rTexte(man)), run(() => rWorteAnleitung(man)), run(() => rWorteKnoepfe(man)),
       run(() => rAktionAria(man)), run(() => rRechte(dir, id, man, liste)), run(() => rFremd(dir, man)), run(() => rGroesse(dir, id, man)),
-      run(() => rRegeltest(id)), run(() => rDeterminismus(dir))
+      run(() => rRegeltest(id)), run(() => rDeterminismus(dir)), run(() => rDesign(dir, man))
     ]
   };
 }

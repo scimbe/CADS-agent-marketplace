@@ -19,6 +19,9 @@ zum ersten Mal auf dem Handy sieht – vom 5-jährigen Kind ohne Lesefähigkeit 
    - **Steuerung**: große, eindeutige Ziele; Rückmeldung; auch am Desktop sinnvoll groß?
    - **Einheitlich**: gleiches Design wie der Bestand (Kopfzeile, Farben, Schrift), kein Fremdkörper?
    - **Spielspaß**: Ist das Ende befriedigend (Ergebnis, Vergleich, Lust auf Nochmal/Teilen)?
+   - **Kein KI-Slop** (harness/README.md §3b): Verläufe, Glow, Blobs, Glas, Karten in Karten, übergroße Hero-Texte,
+     Werbesprüche? Emoji als Bedien-Icon statt Icon aus dem eigenen Satz (Emoji nur als Inhalt)? Feste Farben statt
+     Bestandsfarben? Springt etwas, ist etwas abgeschnitten, fehlt ein Zustand (lädt/leer/Fehler)?
    - **Rechte**: erinnert Name, Bild oder Ablauf an ein bekanntes Markenspiel oder eine Figur?
 4. Nur auf Basis der Bilder und der Ausgabe urteilen; Vermutungen als solche kennzeichnen.
 

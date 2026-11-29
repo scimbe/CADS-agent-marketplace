@@ -28,6 +28,7 @@ Rechte-Regeln, Definition of Done. Alle Befehle aus `apps/mdi/`. Ohne `node_modu
    - Versteht ein 5-jähriges Kind ohne Lesen, was zu tun ist (Symbol vor Text, eine Aufgabe je Bildschirm)?
    - Ist die Steuerung fein und direkt (große Ziele ≥ 44 px, Rückmeldung bei jedem Tipp, Tastatur geht)?
    - Gleiches Design wie der Bestand (Tokens, Schrift, Abstände), auf 390 px und Desktop?
+   - Kein KI-Slop (README §3b): keine Verläufe/Glow/Blobs, Emoji nur als Inhalt, Aktionen mit Icons aus src/ui/icons.js?
    - Macht eine zweite Runde Spaß (Seed ändert etwas, kein Einheitsergebnis)?
    Ein „nein“ → zurück zu Schritt 4.
 8. **Unabhängige Bewertung**: Agent `mdi-karten-pruefer` mit nur der Karten-ID starten (er hat nicht mitgebaut). Note
