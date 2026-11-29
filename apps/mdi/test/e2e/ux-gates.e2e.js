@@ -122,6 +122,7 @@ test("UX-Messung: Startseite und Klaerungsdialog, Standardpfad Satz -> Ja, so ba
   for (let n = 1; n <= 10 && (await p.locator("main.s-frei-kfrage").count()); n++) {
     const step = await p.locator(".k-step").innerText();
     const z = await zeile(p, "Frage " + n, DIALOG, { frage: true });
+    if (process.env.UX_SHOTS) { fs.mkdirSync(process.env.UX_SHOTS, { recursive: true }); await p.screenshot({ path: process.env.UX_SHOTS + "/phone390-frage" + n + ".png", fullPage: true }); }
     const v = taps;
     if (await abk()) await tap('[data-ux="abkuerzung"]');
     else if (await p.locator('.k-tiles [aria-pressed="true"]').count()) await tap('.k-tiles [aria-pressed="true"]');   // Antippen geht weiter
@@ -131,6 +132,7 @@ test("UX-Messung: Startseite und Klaerungsdialog, Standardpfad Satz -> Ja, so ba
   }
   await screenIs(p, "frei-kliste");
   const liste = await zeile(p, "Liste (So bauen wir es)", DIALOG);
+  if (process.env.UX_SHOTS) await p.screenshot({ path: process.env.UX_SHOTS + "/phone390-liste.png", fullPage: true });
   const vl = taps; await tap('[data-act="k-ja"]'); liste.taps = taps - vl;
   zeilen.push(liste);
   await screenIs(p, "frei-kbauen");
