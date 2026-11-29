@@ -25,6 +25,8 @@ export function leaf(state) {
   const l = state.config.filter((s) => s.startsWith("inhalt."));
   return l[l.length - 1].slice("inhalt.".length);
 }
+// Raum ueber Karten (Strang kanal): verbunden und Gastgeber zu zweit – dann bleibt der Raum nach dem Partie-Ende offen
+function roomHostOf(state) { const r = state.ctx.raum; return state.config.includes("raum.verbunden") && !!r && r.role === "host" && !r.invites; }
 function seatName(card, lang, seat) { const s = card.manifest.seats; return s ? (s[lang] || s.de)[seat] : String(seat + 1); }
 /** Name des Gewinners in der Ergebniszeile: was die Karte selbst nennt (status.names je Sprache, z. B. Dart „Bert“), sonst
  *  gegen den Computer der Computer, sonst der Sitzname des Manifests bzw. die Sitznummer (Befund A9 F8: „gewinnt: 2.“). */
@@ -68,7 +70,7 @@ export function actionsOf(state) {
     case "card.play.send": return send(X.shareLink) ? { primary: send(X.shareLink), secondary: [a("sent", X.sentAlready, "SENT")] } : { primary: a("sent", X.sentAlready, "SENT"), secondary: [] };
     case "card.play.over":
       if (ctx.mode === "link" && ctx.link && !ctx.sent && send(X.sendResult)) return { primary: send(X.sendResult), secondary: [a("again", X.again2, "AGAIN")] };
-      return { primary: a("again", X.again2, "AGAIN"), secondary: [] };
+      return { primary: a("again", X.again2, "AGAIN"), secondary: roomHostOf(state) ? [a("next-card", X.nextCard, "NEXT")] : [] };
     case "card.play.error": return { primary: a("back", X.back, "BACK"), secondary: [] };
     // Gruppe: Platz frei geworden (ADR 0001 Nachtrag 3) – neu einladen, dann teilen
     case "card.play.vacant": {
@@ -78,7 +80,7 @@ export function actionsOf(state) {
     // Echtzeit (ADR 0001 b, Strang F): Spielen ist die Handlung; nach dem Ende Nochmal und Geist teilen
     case "card.rt.over":
       if (ctx.link && !ctx.sent && send(X.ghostSend)) return { primary: a("again", X.again2, "AGAIN"), secondary: [send(X.ghostSend)] };
-      return { primary: a("again", X.again2, "AGAIN"), secondary: [] };
+      return { primary: a("again", X.again2, "AGAIN"), secondary: roomHostOf(state) ? [a("next-card", X.nextCard, "NEXT")] : [] };
     case "card.rt.error": return { primary: a("back", X.back, "BACK"), secondary: [] };
     // Karten duerfen ihre Empfangs-Knoepfe benennen (manifest.receive {accept, decline}, z. B. Adventstuer "Eigenes Tuerchen machen" / "Weiter", alt door.js)
     case "receive.show": { const rc = ctx.incoming && ctx.incoming.kind === "card" && cardOf(ctx.incoming.cardId) && cardOf(ctx.incoming.cardId).manifest.receive;
@@ -88,6 +90,8 @@ export function actionsOf(state) {
       return { primary: a("accept", ctx.incoming && ctx.incoming.kind === "card" ? X.acceptCard : ctx.incoming && ctx.incoming.kind === "ghost" ? X.ghostFor : X.acceptGame, "ACCEPT"), secondary: [a("decline", X.decline, "BACK")] }; }
     case "receive.live": return { primary: a("accept", X.acceptGame, "ACCEPT"), secondary: [a("decline", X.decline, "BACK")] };
     case "receive.reject": return { primary: a("to-shelf", X.toShelf, "DONE"), secondary: [] };
+    case "receive.next": return { primary: a("accept", X.acceptNext, "ACCEPT"), secondary: [a("decline", X.leaveNext, "BACK")] };
+    case "receive.hold": return { primary: null, secondary: [a("decline", X.leaveRoom, "BACK")] };
     default: return { primary: null, secondary: [] }; // hand, turn (das Spiel selbst ist die Handlung), wait
   }
 }
@@ -269,7 +273,8 @@ export function view(state, dispatch, env = {}) {
   const head = h("header", { class: "bar" + (headBack ? "" : " bar-noback") + (fam ? " bar-fam" : ""), key: "bar", style: fam ? { "--hb": fam.color, "--hc": fam.ink } : null },
     headBack ? h("button", { type: "button", class: "icon", "aria-label": X.back, "data-act": "back", on: { click: () => dispatch({ type: "BACK" }) } }, "←") : h("span", { class: "icon-gap" }),
     h("h1", { class: "brand" + (homeR && !homeR.heading ? " home" : "") }, heading),
-    m("raum.verbunden") ? h("span", { class: "badge", role: "status" }, X.connected)
+    m("raum.verbunden") ? h("span", { class: "bar-end" }, h("span", { class: "badge", role: "status" }, X.connected),
+      (L === "shelf" || L === "card.view") && roomHostOf(state) ? h("button", { type: "button", class: "h-headbtn", "aria-label": X.leaveRoom, "data-act": "leave-room", on: { click: () => dispatch({ type: "LEAVE" }) } }, "🚪") : null)
       // Board Meins: auf „Mein Regal“ selbst keine Kopfknoepfe, damit die Ueberschrift ungekuerzt bleibt
       : L === "shelf" && !(homeR && homeR.cls === "meins") ? h("span", { class: "bar-end" }, env.wide && homeR && (homeR.cls === "day" || homeR.cls === "regal") ? headSearch(state, dispatch) : null, schriftButton(state, dispatch), meinsButton(state, dispatch), h("button", { type: "button", class: "h-headbtn me", "aria-label": X.stilOpen, "data-act": "stil", on: { click: () => dispatch({ type: "STIL" }) } }, h("span", { class: "h-headbtn-i", "aria-hidden": "true" }, ctx.me.emoji), h("span", { class: "h-headbtn-t", "aria-hidden": "true" }, X.stil)))
         : h("span", { class: "icon-gap" }));
@@ -410,6 +415,11 @@ export function view(state, dispatch, env = {}) {
     }
   } else if (L === "receive.reject") {
     body = [h("div", { class: "notice" }, h("h2", { class: "t-title" }, X.rejectTitle), h("p", { class: "warn", role: "alert", "data-reason": ctx.reason }, X.reasons[ctx.reason] || (ctx.reason === "frei-gesperrt" ? ft(ctx.lang, "deck_gone") : ctx.reason === "frei-ungeprueft" ? ft(ctx.lang, "deck_nocheck") : ctx.reason === "frei-geaendert" ? ft(ctx.lang, "frei_changed") : ctx.reason)), h("p", null, X.rejectAsk))];
+  } else if (L === "receive.hold") {
+    body = [h("div", { class: "notice" }, h("h2", { class: "t-title" }, X.holdTitle), h("p", { role: "status" }, X.holdText))];
+  } else if (L === "receive.next") {
+    const inc = ctx.incoming, c = cardOf(inc.cardId);
+    body = [h("div", { class: "notice" }, h("h2", { class: "t-title" }, X.nextTitle), h("p", { class: "lede plain" }, title(c, ctx.lang, inc.params)), h("p", null, X.nextText))];
   } else if (L === "receive.live" || L === "receive.wait") {
     const r = ctx.raum || {};
     body = [h("div", { class: "notice" }, h("h2", { class: "t-title" }, X.liveInvite),

@@ -33,6 +33,11 @@ export const chart = {
         // Nachladen der Karten (ADR 0001 Nachtrag 2): Ladeanzeige und ehrliche Meldung mit Wiederholen
         LOADING: { actions: ["setLoading"] },
         LOADED: { actions: ["clearLoading"] },
+        // Gastgeber wechselt im verbundenen Raum die Karte (t:"card"): der Gast sieht sie und sagt zu oder geht
+        PEER_CARD: [
+          { target: T("inhalt.receive.next"), cond: "nextCardOk", actions: ["stopRt", "takeNextCard"] },
+          { target: T("inhalt.receive.reject"), cond: "roomGuest", actions: ["helloBad"], raise: "LEAVE" }
+        ],
         // Ton an/aus (Buehne, Design Phase C): auf diesem Geraet gemerkt
         MUTE: { actions: ["setMuted"] },
         PART_FAIL: { target: T("inhalt.partfail"), actions: ["setPartFail"], raise: "LEAVE" },
@@ -48,7 +53,7 @@ export const chart = {
         partfail: { on: { RETRY: { target: T("inhalt.shelf"), actions: ["retryPart"] }, BACK: { target: T("inhalt.shelf"), actions: ["clearPartFail"] }, DONE: { target: T("inhalt.shelf"), actions: ["clearPartFail"] } } },
         // OPEN {id, variant?, mode?, start?}: ein Ereignis, atomar. start:true fuehrt direkt ins Spiel (raise GO, wenn der
         // Modus zur Karte passt); ein fremder Modus bleibt ehrlich in card.view mit Hinweis, ohne Ersatzwahl (Board Bote1, H)
-        shelf: { on: { OPEN: { target: T("inhalt.card"), cond: "cardExists", actions: ["openCard"], raise: openStart }, STIL: T("inhalt.stil"), DEMO_INFO: T("inhalt.demoinfo") } },
+        shelf: { on: { OPEN: [{ target: T("inhalt.card"), cond: "openInRoom", actions: ["openCard", "roomLiveMode"], raise: openStart }, { target: T("inhalt.card"), cond: "cardExists", actions: ["openCard"], raise: openStart }], STIL: T("inhalt.stil"), DEMO_INFO: T("inhalt.demoinfo"), LIVE_DOWN: { raise: "LEAVE" } } }, // Raum weg: ehrlich schliessen
         // „Ueber diese Demo“: eigener Bildschirm, betreten ueber ?go=demo (der Hinweis oeffnet ihn in einem neuen Tab, damit
         // eine laufende Partie oder ein empfangener Link hier nicht verloren geht)
         demoinfo: { on: { BACK: T("inhalt.shelf"), DONE: T("inhalt.shelf") } },
@@ -64,11 +69,15 @@ export const chart = {
                 GO: [
                   { target: T("inhalt.card.rt"), cond: "goRt", actions: ["startRt"] },
                   { target: T("inhalt.card.share"), cond: "goStaticLink" },
+                  // Raum ueber Karten hinweg: im verbundenen Raum kuendigt der Gastgeber die Karte an, statt neu einzuladen
+                  { target: T("inhalt.card.lobby"), cond: "goRoom", actions: ["announceCard"] },
                   { target: T("inhalt.card.lobby"), cond: "goLive", raise: "INVITE" },
                   { target: T("inhalt.card.play"), cond: "goBot", actions: ["startBot"], raise: "SYNC" },
                   { target: T("inhalt.card.play"), cond: "goLocal", actions: ["startLocal"], raise: "SYNC" }
                 ],
-                BACK: { target: T("inhalt.shelf"), raise: "LEAVE" } // zum Regal: offener Raum (z. B. nach Live-Zeigen) schliesst
+                // zum Regal: offener Raum (z. B. nach Live-Zeigen) schliesst; der Gastgeber eines verbundenen Raums behaelt ihn
+                BACK: [{ target: T("inhalt.shelf"), cond: "roomHost" }, { target: T("inhalt.shelf"), raise: "LEAVE" }],
+                LIVE_DOWN: { raise: "LEAVE" }
               }
             },
             customize: {
@@ -91,6 +100,12 @@ export const chart = {
                   { target: T("inhalt.card.play"), actions: ["sendHello"] }
                 ],
                 LIVE_FAIL: { actions: ["raumFailed"] },
+                // Gast sagt im Raum zur angekuendigten Karte zu: dann hello (bzw. show) wie nach LIVE_UP
+                PEER_READY: [
+                  { target: T("inhalt.card.view"), cond: "readyStatic", actions: ["clearRoomStep", "sendShow"] },
+                  { target: T("inhalt.card.play"), cond: "readyHello", actions: ["clearRoomStep", "sendHello"] }
+                ],
+                LIVE_DOWN: { cond: "awaitingReady", actions: ["raumGone"] },
                 AGAIN: { actions: ["clearRaumError"], raise: "INVITE" },
                 SHARE: { actions: ["shareInvite"] },
                 BACK: { target: T("inhalt.card.view"), raise: "LEAVE" }
@@ -145,7 +160,16 @@ export const chart = {
                 wait: {},
                 over: {
                   entry: ["makeChallengeIfPending"],
-                  on: { SHARE: { actions: ["share"] }, SENT: { actions: ["markSent"] }, AGAIN: { target: T("inhalt.card.view"), actions: ["endGame"], raise: leaveIfLive } }
+                  on: {
+                    SHARE: { actions: ["share"] }, SENT: { actions: ["markSent"] },
+                    // Partie-Ende trennt den Raum nicht: Gastgeber waehlt dieselbe oder die naechste Karte, der Gast wartet
+                    AGAIN: [
+                      { target: T("inhalt.receive.hold"), cond: "roomGuest", actions: ["endGame"] },
+                      { target: T("inhalt.card.view"), cond: "roomHost", actions: ["endGame"] },
+                      { target: T("inhalt.card.view"), actions: ["endGame"], raise: leaveIfLive }
+                    ],
+                    NEXT: { target: T("inhalt.shelf"), cond: "roomHost", actions: ["endGame"] }
+                  }
                 },
                 vacant: { on: { REINVITE: { actions: ["reinvite"] }, SHARE: { actions: ["shareInvite"] } } },
                 error: {}
@@ -177,6 +201,7 @@ export const chart = {
                   entry: ["makeGhostLink"],
                   on: {
                     SHARE: { actions: ["share"] }, SENT: { actions: ["markSent"] },
+                    NEXT: { target: T("inhalt.shelf"), cond: "roomHost", actions: ["stopRt", "endGame"] },
                     AGAIN: [
                       { target: T("inhalt.card.rt"), cond: "rtAgainLocal", actions: ["startRt"] },
                       { target: T("inhalt.card.rt"), cond: "rtAgainPeer", actions: ["rtRestartLive"] },
@@ -203,6 +228,9 @@ export const chart = {
               }
             },
             reject: { on: { DONE: { target: T("inhalt.shelf"), actions: ["dropIncoming"], raise: "LEAVE" } } },
+            // Raum ueber Karten (Gast): warten auf die naechste Karte; angekuendigte Karte annehmen oder gehen (BACK = LEAVE)
+            hold: { on: { LIVE_DOWN: { target: T("inhalt.receive.reject"), actions: ["roomLost"] } } },
+            next: { on: { ACCEPT: { target: T("inhalt.receive.wait"), actions: ["sendReady"] }, LIVE_DOWN: { target: T("inhalt.receive.reject"), actions: ["roomLost"] } } },
             live: { on: { ACCEPT: { target: T("inhalt.receive.wait"), raise: (ctx) => ({ type: "JOIN_LIVE", token: ctx.incoming.token }) } } },
             wait: {
               on: {
@@ -221,7 +249,8 @@ export const chart = {
         allein: { on: { INVITE: { target: T("raum.einladen"), cond: "raumErlaubt", actions: ["fxInvite"] }, JOIN_LIVE: { target: T("raum.beitreten"), cond: "raumErlaubt", actions: ["fxAccept"] } } },
         einladen: { on: { LIVE_TOKEN: { actions: ["setToken"] }, LIVE_STEP: { actions: ["setStep"] }, LIVE_UP: T("raum.verbunden"), LIVE_FAIL: { target: T("raum.getrennt"), actions: ["setRaumError"] }, LEAVE: { target: T("raum.allein"), actions: ["fxClose"] } } },
         beitreten: { on: { LIVE_STEP: { actions: ["setStep"] }, LIVE_UP: T("raum.verbunden"), LIVE_FAIL: { target: T("raum.getrennt"), actions: ["setRaumError"] }, LEAVE: { target: T("raum.allein"), actions: ["fxClose"] } } },
-        verbunden: { on: { LIVE_DOWN: [{ cond: "groupGuestDown" }, { target: T("raum.getrennt") }], LIVE_TOKEN: { cond: "groupHostVacant", actions: ["setToken"] }, LEAVE: { target: T("raum.allein"), actions: ["fxClose"] } } },
+        // INVITE im verbundenen Raum (z. B. Gruppenkarte): ehrlich neu einladen, der alte Kanal schliesst
+        verbunden: { on: { LIVE_DOWN: [{ cond: "groupGuestDown" }, { target: T("raum.getrennt") }], LIVE_TOKEN: { cond: "groupHostVacant", actions: ["setToken"] }, LEAVE: { target: T("raum.allein"), actions: ["fxClose"] }, INVITE: { target: T("raum.einladen"), cond: "raumErlaubt", actions: ["fxClose", "fxInvite"] } } },
         getrennt: { on: { LEAVE: { target: T("raum.allein"), actions: ["fxClose"] }, INVITE: { target: T("raum.einladen"), cond: "raumErlaubt", actions: ["fxClose", "fxInvite"] }, JOIN_LIVE: { target: T("raum.beitreten"), cond: "raumErlaubt", actions: ["fxClose", "fxAccept"] } } }
       }
     },
@@ -247,6 +276,19 @@ export const AUTO_MS = 20000;
 
 export const guards = {
   cardExists: (ctx, ev) => !!cardOf(ev.id),
+  // Raum ueber Karten (zu zweit): Rolle aus fxInvite/fxAccept, verbunden laut Region raum
+  roomHost: (ctx, ev, inState) => inState("raum.verbunden") && !!ctx.raum && ctx.raum.role === "host" && !ctx.raum.invites,
+  roomGuest: (ctx, ev, inState) => inState("raum.verbunden") && !!ctx.raum && ctx.raum.role === "guest",
+  openInRoom: (ctx, ev, inState) => guards.cardExists(ctx, ev) && guards.roomHost(ctx, ev, inState),
+  goRoom: (ctx, ev, inState) => ctx.mode === "live" && guards.roomHost(ctx, ev, inState) && G.card(ctx).manifest.players.max <= 2,
+  awaitingReady: (ctx) => !!ctx.raum && ctx.raum.step === "card",
+  readyStatic: (ctx, ev, inState) => guards.awaitingReady(ctx) && guards.roomHost(ctx, ev, inState) && G.card(ctx).manifest.mode === "static",
+  readyHello: (ctx, ev, inState) => guards.awaitingReady(ctx) && guards.roomHost(ctx, ev, inState),
+  nextCardOk: (ctx, ev, inState) => {
+    if (!guards.roomGuest(ctx, ev, inState)) return false;
+    const c = cardOf(ev.msg.c);
+    return !!c && c.manifest.players.max <= 2 && validParams(ev.msg.c, { ...defaults(c.manifest.params), ...ev.msg.p }) && travelsOnly(c.manifest.params, ev.msg.p);
+  },
   // gezogene Blase: bekannter Teil, Lage als Bruchteile [0..1] der Ebene; sonst wird das Ereignis nicht verbraucht
   lageOk: (ctx, ev) => guards.partExists(ctx, ev) && Array.isArray(ev.at) && ev.at.length === 2 && ev.at.every((n) => typeof n === "number" && n >= 0 && n <= 1),
   partExists: (ctx, ev) => G.card(ctx).manifest.parts.some((p) => p.id === ev.part) || HOST_PART_IDS.includes(ev.part),
@@ -539,9 +581,17 @@ export const actions = {
     const c = ctx.cardId ? cardOf(ctx.cardId) : null, n = c ? c.manifest.players.max : 2;
     const seats = []; for (let s = 0; s < n; s++) if (s !== ctx.seat) seats.push(s);
     emit({ type: "live.invite", seats: n > 2 ? seats : undefined });
-    return { ...ctx, raum: { token: null, inviteLink: null, invites: n > 2 ? {} : null, up: [], step: null, error: null } };
+    return { ...ctx, raum: { role: "host", token: null, inviteLink: null, invites: n > 2 ? {} : null, up: [], step: null, error: null } };
   },
-  fxAccept: (ctx, ev, emit) => { emit({ type: "live.accept", token: ev.token }); return { ...ctx, raum: { token: ev.token, step: null, error: null } }; },
+  fxAccept: (ctx, ev, emit) => { emit({ type: "live.accept", token: ev.token }); return { ...ctx, raum: { role: "guest", token: ev.token, step: null, error: null } }; },
+  // ---- Raum ueber Karten (zu zweit) ----
+  roomLiveMode: (ctx) => (modesOf(G.card(ctx), ctx.variant).includes("live") ? { ...ctx, mode: "live", note: null } : ctx),
+  announceCard: (ctx, ev, emit) => { const c = G.card(ctx); emit({ type: "peer", msg: { t: "card", c: c.manifest.id, v: c.manifest.version, p: G.peerParams(ctx) } }); return { ...actions.endGame(ctx), raum: { ...ctx.raum, step: "card", error: null } }; },
+  raumGone: (ctx) => ({ ...ctx, raum: { ...(ctx.raum || {}), step: null, error: "partner-weg" } }),
+  takeNextCard: (ctx, ev) => ({ ...actions.endGame(ctx), mode: "live", reason: null, incoming: { ok: true, kind: "card", cardId: ev.msg.c, params: ev.msg.p }, raum: { ...ctx.raum, step: null } }),
+  sendReady: (ctx, ev, emit) => { emit({ type: "peer", msg: { t: "ready" } }); return ctx; },
+  clearRoomStep: (ctx) => ({ ...ctx, raum: { ...ctx.raum, step: null } }),
+  roomLost: (ctx) => ({ ...ctx, incoming: null, reason: "partner-weg" }),
   fxClose: (ctx, ev, emit) => { emit({ type: "live.close" }); return { ...ctx, raum: null }; },
   setToken: (ctx, ev) => {
     try {

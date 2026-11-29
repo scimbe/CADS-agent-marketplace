@@ -158,7 +158,10 @@
       ],
       "properties": {
         "t": {
-          "const": "show"
+          "enum": [
+            "show",
+            "card"
+          ]
         },
         "c": {
           "$ref": "link#/$defs/cardId"
@@ -298,7 +301,10 @@
       ],
       "properties": {
         "t": {
-          "const": "again"
+          "enum": [
+            "again",
+            "ready"
+          ]
         }
       }
     },

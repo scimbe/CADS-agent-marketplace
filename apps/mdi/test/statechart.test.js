@@ -121,7 +121,8 @@ test("Pfad-Enumeration bis Tiefe 6: gueltige Konfiguration, Disclosure, keine to
     assert.equal(machine.valid(s.config), null, s.config.join());
     const L = leaf(s); leaves.add(L);
     // Review M2: wer auf dem Regal steht, hat keinen offenen Raum (keine haengende Einladung/Verbindung)
-    if (L === "shelf") assert.ok(machine.matches(s, "raum.allein"), "Regal mit offenem Raum: " + s.config.join());
+    // Strang kanal: Ausnahme ist der verbundene Raum des Gastgebers (Raum ueber Karten) – nie eine haengende Einladung
+    if (L === "shelf") assert.ok(machine.matches(s, "raum.allein") || (machine.matches(s, "raum.verbunden") && s.ctx.raum && s.ctx.raum.role === "host"), "Regal mit offenem Raum: " + s.config.join());
     const acts = actionsOf(s);
     // Disclosure (KONZEPT §7): je Zustand eine Hauptaktion, hoechstens drei Nebenaktionen. Das Regal ist ein Katalog
     // (Liste der Karten), kein Entscheidungszustand; seine Gestaltung gehoert Strang H.
