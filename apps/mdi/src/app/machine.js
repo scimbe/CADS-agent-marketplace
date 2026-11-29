@@ -321,7 +321,7 @@ export const actions = {
   // OPEN {id, variant?}: eine Variante bringt ihre Parameter mit (Regal ueber LEGACY/VARIANTS, Anfrage H)
   openCard: (ctx, ev) => {
     const ok = openModeOk(ev);
-    return { ...ctx, loading: null, draft: null, memo: null, ...(ev.params || ev.variant ? variantParams(ctx, ev) : geraetParams(ctx, ev)), cardId: ev.id, variant: ev.variant || null, mode: ev.mode && ok ? ev.mode : playOf(cardOf(ev.id), ev.variant).default, seat: 0, session: null, hs: null, error: null, note: ev.mode && !ok ? "modus-fehlt" : null, link: null, part: null };
+    return { ...ctx, loading: null, draft: null, memo: null, variantUndo: null, ...(ev.params || ev.variant ? variantParams(ctx, ev) : geraetParams(ctx, ev)), cardId: ev.id, variant: ev.variant || null, mode: ev.mode && ok ? ev.mode : playOf(cardOf(ev.id), ev.variant).default, seat: 0, session: null, hs: null, error: null, note: ev.mode && !ok ? "modus-fehlt" : null, link: null, part: null };
   },
   modeLocked: (ctx) => ({ ...ctx, note: "modus-gesperrt" }),
   setMode: (ctx, ev) => (modesOf(G.card(ctx), ctx.variant).includes(ev.mode) ? { ...ctx, mode: ev.mode, note: null } : ctx),

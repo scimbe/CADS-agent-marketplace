@@ -145,14 +145,22 @@ export const actions = {
     const p = { ...defaults(c.manifest.params), ...v.params };
     if (!validParams(ctx.cardId, p)) return ctx;
     const play = playOf(c, v.id), mode = playOf(c, v.id).offer.includes(ctx.mode) ? ctx.mode : play.default;
-    return { ...ctx, variant: v.id, mode, params: { ...ctx.params, [ctx.cardId]: p } };
+    // Rueckgaengig statt Warnung: der Stand vor dem Chip bleibt, bis ein Stufenregler oder Rueckgaengig ihn verbraucht
+    const undo = { cardId: ctx.cardId, variant: ctx.variant, mode: ctx.mode, params: ctx.params[ctx.cardId] };
+    return { ...ctx, variant: v.id, mode, params: { ...ctx.params, [ctx.cardId]: p }, variantUndo: undo };
+  },
+  levelUndo: (ctx) => {
+    const u = ctx.variantUndo;
+    if (!u || u.cardId !== ctx.cardId) return ctx;
+    const params = { ...ctx.params }; if (u.params) params[u.cardId] = u.params; else delete params[u.cardId];
+    return { ...ctx, variant: u.variant, mode: u.mode, params, variantUndo: null };
   },
   // Level-Regler in der Startansicht (Board GFlugStart): nur Parameter mit benannten Stufen (x-steps), nur Stufenwerte, Schema geprueft
   levelStep: (ctx, ev) => {
     const c = G.card(ctx), p = c && c.manifest.params.properties[ev.key], st = p && p["x-steps"];
     if (!st || !Array.isArray(st.values) || !st.values.includes(ev.value)) return ctx;
     const next = { ...G.paramsOf(ctx), [ev.key]: ev.value };
-    return validParams(ctx.cardId, next) ? { ...ctx, params: { ...ctx.params, [ctx.cardId]: next } } : ctx;
+    return validParams(ctx.cardId, next) ? { ...ctx, params: { ...ctx.params, [ctx.cardId]: next }, variantUndo: null } : ctx;
   },
   // Wetter im Editor (Feld weather, Strang P): Tag als Datum aus dem Ereignis-Zeitpunkt, der Server liefert echte Zahlen
   wxGet: (ctx, ev, emit) => {
@@ -225,4 +233,4 @@ export const profileLocal = (ctx) => (ctx.mine ? { wall: S.wallForServer(ctx.min
 export const needParts = (ev) => (ev.type === "UNDERSTAND" || ev.type === "QUERY" ? ["home-find"] : []);
 
 // startsGo (Laufzeit F): PLAY_AS fuehrt im selben Schritt zu GO; die Laufzeit laedt vorher dessen Teile
-export const home = { id: "home", startsGo: ["PLAY_AS"], shelfOn, on: { inhalt: inhaltOn, "inhalt.card.view": { LEVEL_STEP: { actions: ["levelStep"] }, VARIANT: { actions: ["levelVariant"] }, PLAY_AS: { cond: "playAsOk", actions: ["playAs"], raise: (ctx, ev) => ({ type: "GO", rand: ev.rand, at: ev.at }) } }, "inhalt.card.share": { SHARE_IMAGE: { actions: ["shareImage"] } }, "inhalt.card.customize.dialog": { WX_GET: { actions: ["wxGet"] }, PHOTO_PUT: { actions: ["photoPut"] } } }, entry, guards, actions, context: homeContext, effects, profileLocal, needParts };
+export const home = { id: "home", startsGo: ["PLAY_AS"], shelfOn, on: { inhalt: inhaltOn, "inhalt.card.view": { LEVEL_STEP: { actions: ["levelStep"] }, VARIANT: { actions: ["levelVariant"] }, VARIANT_UNDO: { actions: ["levelUndo"] }, PLAY_AS: { cond: "playAsOk", actions: ["playAs"], raise: (ctx, ev) => ({ type: "GO", rand: ev.rand, at: ev.at }) } }, "inhalt.card.share": { SHARE_IMAGE: { actions: ["shareImage"] } }, "inhalt.card.customize.dialog": { WX_GET: { actions: ["wxGet"] }, PHOTO_PUT: { actions: ["photoPut"] } } }, entry, guards, actions, context: homeContext, effects, profileLocal, needParts };

@@ -35,7 +35,8 @@ async function signedIn(status = "status-angemeldet-16") {
 
 test("Einstieg immer sichtbar im Regal; FREI oeffnet die freie Karte und fragt den Stand neu", async () => {
   let s = machine.initial(initialContext("de"));
-  assert.ok(txt(s).includes("\"data-act\":\"frei\"") && txt(s).includes("Neu erfinden"), "Einstieg auf dem Start (Gate C: Block Neu erfinden)");
+  // Startseite (Stufe 6): "Neu erfinden" als ruhige zweite Aktion im ersten Bildschirm; der Block mit Satzfeld unter "Mehr"
+  assert.ok(txt(s).includes("\"data-act\":\"erfinden\"") && txt(s).includes("Neu erfinden"), "Einstieg auf dem Start");
   s = go(s, { type: "FREI" });
   assert.equal(leaf(s), "frei.start"); assert.equal(fx(s, "konto.status").length, 1);
   assert.ok(txt(s).includes("Einen Moment"), "pruefen: ehrlich warten");

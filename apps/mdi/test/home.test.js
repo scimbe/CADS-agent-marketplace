@@ -397,3 +397,16 @@ test("Keine Dubletten (User 17.11.): Wand je Link einmal, Gemerkt je Karte einma
   assert.ok(past.length >= 14, past.length + " Tage");
   assert.equal(new Set(past).size, past.length, "Letzte Tage ohne Wiederholung");
 });
+
+test("Varianten-Chips: kein Warnsatz; nach dem Wechsel \"Rueckgaengig\" bringt den vorigen Stand zurueck, ein Stufenregler verbraucht es", () => {
+  let s = go(start(), { type: "OPEN", id: "flug", variant: "spiel-lava" });
+  const vorher = s.ctx.params.flug;
+  assert.ok(!/Ein Chip lädt|eigene Änderungen/.test(texts(s)), "kein Warnsatz");
+  assert.ok(!texts(s).includes('"data-act":"lv-undo"'));
+  s = go(s, { type: "VARIANT", variant: "spiel-mond" });
+  assert.equal(s.ctx.variant, "spiel-mond");
+  assert.ok(texts(s).includes('"data-act":"lv-undo"'), "Rueckgaengig sichtbar");
+  s = go(s, { type: "VARIANT_UNDO" });
+  assert.equal(s.ctx.variant, "spiel-lava"); assert.deepEqual(s.ctx.params.flug, vorher);
+  assert.ok(!texts(s).includes('"data-act":"lv-undo"'));
+});
