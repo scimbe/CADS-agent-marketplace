@@ -309,3 +309,11 @@ test("Laufzeit mit API aus Aufnahmen: Start prueft, Stil wird gespeichert und na
   assert.ok(none.matches("konto.fehler")); assert.equal(none.state.ctx.konto.err, "nicht-hier");
   assert.equal(ex("status-anonym").res.status, 200);
 });
+
+test("Anzeigename ohne unsichtbare Richtungs- und Formatzeichen", async () => {
+  const { cleanMe } = await import("../src/app/konto.js");
+  assert.equal(cleanMe({ nick: "A‮B​C\u0085D" }).nick, "ABCD");
+  // ZWJ haelt Emoji-Folgen zusammen, ZWNJ brauchen Persisch und indische Schriften
+  assert.equal(cleanMe({ nick: "\u{1F469}‍\u{1F4BB}" }).nick, "\u{1F469}‍\u{1F4BB}");
+  assert.equal(cleanMe({ nick: "می‌خواهم" }).nick, "می‌خواهم");
+});

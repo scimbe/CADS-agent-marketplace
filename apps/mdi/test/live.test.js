@@ -79,3 +79,20 @@ test("Edge-Bytestrom hat einen Deckel (Security-Review L2): Ueberlauf schliesst 
   await assert.rejects(sb.exact(1, 100), /ueberlauf/, "danach liefert der Strom nichts mehr");
   msg(b, 10); // spaete Nachrichten werden verworfen
 });
+
+test("Drossel laesst Echtzeit-Verkehr durch und faengt Fluten ab", async () => {
+  const { rateBucket } = await import("../src/broker/live.js");
+  // 120-Hz-Karte (split) 30 s lang: je Tick eine Nachricht, dazu Hash je Sekunde und Ops in Stoessen von 32
+  let t = 0; const allow = rateBucket(() => t);
+  let dropped = 0;
+  for (let i = 0; i < 120 * 30; i++) {
+    t = (i * 1000) / 120;
+    if (!allow()) dropped++;
+    if (i % 120 === 0) { if (!allow()) dropped++; for (let k = 0; k < 32; k++) if (!allow()) dropped++; }
+  }
+  assert.equal(dropped, 0);
+  // Flut: 10 000 Nachrichten in derselben Millisekunde – hoechstens die Spitze kommt durch
+  const flood = rateBucket(() => 0);
+  let ok = 0; for (let i = 0; i < 10000; i++) if (flood()) ok++;
+  assert.ok(ok <= 600 && ok > 0, `durchgelassen: ${ok}`);
+});

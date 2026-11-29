@@ -19,7 +19,7 @@ export function defaultMe() { return { nick: "", emoji: EMOJI[0], colors: PAIRS[
 /** Mein Stil, wie er gespeichert werden darf; Unbekanntes faellt auf den Standard zurueck (sichtbar, nicht still). */
 export function cleanMe(m) {
   const d = defaultMe(), x = m && typeof m === "object" ? m : {};
-  const nick = typeof x.nick === "string" ? [...x.nick.replace(/[\u0000-\u001f\u007f<>]/g, "")].slice(0, NICK_MAX).join("") : "";
+  const nick = typeof x.nick === "string" ? [...x.nick.replace(/(?![‌‍])[\p{Cc}\p{Cf}<>]/gu, "")].slice(0, NICK_MAX).join("") : "";
   return {
     nick,
     emoji: typeof x.emoji === "string" && x.emoji.length > 0 && x.emoji.length <= 16 ? x.emoji : d.emoji,

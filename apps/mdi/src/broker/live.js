@@ -11,6 +11,19 @@ export const WC = "https://webconference.bunsenbrenner.org";
 const API = WC + "/api/play";
 const DEFAULT_TIMING = { join: 30000, wait: 15 * 60000, poll: 3000, reg: 30000, edgeRetry: 800, handoff: 3000 };
 const MAX_MSG = 4096;
+// Nachrichten je Kanal. Echtzeitkarten senden bis zu einer Nachricht je Tick (split: 120 Hz) plus Hash und Ops;
+// die Grenze liegt mit Abstand darueber und faengt nur Fluten ab. Verworfene Nachrichten kommen nie wieder (kein Ack).
+export const RATE_BURST = 600, RATE_PER_S = 300;
+/** Token-Bucket je Kanal: true = annehmen. */
+export function rateBucket(now = Date.now, burst = RATE_BURST, perS = RATE_PER_S) {
+  let left = burst, last = now();
+  return () => {
+    const t = now();
+    left = Math.min(burst, left + ((t - last) * perS) / 1000); last = t;
+    if (left < 1) return false;
+    left -= 1; return true;
+  };
+}
 
 const hex = (b) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 const unhex = (h) => { const o = new Uint8Array(h.length / 2); for (let i = 0; i < o.length; i++) o[i] = parseInt(h.substr(i * 2, 2), 16); return o; };
@@ -167,6 +180,8 @@ export function createLive(deps = {}) {
   function releaseChannel(res) {
     if (res.channel && !res.released) { res.released = true; api("/done", { channel: res.channel, token: res.token }).catch(() => {}); }
   }
+  // Drosselung je Kanal: ein Partner kann das Geraet nicht mit Nachrichten fluten (Ueberzaehliges wird verworfen).
+
   function releaseAll(res) {
     try { if (res.dc) res.dc.close(); } catch (e) { /* zu */ }
     try { if (res.pc) res.pc.close(); } catch (e) { /* zu */ }
@@ -184,8 +199,9 @@ export function createLive(deps = {}) {
     run(ctl.signal, res).then((d) => {
       if (ended) { releaseAll(res); return; }
       dc = d;
+      const allow = rateBucket();
       dc.onmessage = (e) => {
-        if (typeof e.data !== "string" || e.data.length > MAX_MSG) return;
+        if (typeof e.data !== "string" || e.data.length > MAX_MSG || !allow()) return;
         let o; try { o = JSON.parse(e.data); } catch (x) { return; }
         cb.onMessage(o);
       };

@@ -70,3 +70,13 @@ test("Stueckeln: jede Nachricht bleibt unter der Grenze, eine einzelne zu grosse
   for (const p of parts) { assert.ok(JSON.stringify(p).length <= 3500 + 2); assert.ok(p.length <= 32); }
   assert.throws(() => C.chunk([["f", "k", "x".repeat(5000), 1, "aaaa"]]), /zu gross/);
 });
+
+test("aufgeblasene Uhr: die eigene Aenderung gewinnt trotzdem", () => {
+  let st = C.init("aaaa");
+  const evil = (l) => ["f", "title", "fremd", l, "zzzzzzzzzzzz"];
+  assert.equal(C.apply(st, evil(C.PEER_MAX + 1), () => true).ok, false, "ueber der Grenze abgelehnt");
+  st = C.apply(st, evil(C.PEER_MAX), () => true).st;
+  st = C.local(st, "title", "meins").st;
+  assert.equal(C.apply(st, evil(C.PEER_MAX), () => true).changed, false);
+  assert.equal(C.values(st, {}).title, "meins");
+});
