@@ -1,8 +1,9 @@
-// Vorlesen: ein kleiner Knopf (🔊), der einen Text ueber die Sprachausgabe des Browsers (speechSynthesis) vorliest.
+// Vorlesen: ein kleiner Knopf (Icon "speak"), der einen Text ueber die Sprachausgabe des Browsers (speechSynthesis) vorliest.
 // Fuer Kinder, die noch nicht lesen: an Fragen, Kacheln, Startseite und Karten. Gesprochen wird nur nach einem Tippen
 // (Nutzergeste), nie von selbst. Fehlt die Sprachausgabe, gibt es keinen Knopf (nichts anbieten, was nicht geht).
 // Erkennbar fuer Tests und Messung (test/e2e/lib/ux-mass.mjs) an data-vorlesen; gehoert der Knopf zu einer Kachel,
 // nennt data-fuer deren data-act (der Knopf steht dann neben der Kachel, nie in ihr: kein Knopf im Knopf).
+import { icon } from "./icons.js";
 
 const LANG = Object.freeze({ de: "de-DE", en: "en-GB" });
 const LABEL = Object.freeze({ de: "Vorlesen", en: "Read aloud" });
@@ -36,7 +37,7 @@ export function makeVorlesen(h, win = typeof window !== "undefined" ? window : n
     return h("button", { type: "button", class: "say" + (cls ? " " + cls : ""), key: key || "say", "data-vorlesen": "1", "data-fuer": fuer || null,
       "aria-label": LABEL[l] + ": " + t,
       on: { click: (e) => { if (e && e.stopPropagation) e.stopPropagation(); vorlesen(win, t, l); } } },
-    h("span", { "aria-hidden": "true" }, "🔊"));
+    icon("speak", { size: 22 }));
   }
   return { da, knopf };
 }

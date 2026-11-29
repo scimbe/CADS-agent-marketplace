@@ -3,6 +3,7 @@
 // ueber PARAM (der Host prueft gegen das Schema, validParams). Altcode-Untergrenze: app.js colors(), steps/slide (klang),
 // stickers.js (Sticker setzen, loeschen, Rueckgaengig), wetter.js (Ort + Tag, echte Zahlen oder keine).
 import { h } from "./dom.js";
+import { icon } from "./icons.js";
 import { swatchField } from "./swatch.js";
 
 const T = {
@@ -189,5 +190,5 @@ export function suggestButton(p, v, set, lang) {
   const list = L(p["x-suggest"], lang);
   if (!Array.isArray(list) || !list.length) return null;
   const X = tx(lang), i = list.indexOf(v), next = list[(i + 1) % list.length];
-  return h("button", { type: "button", class: "btn secondary h-small", "data-act": "dice", title: X.diceNote, on: { click: () => set(next) } }, "🎲 " + X.dice);
+  return h("button", { type: "button", class: "btn secondary h-small", "data-act": "dice", title: X.diceNote, on: { click: () => set(next) } }, icon("dice", { size: 20 }), X.dice);
 }

@@ -159,8 +159,8 @@ function sheet(ctx, X, dispatch) {
       h("div", { class: "h-flip" },
         h("nav", { class: "h-flipnav", "aria-label": X.swipe },
           say({ text: title.join(" ") + ". " + tx.s, lang: ctx.lang, key: "say-day" }),
-          h("button", { type: "button", class: "h-arrow", "data-act": "day-prev", "aria-label": X.prevDay, disabled: ctx.home.off <= -31 || null, on: { click: () => dispatch({ type: "DAY", d: -1 }) } }, h("span", { class: "h-arrow-i", "aria-hidden": "true" }, "‹"), h("span", { class: "h-arrow-t", "aria-hidden": "true" }, X.prevShort)),
-          h("button", { type: "button", class: "h-arrow", "data-act": "day-next", "aria-label": X.nextDay, disabled: ctx.home.off >= 31 || null, on: { click: () => dispatch({ type: "DAY", d: 1 }) } }, h("span", { class: "h-arrow-i", "aria-hidden": "true" }, "›"), h("span", { class: "h-arrow-t", "aria-hidden": "true" }, X.nextShort)))),
+          h("button", { type: "button", class: "h-arrow", "data-act": "day-prev", "aria-label": X.prevDay, disabled: ctx.home.off <= -31 || null, on: { click: () => dispatch({ type: "DAY", d: -1 }) } }, h("span", { class: "h-arrow-i", "aria-hidden": "true" }, uiIcon("back")), h("span", { class: "h-arrow-t", "aria-hidden": "true" }, X.prevShort)),
+          h("button", { type: "button", class: "h-arrow", "data-act": "day-next", "aria-label": X.nextDay, disabled: ctx.home.off >= 31 || null, on: { click: () => dispatch({ type: "DAY", d: 1 }) } }, h("span", { class: "h-arrow-i", "aria-hidden": "true" }, uiIcon("next")), h("span", { class: "h-arrow-t", "aria-hidden": "true" }, X.nextShort)))),
       ctx.home.off !== 0 ? h("button", { type: "button", class: "h-today", "data-act": "day-today", on: { click: () => dispatch({ type: "DAY", to0: true }) } }, X.toToday) : null,
       nid ? null : h("p", { class: "h-soonline" }, X.soonLong)));
 }
@@ -208,7 +208,7 @@ function section(title, kids, o = {}) {
 function freiHero(state, X, dispatch) {
   const go = (text) => dispatch(SLOTS.freiEntry ? { type: "FREI", text } : { type: "HOME", to: "eigene" });
   return h("section", { class: "h-erf", key: "hero", "aria-labelledby": "h-erf-t" },
-    h("h2", { class: "h-erf-t", id: "h-erf-t" }, h("span", { class: "h-erf-sym", "aria-hidden": "true" }, "✦"), X.hero.t),
+    h("h2", { class: "h-erf-t", id: "h-erf-t" }, h("span", { class: "h-erf-sym", "aria-hidden": "true" }, uiIcon("sparkle", { size: 28 })), X.hero.t),
     h("p", { class: "h-erf-s" }, X.hero.s),
     h("form", { class: "h-erf-form", on: { submit: (e) => { e.preventDefault(); const f = e.target.elements.namedItem("frei-satz"); go(f ? String(f.value || "").trim().slice(0, 300) : ""); } } },
       h("label", { class: "visually-hidden", for: "frei-satz" }, X.hero.label),
@@ -223,7 +223,7 @@ function weekRow(ctx, X, dispatch) {
   const tiles = days.map((d) => ideaTile({ idea: d.idea, X, lang: ctx.lang, dispatch, saved: ctx.mine.saved, thumbs: ctx.thumbs, key: "w-" + d.key, extra: X.days[new Date(d.n * R.DAY).getUTCDay()].charAt(0) + X.days[new Date(d.n * R.DAY).getUTCDay()].slice(1).toLowerCase() }));
   return h("section", { class: "h-sec", key: "week", "aria-labelledby": "h-week" },
     h("div", { class: "h-sec-row" }, h("h2", { class: "h-sec-h", id: "h-week" }, X.week),
-      h("button", { type: "button", class: "h-link", "data-act": "tab-tage-home", on: { click: () => dispatch({ type: "HOME", to: "regal", rtab: "tage" }) } }, X.lastDays + " ›")),
+      h("button", { type: "button", class: "h-link", "data-act": "tab-tage-home", on: { click: () => dispatch({ type: "HOME", to: "regal", rtab: "tage" }) } }, X.lastDays, uiIcon("next", { size: 18 }))),
     grid(tiles, "h-week"));
 }
 
@@ -366,7 +366,7 @@ function meinsView(state, X, dispatch) {
       return h("li", { key: e.id + e.ts, class: "h-work" },
         h("div", { class: "h-work-pic" }, workPreview(e, ctx.lang)),
         h("div", { class: "h-work-head" }, h("p", { class: "h-work-t" }, t),
-          h("button", { type: "button", class: "h-more", "data-act": "wall-more-" + i, "aria-expanded": open ? "true" : "false", "aria-controls": "wm-" + i, "aria-label": fmt(X.more, { t }), on: { click: () => dispatch({ type: "WMENU", k }) } }, "⋯")),
+          h("button", { type: "button", class: "h-more", "data-act": "wall-more-" + i, "aria-expanded": open ? "true" : "false", "aria-controls": "wm-" + i, "aria-label": fmt(X.more, { t }), on: { click: () => dispatch({ type: "WMENU", k }) } }, uiIcon("more"))),
         h("p", { class: "h-work-d" }, fmtDate(e.ts, ctx.lang)),
         open ? h("div", { class: "h-work-acts", id: "wm-" + i, key: "menu" },
           nid ? h("button", { type: "button", class: "btn secondary h-small", "data-act": "wall-open-" + i, on: { click: () => dispatch({ type: "OPEN", id: nid, ...(e.p && typeof e.p === "object" ? { params: e.p } : {}) }) } }, X.openAgain) : null,
