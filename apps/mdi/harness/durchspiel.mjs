@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const ANSICHTEN = ["phone390", "desk1280"];
 const SKRIPT_MS = Number(process.env.MDI_DURCHSPIEL_MS || 20000);
+const ANSICHT_MS = Number(process.env.MDI_ANSICHT_MS || 90000);
 
 /** Feste Skript-Eingaben (kein Math.random): mulberry32 aus der Karten-ID. */
 function folge(id) {
@@ -113,7 +114,11 @@ export async function durchspiel(id, { build = true } = {}) {
   const befund = [];
   try {
     for (const view of ANSICHTEN) {
-      const r = await einLauf(b, id, view, dir, lib);
+      // hartes Zeitlimit je Ansicht (Widgets mit Mikrofon/Echtzeit koennen sonst endlos warten): Befund statt Haenger
+      let uhr;
+      const limit = new Promise((ok) => { uhr = setTimeout(() => ok({ bad: ["Zeitlimit " + ANSICHT_MS / 1000 + " s ueberschritten"], errs: [], knopf: [] }), ANSICHT_MS); });
+      const r = await Promise.race([einLauf(b, id, view, dir, lib), limit]);
+      clearTimeout(uhr);
       for (const x of [...r.bad, ...r.errs, ...r.knopf]) befund.push(view + ": " + x);
     }
   } finally { await b.close(); }
