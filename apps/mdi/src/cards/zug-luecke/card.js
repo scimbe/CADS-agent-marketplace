@@ -7,6 +7,6 @@ import { makeZug } from "../../engines/zug/zug.js";
 import { VIEWS, previewOf } from "../../engines/zug-z2/views.js";
 import { freeHooks } from "../../engines/zug-z2/free.js";
 
-const card = makeZug({ manifest, games: { "luecke": game }, text: D.text, view: VIEWS, preview: previewOf(manifest) });
+const card = makeZug({ manifest, games: { "luecke": game }, text: D.text, view: VIEWS, preview: previewOf(manifest), docOf: game.docOf });
 Object.assign(card, freeHooks(manifest));
 export default card;

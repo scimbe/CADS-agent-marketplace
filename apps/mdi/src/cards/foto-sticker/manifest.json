@@ -343,6 +343,9 @@
       ]
     }
   ],
+  "modes": [
+    "link"
+  ],
   "variants": [
     {
       "id": "foto-sticker-held",

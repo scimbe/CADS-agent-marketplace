@@ -75,11 +75,10 @@
           "zettel",
           "druck",
           "stempel",
-          "neon",
           "herz",
           "advent"
         ],
-        "default": "neon",
+        "default": "druck",
         "x-field": "choice",
         "x-label": {
           "de": "Stil",
@@ -91,7 +90,6 @@
             "druck": "Druck",
             "zettel": "Zettel",
             "stempel": "Stempel",
-            "neon": "Neon",
             "herz": "Herz"
           },
           "en": {
@@ -99,7 +97,6 @@
             "druck": "Print",
             "zettel": "Note",
             "stempel": "Stamp",
-            "neon": "Neon",
             "herz": "Heart"
           }
         }
@@ -327,6 +324,9 @@
         0.2
       ]
     }
+  ],
+  "modes": [
+    "link"
   ],
   "thumb": {
     "src": "shot",
