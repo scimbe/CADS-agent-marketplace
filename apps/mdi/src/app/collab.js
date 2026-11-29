@@ -7,6 +7,8 @@
 
 export const MAX_CLOCK = 2147483647;
 export const MAX_JUMP = 1000000;     // ein Partner kann die Uhr nicht beliebig weit vorstellen
+// Fremde Stempel enden hier, eigene duerfen weiter: so gewinnt die eigene Aenderung auch gegen eine aufgeblasene Uhr.
+export const PEER_MAX = 1000000;
 export const ACTOR = /^[a-z0-9]{4,12}$/;
 export const KEY = /^[A-Za-z][A-Za-z0-9_-]{0,31}$/;
 
@@ -31,7 +33,7 @@ export function seed(st, values) {
   for (const k of Object.keys(values).sort()) s = local(s, k, values[k]).st;
   return s;
 }
-function okStamp(st, l, a) { return Number.isInteger(l) && l >= 1 && l <= MAX_CLOCK && l <= st.clock + MAX_JUMP && typeof a === "string" && ACTOR.test(a); }
+function okStamp(st, l, a) { return Number.isInteger(l) && l >= 1 && l <= PEER_MAX && l <= st.clock + MAX_JUMP && typeof a === "string" && ACTOR.test(a); }
 
 /**
  * Fremde Op anwenden. accept(key, value|undefined) prueft Schluessel und Wert fuer die Karte (undefined = Zuruecksetzen).

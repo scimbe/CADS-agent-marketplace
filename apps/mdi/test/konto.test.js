@@ -309,3 +309,8 @@ test("Laufzeit mit API aus Aufnahmen: Start prueft, Stil wird gespeichert und na
   assert.ok(none.matches("konto.fehler")); assert.equal(none.state.ctx.konto.err, "nicht-hier");
   assert.equal(ex("status-anonym").res.status, 200);
 });
+
+test("Anzeigename ohne unsichtbare Richtungs- und Formatzeichen", async () => {
+  const { cleanMe } = await import("../src/app/konto.js");
+  assert.equal(cleanMe({ nick: "A‮B​C\u0085D" }).nick, "ABCD");
+});
