@@ -3,6 +3,8 @@
 // Karte liefert nur Design und Regeln als Parameter (Figur, Ding, Tempo, Farbe), Varianten aendern nur diese.
 // Der Zustand ist der Schnappschuss der Laufzeit (Spielzustand, RNG-Zustand, Stand): reine Daten, Zufall nur aus dem Seed.
 // Knoepfe: manifest.rt.controls.buttons in fester Reihenfolge, id = Steuerung der Spiel-API (left, right, up, down, fire).
+// Zeiger (rt.controls.pointer): Finger oder Maus direkt auf dem Feld. Der erste gedrueckte Zeiger steht als s.ziel {x, y}
+// im Spielzustand (sonst null); das Spiel folgt ihm mit begrenztem Tempo je Frame (fein, ohne Spruenge).
 import { createGame, W, H, TOP, COLORS } from "../../spiel/api.js";
 import { toOps } from "./ops.js";
 import raupe from "./raupe.js";
@@ -39,7 +41,9 @@ export function makeSpielCard(name, manifest) {
       ids.forEach((id, i) => { input[id] = (b & (1 << i)) !== 0; });
       const fire = !!input.fire;
       input.firePressed = fire && !state.fire;
-      const g = run(state);
+      const ptr = x.p && x.p.length ? x.p[0] : null, down = !!ptr && (ptr[3] & 1) === 1;
+      const ziel = down ? { x: Math.max(0, Math.min(W, ptr[1])), y: Math.max(0, Math.min(H, ptr[2])) } : null;
+      const g = run({ ...state, snap: { ...state.snap, s: { ...state.snap.s, ziel } } });
       g.step(input);
       const ev = g.sounds().map((k) => ({ k, seat: 0 }));
       return { state: { seed: state.seed, cfg: state.cfg, snap: g.snapshot(), fire, t: state.t + 1 }, ev };

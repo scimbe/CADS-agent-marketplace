@@ -16,12 +16,12 @@
     "en": "Dodge, grab coins."
   },
   "rule": {
-    "de": "⬅️➡️ Lenken. Ausweichen. 🟡 Münzen sammeln.",
-    "en": "⬅️➡️ Steer. Dodge. 🟡 Grab coins."
+    "de": "👆 Ziehen oder ⬅️➡️. Ausweichen. 🟡 Sammeln.",
+    "en": "👆 Drag or ⬅️➡️. Dodge. 🟡 Collect."
   },
   "howto": {
-    "de": "⬅️➡️ Lenken. Ausweichen. 🟡 Münzen sammeln.",
-    "en": "⬅️➡️ Steer. Dodge. 🟡 Grab coins."
+    "de": "👆 Ziehen oder ⬅️➡️. Ausweichen. 🟡 Sammeln.",
+    "en": "👆 Drag or ⬅️➡️. Dodge. 🟡 Collect."
   },
   "grip": "pause",
   "dur": 60,
@@ -86,7 +86,10 @@
             "en": "➡️ Right"
           }
         }
-      ]
+      ],
+      "pointer": {
+        "max": 1
+      }
     },
     "sounds": {
       "coin": {

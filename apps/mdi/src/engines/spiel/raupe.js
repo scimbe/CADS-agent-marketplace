@@ -7,9 +7,9 @@ export default function make(cfg) {
     title: "Raupenlauf",
     controls: ["up", "down", "left", "right"],
     lives: 3,
-    init(g) { const s = { body: [], dir: { x: 1, y: 0 }, next: { x: 1, y: 0 }, food: { x: 0, y: 0 }, wait: 0, eaten: 0 }; reset(s, g); return s; },
+    init(g) { const s = { body: [], dir: { x: 1, y: 0 }, next: { x: 1, y: 0 }, food: { x: 0, y: 0 }, wait: 0, eaten: 0, ziel: null }; reset(s, g); return s; },
     update(s, input, g) {
-      const want = input.up ? { x: 0, y: -1 } : input.down ? { x: 0, y: 1 } : input.left ? { x: -1, y: 0 } : input.right ? { x: 1, y: 0 } : null;
+      const want = s.ziel ? toward(s) : input.up ? { x: 0, y: -1 } : input.down ? { x: 0, y: 1 } : input.left ? { x: -1, y: 0 } : input.right ? { x: 1, y: 0 } : null;
       if (want && !(want.x === -s.dir.x && want.y === -s.dir.y)) s.next = want;
       s.wait += 1;
       if (s.wait < Math.max(3, 11 - 2 * cfg.tempo - g.level)) return;
@@ -34,6 +34,15 @@ export default function make(cfg) {
       d.emoji(cfg.fig, h.x * CELL + CELL / 2, Y0 + h.y * CELL + CELL / 2, 22);
     }
   };
+}
+// Zeiger: Richtung vom Kopf zum Finger (laengere Achse); zeigt er hinter die Raupe, die andere Achse (kein Umkehren)
+function toward(s) {
+  const h = s.body[0], dx = s.ziel.x - (h.x * CELL + CELL / 2), dy = s.ziel.y - (Y0 + h.y * CELL + CELL / 2);
+  if (Math.abs(dx) < CELL / 2 && Math.abs(dy) < CELL / 2) return null;
+  const ax = { x: Math.sign(dx), y: 0 }, ay = { x: 0, y: Math.sign(dy) };
+  const first = Math.abs(dx) >= Math.abs(dy) ? ax : ay, second = first === ax ? ay : ax;
+  const back = (w) => w.x === -s.dir.x && w.y === -s.dir.y;
+  return !back(first) ? first : second.x || second.y ? second : null;
 }
 function reset(s, g) { s.body = [{ x: 6, y: 14 }, { x: 5, y: 14 }, { x: 4, y: 14 }]; s.dir = { x: 1, y: 0 }; s.next = { x: 1, y: 0 }; s.wait = 0; place(s, g); }
 function place(s, g) {

@@ -16,12 +16,12 @@
     "en": "Ball up, stones gone."
   },
   "rule": {
-    "de": "⬅️➡️ Brett bewegen. 🔘 Kugel los.",
-    "en": "⬅️➡️ Move paddle. 🔘 Launch ball."
+    "de": "👆 Ziehen oder ⬅️➡️. 🔘 Kugel los.",
+    "en": "👆 Drag or ⬅️➡️. 🔘 Launch ball."
   },
   "howto": {
-    "de": "⬅️➡️ Brett bewegen. 🔘 Kugel los.",
-    "en": "⬅️➡️ Move paddle. 🔘 Launch ball."
+    "de": "👆 Ziehen oder ⬅️➡️. 🔘 Kugel los.",
+    "en": "👆 Drag or ⬅️➡️. 🔘 Launch ball."
   },
   "grip": "pause",
   "dur": 60,
@@ -99,7 +99,10 @@
             "en": "🔘 Go"
           }
         }
-      ]
+      ],
+      "pointer": {
+        "max": 1
+      }
     },
     "sounds": {
       "coin": {

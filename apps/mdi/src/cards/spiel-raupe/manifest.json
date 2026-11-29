@@ -16,12 +16,12 @@
     "en": "Eat, grow, don't bump."
   },
   "rule": {
-    "de": "⬆️⬇️⬅️➡️ Lenken. Fressen. Nicht anstoßen.",
-    "en": "⬆️⬇️⬅️➡️ Steer. Eat. Don't bump."
+    "de": "👆 Zeigen oder ⬆️⬇️⬅️➡️. Fressen. Nicht anstoßen.",
+    "en": "👆 Point or ⬆️⬇️⬅️➡️. Eat. Don't bump."
   },
   "howto": {
-    "de": "⬆️⬇️⬅️➡️ Lenken. Fressen. Nicht anstoßen.",
-    "en": "⬆️⬇️⬅️➡️ Steer. Eat. Don't bump."
+    "de": "👆 Zeigen oder ⬆️⬇️⬅️➡️. Fressen. Nicht anstoßen.",
+    "en": "👆 Point or ⬆️⬇️⬅️➡️. Eat. Don't bump."
   },
   "grip": "pause",
   "dur": 60,
@@ -114,7 +114,10 @@
             "en": "➡️ Right"
           }
         }
-      ]
+      ],
+      "pointer": {
+        "max": 1
+      }
     },
     "sounds": {
       "coin": {

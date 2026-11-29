@@ -1,4 +1,4 @@
-// Vorlage fuer Runden- und Brettspiele (Freie Karte 2, P3-Verbesserung 2): Memory mit Cursor. Zeigt die Bot-Regeln fuer
+// Vorlage fuer Runden- und Brettspiele (Freie Karte 2, P3-Verbesserung 2): Paare finden mit Cursor. Zeigt die Bot-Regeln fuer
 // Spiele ohne Echtzeit-Gefahr: Zwischenpunkte je Zug (nicht erst am Ende), ein Zuglimit, damit Zufallszuege in 60 s ans
 // Ende kommen, Cursor mit Wiederholung beim Halten (jede Richtung wirkt sofort) und Waehlen mit Feuer bzw. Tippen.
 const BILDER = ["🍕", "🍩", "🐸", "⛵", "🎈", "🌟", "🍓", "🐢"];
@@ -6,7 +6,7 @@ const SPALTEN = 4, ZEILEN = 4, ZELLE = 76, X0 = 28, Y0 = 120;
 const ZUEGE = 24, WIEDERHOLEN = 12, ZEIGEN = 40;
 
 export default {
-  title: "Memory",
+  title: "Paare finden",
   controls: ["left", "right", "up", "down", "fire"],
   lives: 1,
 

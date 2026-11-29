@@ -1,7 +1,7 @@
 // Referenzspiel 1 (nur Spiel-API, keine Importe): Segelboote ziehen in Reihen heran, das Floss wirft Wasserbomben.
 // Die Boote werfen Kanonenkugeln aufs Holz des Flosses. Keine Gewalt gegen Menschen.
 export default {
-  title: "Segel-Invaders",
+  title: "Segelflotte",
   controls: ["left", "right", "fire"],
   lives: 3,
 

@@ -1,7 +1,7 @@
 // Referenzspiel 5 (nur Spiel-API): Ein Blasenschiff treibt durchs All und zerplatzt Felsbrocken mit Seifenblasen.
 // Links/rechts drehen, hoch = Schub, Feuer = Blase. Raender fuehren auf die andere Seite.
 export default {
-  title: "Blasen-Asteroiden",
+  title: "Blasenregen",
   controls: ["left", "right", "up", "fire"],
   lives: 3,
 

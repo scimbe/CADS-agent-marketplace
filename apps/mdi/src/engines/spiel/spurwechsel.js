@@ -7,11 +7,11 @@ export default function make(cfg) {
     title: "Spurwechsel",
     controls: ["left", "right"],
     lives: 3,
-    init(g) { return { car: { x: g.W / 2 - 18, y: 540, w: 36, h: 44 }, things: [], dist: 0, safe: 0, gap: 40 }; },
+    init(g) { return { car: { x: g.W / 2 - 18, y: 540, w: 36, h: 44 }, things: [], dist: 0, safe: 0, gap: 40, ziel: null }; },
     update(s, input, g) {
       const car = s.car, speed = 2 + cfg.tempo + g.level;
-      if (input.left) car.x -= 5;
-      if (input.right) car.x += 5;
+      if (s.ziel) car.x += g.clamp(s.ziel.x - (car.x + car.w / 2), -9, 9);
+      else { if (input.left) car.x -= 5; if (input.right) car.x += 5; }
       car.x = g.clamp(car.x, ROAD_X + 4, ROAD_X + ROAD_W - car.w - 4);
       if (s.safe > 0) s.safe -= 1;
       s.dist += speed;
