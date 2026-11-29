@@ -327,5 +327,13 @@
         0.2
       ]
     }
-  ]
+  ],
+  "thumb": {
+    "src": "shot",
+    "file": "thumb.webp",
+    "alt": {
+      "de": "Wer bist du in der Gruppe?",
+      "en": "Who are you in the group?"
+    }
+  }
 }

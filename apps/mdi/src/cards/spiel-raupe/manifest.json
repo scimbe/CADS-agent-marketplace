@@ -56,6 +56,9 @@
     "numeric": "f64",
     "net": "none",
     "maxTicks": 36000,
+    "preview": {
+      "ticks": 80
+    },
     "controls": {
       "buttons": [
         {
@@ -329,5 +332,13 @@
         "feld": "cream"
       }
     }
-  ]
+  ],
+  "thumb": {
+    "src": "shot",
+    "file": "thumb.webp",
+    "alt": {
+      "de": "Raupenlauf",
+      "en": "Caterpillar run"
+    }
+  }
 }

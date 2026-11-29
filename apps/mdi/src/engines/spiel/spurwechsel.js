@@ -44,3 +44,11 @@ export default function make(cfg) {
     }
   };
 }
+/** Ziel fuer den Vorschau-Bot (Zeiger). */
+export function ziel(s) {
+  const car = s.car, mid = car.x + car.w / 2;
+  const block = s.things.find((t) => !t.coin && t.y < car.y + car.h && t.y > car.y - 220 && t.x < car.x + car.w + 12 && t.x + t.w > car.x - 12);
+  if (block) return { x: block.x + block.w / 2 > ROAD_X + ROAD_W / 2 ? ROAD_X + 40 : ROAD_X + ROAD_W - 40, y: 560 };
+  const c = s.things.find((t) => t.coin && t.y < car.y);
+  return { x: c ? c.x + c.w / 2 : mid, y: 560 };
+}

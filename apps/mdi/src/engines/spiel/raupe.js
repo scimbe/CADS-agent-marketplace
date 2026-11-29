@@ -48,3 +48,5 @@ function reset(s, g) { s.body = [{ x: 6, y: 14 }, { x: 5, y: 14 }, { x: 4, y: 14
 function place(s, g) {
   for (let i = 0; i < 200; i++) { const a = { x: g.randInt(0, COLS - 1), y: g.randInt(0, ROWS - 1) }; if (!s.body.some((p) => p.x === a.x && p.y === a.y)) { s.food = a; return; } }
 }
+/** Ziel fuer den Vorschau-Bot (Zeiger). */
+export function ziel(s) { return { x: s.food.x * CELL + CELL / 2, y: Y0 + s.food.y * CELL + CELL / 2 }; }

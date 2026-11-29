@@ -56,6 +56,9 @@
     "numeric": "f64",
     "net": "none",
     "maxTicks": 36000,
+    "preview": {
+      "ticks": 300
+    },
     "controls": {
       "buttons": [
         {
@@ -297,5 +300,13 @@
         "feld": "yellow"
       }
     }
-  ]
+  ],
+  "thumb": {
+    "src": "shot",
+    "file": "thumb.webp",
+    "alt": {
+      "de": "Steinwand",
+      "en": "Stone wall"
+    }
+  }
 }

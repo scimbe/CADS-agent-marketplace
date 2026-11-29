@@ -46,3 +46,5 @@ function wall(g, level) {
   for (let r = 0; r < rows; r++) for (let c = 0; c < 6; c++) out.push({ x: 8 + c * 58, y: g.TOP + 30 + r * 26, w: 52, h: 18, row: r });
   return out;
 }
+/** Ziel fuer den Vorschau-Bot (Zeiger). */
+export function ziel(s) { return { x: s.ball.x, y: 600 }; }
