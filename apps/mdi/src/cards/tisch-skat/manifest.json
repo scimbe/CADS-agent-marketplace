@@ -13,8 +13,8 @@
     "en": "Bid, discard, declare – three players."
   },
   "howto": {
-    "de": "Skat zu dritt nach der Internationalen Skatordnung: reizen, Skat aufnehmen und drücken, Farbspiel, Grand oder Null ansagen. Wer allein spielt, braucht 61 Augen.",
-    "en": "Skat for three under the International Skat Order: bid, pick up and discard the skat, announce a suit game, Grand or Null. The declarer needs 61 card points."
+    "de": "Skat zu dritt: reizen, drücken, ansagen. 61 gewinnt.",
+    "en": "Skat for three: bid, discard, announce. 61 wins."
   },
   "family": "tisch-skat",
   "order": 500,
@@ -69,8 +69,8 @@
         },
         "x-model": true,
         "x-label": {
-          "de": "Spiele in der Partie",
-          "en": "Games in the match"
+          "de": "Spiele je Partie",
+          "en": "Games per match"
         }
       },
       "regeln": {

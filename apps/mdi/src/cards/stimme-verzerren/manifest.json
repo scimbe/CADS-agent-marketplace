@@ -23,8 +23,8 @@
     "en": "Monster, hamster, robot. Send it as a video."
   },
   "howto": {
-    "de": "Bis zu 10 Sekunden. Tipp auf einen Effekt: Du hörst ihn sofort. Der Link zur Karte trägt nur Effekt und Text.",
-    "en": "Up to 10 seconds. Tap an effect: you hear it at once. The link to the card carries only the effect and the text."
+    "de": "Bis 10 Sekunden aufnehmen. Effekt antippen, sofort hören.",
+    "en": "Record up to 10 seconds. Tap an effect."
   },
   "uses": [
     "voice",

@@ -13,8 +13,8 @@
     "en": "Skat for two with 8 stacks."
   },
   "howto": {
-    "de": "Skat zu zweit: 8 Stapel, je eine Karte offen auf einer verdeckten. Vorhand sagt an, 61 Augen gewinnen.",
-    "en": "Skat for two: 8 stacks, each one card face up on one face down. Forehand names the game, 61 card points win."
+    "de": "Skat zu zweit, acht Stapel. 61 Augen gewinnen.",
+    "en": "Skat for two, eight stacks. 61 points win."
   },
   "family": "tisch-bauernskat",
   "order": 502,
@@ -66,8 +66,8 @@
         },
         "x-model": true,
         "x-label": {
-          "de": "Spiele in der Partie",
-          "en": "Games in the match"
+          "de": "Spiele je Partie",
+          "en": "Games per match"
         }
       },
       "regeln": {

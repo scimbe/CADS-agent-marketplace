@@ -13,8 +13,8 @@
     "en": "Re or Kontra – four players."
   },
   "howto": {
-    "de": "Doppelkopf zu viert nach den Turnierregeln des DDV: Vorbehalte, Hochzeit, Soli, Ansagen bis schwarz, Sonderpunkte. 121 Augen gewinnen für Re.",
-    "en": "Doppelkopf for four under the DDV tournament rules: reservations, marriage, solos, calls up to schwarz, special points. Re needs 121 card points."
+    "de": "Doppelkopf zu viert, Turnierregeln. Re braucht 121 Augen.",
+    "en": "Doppelkopf for four, tournament rules. Re needs 121."
   },
   "family": "tisch-skat",
   "order": 501,
@@ -72,8 +72,8 @@
         },
         "x-model": true,
         "x-label": {
-          "de": "Spiele in der Partie",
-          "en": "Games in the match"
+          "de": "Spiele je Partie",
+          "en": "Games per match"
         }
       },
       "regeln": {
