@@ -8,6 +8,7 @@ import { FAMILIES, INTENT_ORDER, familiesOf, family, familyOf, newIdOf, variantO
 import { homeTexts, fmt } from "./texts.js";
 import { ideaTile, extraTile, icon, lineIcon, regalIcon, ideaText, plateLines, duration, badge, art, thumbKey } from "./tile.js";
 import { SLOTS } from "./slots.js";
+import { makeVorlesen } from "../vorlesen.js";
 import { inviteStatus, isSaved, UNDO_MS } from "./store.js";
 import { cardOf, manifestOf, ORDER, modesOfId } from "../../cards/index.js";
 import { playOf } from "../../contract/modes.js";
@@ -129,6 +130,9 @@ export function sheetSwipe(dispatch, open = null) {
   };
 }
 
+// Vorlesen (src/ui/vorlesen.js): Tagesblatt und Frage der Startseite fuer Kinder, die noch nicht lesen; ohne Sprachausgabe kein Knopf
+const say = makeVorlesen(h).knopf;
+
 function sheet(ctx, X, dispatch) {
   const n = ctx.today + ctx.home.off, idea = R.ideaOn(n, caps()), dp = dateParts(n, X), tx = ideaText(idea, ctx.lang);
   const fam = familyOf(idea.id) || family("gruessen"), nid = newIdOf(idea.id), hol = bundesweit(dp.key, ctx.lang);
@@ -149,7 +153,8 @@ function sheet(ctx, X, dispatch) {
       hol ? h("p", { class: "h-hol" }, fmt(X.holiday, { n: hol })) : null,
       h("div", { class: "h-leaf-art" }, art(fam, nid ? thumbKey(nid, variantOf(idea.id)) : null, "", ctx.thumbs), h("span", { class: "h-fam fam-" + fam.id }, X.families[fam.id]), nid ? null : h("span", { class: "h-soon" }, X.soon),
         idea.door ? h("span", { class: "h-dur" }, fmt(X.door, { n: R.doorNumber(dp.d) })) : null),
-      h("h2", { class: "h-stamp" }, title.map((l, i) => h("span", { key: String(i), class: "h-stamp-l" }, l))),
+      h("div", { class: "h-stamp-row" }, h("h2", { class: "h-stamp" }, title.map((l, i) => h("span", { key: String(i), class: "h-stamp-l" }, l))),
+        say({ text: title.join(" ") + ". " + tx.s, lang: ctx.lang, key: "say-day" })),
       // Teaser und Blaettern in einer Zeile wie im Design (Board Start): Pfeile mit sichtbarem "gestern/morgen"
       h("div", { class: "h-flip" },
         h("p", { class: "h-teaser" }, tx.s),
@@ -243,7 +248,8 @@ function dayView(state, X, dispatch) {
       h("div", { class: "h-top-a" }, known ? sheet(ctx, X, dispatch) : h("p", { class: "h-wait", role: "status", key: "wait" }, "…")),
       p ? h("div", { class: "h-top-go" }, primaryBtn(p, dispatch), freiHero(state, X, dispatch)) : h("div", { class: "h-top-go" }, freiHero(state, X, dispatch)),
       // Board Start v52: Frage als Ueberschrift ueber den Absichten; der Satz-Weg liegt unter "Suchen" (Board Treffer)
-      h("div", { class: "h-top-b" }, h("p", { class: "h-ask-q", key: "askq" }, X.ask), intents(state, X, dispatch), known ? weekRow(ctx, X, dispatch) : null))
+      h("div", { class: "h-top-b" }, h("div", { class: "h-ask-row", key: "askq" }, h("p", { class: "h-ask-q" }, X.ask),
+        say({ text: X.ask + " " + INTENT_ORDER.map((k) => X.intentHead[k]).join(", "), lang: ctx.lang, key: "say-ask" })), intents(state, X, dispatch), known ? weekRow(ctx, X, dispatch) : null))
   ];
 }
 

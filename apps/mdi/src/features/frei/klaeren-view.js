@@ -76,12 +76,6 @@ export function makeKlaerenView(D) {
   const mehrKnopf = (lang, k, dispatch, id) => h("button", { type: "button", class: "k-link k-mehr", key: "mehr-" + id, "data-act": "k-mehr", "aria-expanded": k.mehr ? "true" : "false", on: { click: () => dispatch({ type: "K_MEHR" }) } }, kt(lang, k.mehr ? "k_weniger" : "k_mehr"));
 
   // ---- 2 Fragen (mit FreiAbsage) ------------------------------------------------------------------------------------
-  function verstehe(lang, k, dispatch) {
-    const extra = k.antworten.map((x) => (x && x.art === "eigen" ? "„" + x.text + "“" : null)).filter(Boolean);
-    return h("div", { class: "k-verstehe", key: "vs" },
-      h("p", null, h("strong", null, kt(lang, "k_verstehe")), " ", k.verstehe, extra.length ? " " + extra.join(" · ") : ""),
-      h("button", { type: "button", class: "k-link", "data-act": "k-aendern", on: { click: () => dispatch({ type: "K_AENDERN" }) } }, kt(lang, "k_aendern")));
-  }
   // Eine Frage je Bildschirm: Bild zuerst, Antippen nimmt die Antwort und geht weiter. Eine Entscheidung: alle Wege, diese
   // Frage zu beantworten (Kacheln, Egal, eigene Worte hinter dem Stift, Mehr), stehen in einer Gruppe; "Fertig bauen" ist
   // der eine Knopf darunter (Abkuerzung: offene Fragen gelten als egal).
@@ -233,6 +227,8 @@ export function makeKlaerenView(D) {
     // Nachbessern, solange der Server noch welche zaehlt; danach steht "Melden" an seiner Stelle
     if (f.fehlt > 0 && !f.behalten && !f.gemeldet) sec.push(f.left > 0 ? a("k-nach", kt(lang, "k_nach"), "K_NACHBESSERN", { sub: kt(lang, "k_nach_sub", { n: f.left }), disabled: !!k.busy }) : a("k-melden-open", kt(lang, "k_melden"), "K_MELDEN_OPEN"));
     if (!f.behalten && f.fehlt > 0) sec.push(a("k-behalten", kt(lang, "k_behalten"), "K_BEHALTEN", { sub: kt(lang, "k_behalten_sub", { n: f.kosten }), disabled: !!k.busy }));
+    // Nachbauen: aus dieser Karte eine neue klaeren (kein Teilen hier: dafuer gibt es fuer gebaute Karten noch keinen Link)
+    sec.push(a("k-nachbauen", kt(lang, "k_nachbauen"), "K_NACHBAUEN", { disabled: !!k.busy }));
     const primary = k.probe && k.probe.how === "ok" ? a("k-probe-zu", kt(lang, "k_probe_zu"), "K_PROBE_ZU") : a("k-probe", kt(lang, "k_probe"), "K_PROBE", { cls: "k-go", disabled: !!(k.probe && k.probe.how === "busy") });
     return { body, primary, secondary: sec };
   }

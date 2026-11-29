@@ -59,15 +59,9 @@ export const KLAEREN_STATES = {
   },
   kfrage: {
     on: {
-      // Antippen nimmt die Antwort und geht sofort weiter (kein extra "Weiter"); nach der letzten Frage kommt die Liste
-      K_PICK: [
-        { cond: "kPickNext", actions: ["kPick", "kNext"] },
-        { target: T("inhalt.frei.klwarten"), cond: "kPickLast", actions: ["kPick", "kListeFx"] }
-      ],
-      K_EGAL: [
-        { cond: "kFreiNext", actions: ["kEgal", "kNext"] },
-        { target: T("inhalt.frei.klwarten"), cond: "kFreiLast", actions: ["kEgal", "kListeFx"] }
-      ],
+      // Antippen nimmt die Antwort und geht sofort weiter (K_WEITER im selben Makroschritt; nach der letzten Frage die Liste)
+      K_PICK: { cond: "kPickOk", actions: ["kPick"], raise: "K_WEITER" },
+      K_EGAL: { actions: ["kEgal"], raise: "K_WEITER" },
       // "Fertig bauen" (Abkuerzung ab Frage 1): offene Fragen gelten als "egal", weiter zur Liste
       K_FERTIG_BAUEN: { target: T("inhalt.frei.klwarten"), cond: "kIdle", actions: ["kRestEgal", "kListeFx"] },
       // eigene Worte und Hinweise sind eingeklappt; Aufklappen ist Zustand des Dialogs, nicht des DOM
@@ -76,16 +70,9 @@ export const KLAEREN_STATES = {
       K_EIGEN_TEXT: { actions: ["kEigenText"] },
       K_MIC: { actions: ["kMic"] },
       K_EIGEN_GO: { cond: "kEigenOk", actions: ["kEigenFx"] },
-      K_VORSCHLAG: [
-        { cond: "kVorschlagNext", actions: ["kVorschlag", "kNext"] },
-        { target: T("inhalt.frei.klwarten"), cond: "kVorschlagLast", actions: ["kVorschlag", "kListeFx"] }
-      ],
-      // gepruefte eigene Worte: wie eine Kachel, weiter zur naechsten Frage
-      K_R: [
-        { cond: "kAntwortOkNext", actions: ["kTakeAntwort", "kNext"] },
-        { target: T("inhalt.frei.klwarten"), cond: "kAntwortOkLast", actions: ["kTakeAntwort", "kListeFx"] },
-        { cond: "kAntwortR", actions: ["kTakeAntwort"] }
-      ],
+      K_VORSCHLAG: { cond: "kVorschlagOk", actions: ["kVorschlag"], raise: "K_WEITER" },
+      // angenommene eigene Worte gehen weiter wie eine Kachel (raise sieht den Kontext vor der Aktion)
+      K_R: [{ cond: "kAntwortR", actions: ["kTakeAntwort"], raise: (ctx, ev) => (angenommen(ctx, ev) ? { type: "K_WEITER" } : null) }],
       K_WEITER: [
         { cond: "kWeiterNext", actions: ["kNext"] },
         { target: T("inhalt.frei.klwarten"), cond: "kWeiterLast", actions: ["kListeFx"] }
@@ -134,6 +121,8 @@ export const KLAEREN_STATES = {
       K_NACHBESSERN: { cond: "kNachOk", actions: ["kNachFx"] },
       K_MELDEN_OPEN: { target: T("inhalt.frei.kmelden"), cond: "kMeldenOk" },
       K_BEHALTEN: { cond: "kBehaltenOk", actions: ["kBehaltenFx"] },
+      // Nachbauen (Remix): ein neuer Dialog mit dem Titel dieser Karte als Satz; gebaut wird erst nach neuem "Ja, so bauen"
+      K_NACHBAUEN: { target: T("inhalt.frei.klaeren"), cond: "kNachbauenOk", actions: ["kNachbauen"] },
       BACK: { target: T("inhalt.shelf"), actions: ["kClear"] }
     }
   },
@@ -155,7 +144,8 @@ const pos = (n) => (Number.isInteger(n) && n > 0 ? n : null);
 const ok = (ev) => !!ev.r && ev.r.how === "ok";
 const answered = (ctx) => !!k(ctx).antworten[k(ctx).i];
 const last = (ctx) => k(ctx).i === k(ctx).fragen.length - 1;
-const antwortAngenommen = (ctx, ev) => { const p = k(ctx).pruef; return isR("antwort")(ctx, ev) && ok(ev) && !!p && p.i === k(ctx).i && K.line(ev.r.body.text) === p.text; };
+/** wie kTakeAntwort: der Server hat genau die gepruefte Antwort der offenen Frage angenommen */
+const angenommen = (ctx, ev) => { const p = k(ctx).pruef; return ok(ev) && !!p && p.i === k(ctx).i && K.line(ev.r.body.text) === p.text; };
 const eigene = (ks) => ks.antworten.filter((a) => a && a.art === "eigen").map((a) => a.text);
 /** Ergebnis-Antwort des Servers (status) -> Sicht oder null (wie ein fremder Link: nur bekannte Felder) */
 export function fertigOf(b) {
@@ -189,19 +179,10 @@ export const klaerenGuards = {
   // die Antwort des Servers wird wie ein fremder Link geprueft (gleicher Vertrag wie im Server)
   kFragenOk: (ctx, ev) => isR("fragen")(ctx, ev) && ok(ev) && typeof ev.r.body.id === "string" && /^[A-Za-z0-9_-]{22}$/.test(ev.r.body.id) && K.checkFragen({ ok: true, verstehe: ev.r.body.verstehe, fragen: ev.r.body.fragen }).ok,
   kPickOk: (ctx, ev) => { const f = k(ctx).fragen[k(ctx).i]; return !!f && Number.isInteger(ev.kachel) && ev.kachel >= 0 && ev.kachel < f.kacheln.length; },
-  kPickNext: (ctx, ev) => klaerenGuards.kPickOk(ctx, ev) && !k(ctx).busy && !last(ctx),
-  kPickLast: (ctx, ev) => klaerenGuards.kPickOk(ctx, ev) && !k(ctx).busy && last(ctx),
-  kFreiNext: (ctx) => !k(ctx).busy && !last(ctx),
-  kFreiLast: (ctx) => !k(ctx).busy && last(ctx),
   kSatzGleich: (ctx) => klaerenGuards.kSatzOk(ctx) && !!k(ctx).id && k(ctx).fragen.length > 0 && K.line(k(ctx).satz) === k(ctx).fragenSatz,
   kEigenOk: (ctx) => { const t = K.line(k(ctx).eigen[k(ctx).i]); return !!t && [...t].length <= K.EIGEN_MAX && !k(ctx).busy; },
   kVorschlagOk: (ctx, ev) => { const p = k(ctx).pruef; return !!p && p.how === "refused" && Array.isArray(p.vorschlaege) && p.vorschlaege.includes(ev.kachel); },
-  kVorschlagNext: (ctx, ev) => klaerenGuards.kVorschlagOk(ctx, ev) && !k(ctx).busy && !last(ctx),
-  kVorschlagLast: (ctx, ev) => klaerenGuards.kVorschlagOk(ctx, ev) && !k(ctx).busy && last(ctx),
   kAntwortR: isR("antwort"),
-  // nur eine angenommene Antwort fuer die gerade offene Frage geht weiter (wie die Pruefung in kTakeAntwort)
-  kAntwortOkNext: (ctx, ev) => antwortAngenommen(ctx, ev) && !last(ctx),
-  kAntwortOkLast: (ctx, ev) => antwortAngenommen(ctx, ev) && last(ctx),
   kWeiterNext: (ctx) => answered(ctx) && !k(ctx).busy && !last(ctx),
   kWeiterLast: (ctx) => answered(ctx) && !k(ctx).busy && last(ctx),
   kNotFirst: (ctx) => k(ctx).i > 0,
@@ -224,6 +205,7 @@ export const klaerenGuards = {
   kMeldenOk: (ctx) => { const f = k(ctx).fertig; return !!f && !f.wartet && f.fehlt > 0 && f.left === 0 && !f.behalten; },
   kMeldenSend: (ctx) => { const f = k(ctx).fertig; return !!f && !f.gemeldet && !k(ctx).busy && [...K.line(k(ctx).meldText)].length <= K.MELDUNG_MAX; },
   kBehaltenOk: (ctx) => { const f = k(ctx).fertig; return !!f && !f.wartet && !f.gescheitert && f.fehlt > 0 && !f.behalten && !k(ctx).busy; },
+  kNachbauenOk: (ctx) => { const f = k(ctx).fertig; return !!f && !f.wartet && !f.gescheitert && !k(ctx).busy; },
   kAnR: (ctx, ev) => ev.op === "an",
   kAn: (ctx) => ctx.frei.kan === true,
   kFertigOk: (ctx, ev) => typeof ev.auftrag === "string" && /^[A-Za-z0-9_-]{22}$/.test(ev.auftrag)
@@ -240,6 +222,7 @@ const errOf = (r) => (r && r.how && r.how !== "ok" ? { how: r.how, reason: r.rea
 
 export const klaerenActions = {
   kClear: (ctx) => fresh(ctx),
+  kNachbauen: (ctx) => fresh(ctx, { satz: cut(k(ctx).fertig.titel, K.SATZ_MAX) }),
   // Zurueck vom Satz zum Start: der Dialog bleibt (Satz und Antworten), erst ein anderer Satz fragt neu
   kKeep: (ctx) => KF(ctx, { busy: null, note: null }),
   // der Schalter des Servers (POST /api/duell/klaerung/an); ohne klare Antwort bleibt der Einstieg weg (aus ist der Standard)

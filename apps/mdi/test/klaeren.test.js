@@ -204,7 +204,7 @@ test("Fertig: Zaehler kommt vom Server; nach dem 3. Nachbessern steht Melden an 
   let v = view(rt);
   assert.match(text({ children: v.body }), /fehlt.*Mit jeder Runde etwas schneller\. – bleibt gleich schnell/);
   assert.match(text({ children: v.body }), /Ein Punkt fehlt noch\. Abgebucht ist nichts\./);
-  assert.deepEqual(v.actions.secondary.map((x) => [x.id, x.sub]), [["k-nach", "kostenlos · noch 3×"], ["k-behalten", "1 Guthaben"]]);
+  assert.deepEqual(v.actions.secondary.map((x) => [x.id, x.sub]), [["k-nach", "kostenlos · noch 3×"], ["k-behalten", "1 Guthaben"], ["k-nachbauen", undefined]]);
   for (const left of [2, 1, 0]) {
     rt.dispatch({ type: "K_NACHBESSERN" }); await tick();
     assert.equal(s.k().fertig.left, left); assert.equal(s.k().fertig.wartet, true, "bis zum neuen Ergebnis");
@@ -214,7 +214,7 @@ test("Fertig: Zaehler kommt vom Server; nach dem 3. Nachbessern steht Melden an 
   }
   assert.equal(s.klaerung.calls.filter((c) => c.op === "nachbessern").length, 3, "je Neubau genau ein Nachbessern");
   v = view(rt);
-  assert.deepEqual(v.actions.secondary.map((x) => x.id), ["k-melden-open", "k-behalten"], "Melden statt Nachbessern");
+  assert.deepEqual(v.actions.secondary.map((x) => x.id), ["k-melden-open", "k-behalten", "k-nachbauen"], "Melden statt Nachbessern");
   // die App sendet keinen 4. Versuch (Wache), und selbst wenn: der Server sagt limit
   rt.dispatch({ type: "K_NACHBESSERN" }); await tick();
   assert.equal(s.klaerung.calls.filter((c) => c.op === "nachbessern").length, 3);
@@ -300,7 +300,7 @@ test("Preis und Dauer kommen vom Server; req laeuft monoton, eine spaete Antwort
   assert.equal(s.k().fertig, null);
   later.shift()(); await tick();
   assert.equal(s.k().fertig.kosten, 2);
-  assert.deepEqual(view(rt).actions.secondary.map((x) => x.sub), ["kostenlos · noch 3×", "2 Guthaben"]);
+  assert.deepEqual(view(rt).actions.secondary.map((x) => x.sub), ["kostenlos · noch 3×", "2 Guthaben", undefined]);
   // falsche Art bei passender Nummer zaehlt auch nicht
   rt.dispatch({ type: "K_R", op: "melden", req: s.k().req, r: { how: "ok", body: { gemeldet: true } } });
   assert.equal(s.k().fertig.gemeldet, false);
@@ -370,7 +370,7 @@ test("Fertig P3: voller Erfolg ist abgebucht und bietet kein Behalten; Behalten 
   s.rt.dispatch({ type: "K_FERTIG", auftrag: AUF }); await tick();
   let v = view(s.rt);
   assert.match(text({ children: v.body }), /Alle Punkte sind erfüllt\.[\s\S]*1 Guthaben abgebucht\./);
-  assert.deepEqual(v.actions.secondary, []);
+  assert.deepEqual(v.actions.secondary.map((x) => x.id), ["k-nachbauen"], "voller Erfolg: kein Behalten, nur Nachbauen");
   s.rt.dispatch({ type: "K_BEHALTEN" }); assert.ok(!s.klaerung.calls.some((c) => c.op === "behalten"));
   s = boot({ status: STATUS(2), behalten: { how: "ok", body: { behalten: true, abgebucht: true, guthaben: 1 } } });
   s.rt.dispatch({ type: "K_FERTIG", auftrag: AUF }); await tick();
@@ -453,4 +453,14 @@ test("Zurueck ohne Datenverlust: Liste -> Frage 2 -> Frage 1 -> Satz -> (gleiche
   rt.dispatch({ type: "K_TEXT", value: "Ein Quiz ueber Planeten" }); rt.dispatch({ type: "K_GO" });
   assert.ok(rt.matches("inhalt.frei.kwarten")); await tick();
   assert.deepEqual(s.k().antworten, [null, null]);
+});
+
+test("Nachbauen auf einer fertigen Karte: neuer Dialog mit dem Titel als Satz, nichts wird gebaut", async () => {
+  const s = boot({ status: STATUS(3) });
+  const { rt } = s;
+  rt.dispatch({ type: "K_FERTIG", auftrag: AUF }); await tick();
+  assert.ok(view(rt).actions.secondary.some((x) => x.id === "k-nachbauen"));
+  rt.dispatch({ type: "K_NACHBAUEN" });
+  assert.ok(rt.matches("inhalt.frei.klaeren")); assert.equal(s.k().satz, "Segelboot gegen Piraten"); assert.equal(s.k().auftrag, null);
+  assert.ok(!s.klaerung.calls.some((c) => c.op === "fragen" || c.op === "auftrag"));
 });

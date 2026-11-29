@@ -601,8 +601,6 @@ textarea.k-input { resize: none; }
 .k-chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .k-chip { min-height: var(--tap); padding: 0 14px; border: 2px solid var(--muted); border-radius: var(--r3); background: var(--surface); color: var(--text); font-weight: 700; cursor: pointer; }
 .k-note, .k-ehrlich { margin: 0; padding: 12px 14px; border: 2px solid var(--text); border-radius: 16px; background: var(--gelb-hell); color: var(--text); font-weight: 500; }
-.k-verstehe { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px var(--s2); padding: 10px 12px; border: 2px solid var(--text); border-radius: 16px; background: var(--surface); }
-.k-verstehe p { margin: 0; flex: 1 1 14rem; }
 .k-link { min-height: var(--tap); padding: 0 var(--s2); border: 0; background: none; color: var(--rot); font-weight: 700; text-decoration: underline; cursor: pointer; }
 .k-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
 .k-tile { min-height: 128px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: var(--s2); border: 3px solid var(--text); border-radius: 22px; background: var(--surface); color: var(--text); box-shadow: 4px 4px 0 var(--shade); font: 800 1.0625rem/1.2 var(--font-body); text-align: center; cursor: pointer; }
@@ -611,18 +609,16 @@ textarea.k-input { resize: none; }
 .k-tile.k-egal[aria-pressed="true"] { background: var(--yellow); color: var(--ink-fix); }
 .k-emoji { font-size: 2.75rem; line-height: 1; }
 .k-tile-s { font-size: .8125rem; font-weight: 500; }
-/* Vorlesen (src/ui/vorlesen.js) und Fragebildschirm: Kachel mit Vorlese-Knopf daneben, Stift fuer eigene Worte, Mehr */
-.say { flex: none; width: var(--tap); height: var(--tap); min-width: 44px; min-height: 44px; display: grid; place-items: center; padding: 0; border: 2px solid var(--text); border-radius: 999px; background: var(--surface); color: var(--text); font-size: 1.25rem; line-height: 1; cursor: pointer; }
+/* Vorlesen (src/ui/vorlesen.js), Frage: Kachel mit Vorlese-Knopf daneben, Stift fuer eigene Worte, Mehr */
+.say { flex: none; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 2px solid; border-radius: 99px; background: var(--surface); color: var(--text); font-size: 1.25rem; cursor: pointer; }
 .k-tile-w { position: relative; display: grid; }
-.k-tile-w > .k-tile { width: 100%; padding-top: calc(var(--s2) + 36px); }
+.k-tile-w > .k-tile { padding-top: 42px; }
 .k-tile-w > .say { position: absolute; top: 6px; right: 6px; }
 .k-frage { display: grid; gap: var(--s3); }
-.k-frage-kopf { display: flex; align-items: center; gap: var(--s2); }
-.k-frage-kopf .k-h { flex: 1 1 auto; margin: 0; }
-.k-frage-mehr { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
-.k-stift { width: 56px; height: 56px; display: grid; place-items: center; border: 3px solid var(--text); border-radius: 16px; background: var(--surface); color: var(--text); cursor: pointer; }
+.k-frage-kopf, .k-frage-mehr, .h-stamp-row, .h-ask-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.k-frage-kopf .k-h, .h-ask-row .h-ask-q { margin: 0; }
+.k-stift { width: 56px; height: 56px; display: grid; place-items: center; border: 3px solid; border-radius: 16px; background: var(--surface); color: var(--text); cursor: pointer; }
 .k-stift[aria-expanded="true"] { background: var(--yellow); color: var(--ink-fix); }
-.k-mehr { min-width: 44px; }
 .k-absage { display: grid; gap: var(--s2); padding: 14px; border: 3px solid var(--text); border-radius: 16px; background: var(--gelb-hell); color: var(--text); }
 .k-absage p { margin: 0; }
 .k-vor { display: grid; gap: 10px; }
