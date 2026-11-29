@@ -250,6 +250,28 @@
       "modes": [
         "alone"
       ]
+    },
+    {
+      "id": "kanal-emoji",
+      "chip": {
+        "de": "🍕 Emoji",
+        "en": "🍕 Emoji"
+      },
+      "title": {
+        "de": "Schloss aus Emojis",
+        "en": "Lock of emojis"
+      },
+      "teaser": {
+        "de": "Rätsel nur in Bildern.",
+        "en": "Riddles in pictures only."
+      },
+      "params": {
+        "e": "🍕",
+        "riddles": [
+          "🍕 + 🌙 = ?",
+          "🐸 + 👑 = ?"
+        ]
+      }
     }
   ]
 }
