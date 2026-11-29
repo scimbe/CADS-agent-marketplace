@@ -6,17 +6,16 @@ import { rng } from "../src/contract/sdk.js";
 import { defaults } from "../src/contract/fields.js";
 import { VARIANTS, cardOf } from "../src/cards/index.js";
 import { extras } from "../src/ui/home/families.js";
-import rad, { fateIndex } from "../src/cards/zug-rad/game.js";
+import rad, { fateIndex, FATES } from "../src/cards/zug-rad/game.js";
 import { nimMove, botFor, HEAPS } from "../src/cards/raum-pommes/game.js";
 import { mix } from "../src/engines/zug-z2/lib.js";
 import linie, { target, poles, score } from "../src/cards/zug-linie/game.js";
-import worte from "../src/cards/zug-drei-worte/game.js";
+import emojis, { EMOJIS } from "../src/cards/zug-drei-emojis/game.js";
 import hoeher, { row, hits } from "../src/cards/zug-hoeher/game.js";
-import frage from "../src/cards/zug-frage/game.js";
 import versteck, { found } from "../src/cards/zug-versteck/game.js";
 
-const NEW_CARDS = ["raum-finger", "zug-rad", "raum-pommes", "zug-linie", "zug-drei-worte", "zug-hoeher", "zug-frage", "zug-versteck"];
-const NEW_VARIANTS = { "duell-elemente": "duell-liest", "duell-snacks": "duell-liest", "rap-toaster": "duell-liest", "auktion-schatten": "duell-liest", "auktion-geduld": "duell-liest", "kanal-emoji": "kanal-geheim" };
+const NEW_CARDS = ["raum-finger", "zug-rad", "raum-pommes", "zug-linie", "zug-drei-emojis", "zug-hoeher", "zug-versteck"];
+const NEW_VARIANTS = { "kanal-emoji": "kanal-geheim" };
 
 async function load(id) { return (await import(`../src/cards/${id}/card.js`)).default; }
 function play(card, params, seed) {
@@ -54,17 +53,8 @@ for (const [v, carrier] of Object.entries(NEW_VARIANTS)) {
     const card = await load(carrier), man = card.manifest.variants.find((x) => x.id === v);
     assert.ok(man.chip && man.chip.de && man.chip.en, "Chip");
     for (const k of ["title", "teaser"]) assert.ok(man[k].de && man[k].en, k);
-    if (carrier === "duell-liest") play(card, { ...defaults(card.manifest.params), ...man.params }, v);
   });
 }
-
-test("Duell-Varianten: Elemente und Snacks nutzen die Zeichensaetze 1 und 2, nicht Schere-Stein-Papier", async () => {
-  const card = await load("duell-liest"), V = (id) => card.manifest.variants.find((x) => x.id === id).params;
-  assert.deepEqual([V("duell-elemente").m, V("duell-elemente").set], ["rps", 1]);
-  assert.deepEqual([V("duell-snacks").m, V("duell-snacks").set], ["rps", 2]);
-  assert.equal(V("rap-toaster").m, "rap");
-  assert.ok(V("auktion-geduld").bp > V("auktion-schatten").bp, "Geduld-Gegnerin ist geduldiger als der Zaehler");
-});
 
 test("zug-rad: die gewaehlte Zahl zeigt eine der drei Vorhersagen; jede Zahl eine andere, Zuordnung nur aus dem Seed", () => {
   const picks = [2, 5, 7];
@@ -75,7 +65,8 @@ test("zug-rad: die gewaehlte Zahl zeigt eine der drei Vorhersagen; jede Zahl ein
     assert.deepEqual(got, mix(doc, "rad", 3).map((i) => picks[i]), "Rad-Reihenfolge aus dem Seed");
     assert.ok(picks.includes(fateIndex(doc, m, 1)));
   }
-  assert.equal(rad.turns[0][0].n, 3, "drei Vorhersagen");
+  assert.equal(rad.turns[0][0].n, 3, "drei Schicksale");
+  assert.ok(FATES.every((f) => /\p{Extended_Pictographic}/u.test(f[0]) && f[1].split(" ").length <= 3), "Emoji zuerst, kurz");
 });
 
 function xorAll(h) { return h.reduce((a, b) => a ^ b, 0); }
@@ -119,7 +110,7 @@ test("raum-finger: ein Geraet, ein Schritt mit dem Widget touch", async () => {
 
 test("zug-linie: Ziel 1-10 und Pole nur aus dem Seed; Abstand zaehlt, Volltreffer bei 0", () => {
   for (const seed of [1, 2, 3, 4, 5, 77, 9999]) { const t = target({ seed }); assert.ok(t >= 1 && t <= 10); assert.equal(target({ seed }), t); }
-  assert.equal(poles({ seed: 5 }, "de").length, 2); assert.equal(poles({ seed: 5 }, "en").length, 2);
+  assert.equal(poles({ seed: 5 }).length, 2);
   assert.equal(score(7, 7), 0); assert.equal(score(3, 8), 5);
   const doc = { seed: 5 }, t = target(doc);
   assert.match(linie.result(doc, [["warm"], [t]], "de").h, /Volltreffer/);
@@ -127,10 +118,11 @@ test("zug-linie: Ziel 1-10 und Pole nur aus dem Seed; Abstand zaehlt, Volltreffe
   assert.equal(linie.turns[1][0].peek(doc, [["warm"]], [], "de").includes("warm"), true, "Hinweiswort kommt an");
 });
 
-test("zug-drei-worte: gewaehltes Wort ist eins der drei, Antwortwort steht im Ergebnis", () => {
-  const r = worte.result({ seed: 1 }, [[["mutig", "lustig", "laut"]], [[1], "danke"]], "de");
-  assert.match(r.h, /lustig/); assert.ok(r.lines.some((l) => l.includes("danke")));
-  assert.equal(worte.turns[1][0].from({}, [[["a", "b", "c"]]]).length, 3);
+test("zug-drei-emojis: gewaehltes Emoji ist eins der drei, Antwort-Emoji steht im Ergebnis", () => {
+  const r = emojis.result({ seed: 1 }, [[[0, 4, 7]], [[1], [2]]], "de");
+  assert.ok(r.h.includes(EMOJIS[4])); assert.ok(r.lines.some((l) => l.includes(EMOJIS[2])));
+  assert.deepEqual(emojis.turns[1][0].from({}, [[[0, 4, 7]]]), [EMOJIS[0], EMOJIS[4], EMOJIS[7]]);
+  assert.ok(EMOJIS.every((e) => /\p{Extended_Pictographic}/u.test(e)), "nur Emojis, keine Wortliste");
 });
 
 test("zug-hoeher: Reihe aus dem Seed ohne Wiederholung; Treffer richtig gezaehlt; mehr Treffer gewinnt", () => {
@@ -142,11 +134,6 @@ test("zug-hoeher: Reihe aus dem Seed ohne Wiederholung; Treffer richtig gezaehlt
   assert.match(hoeher.result(doc, [wrong, right], "en").h, /Player 2 wins 5 to 0/);
 });
 
-test("zug-frage: Frage oben, beide Antworten im Ergebnis", () => {
-  const r = frage.result({}, [["Lieblingstier?", "Otter"], ["Katze"]], "de");
-  assert.match(r.h, /Lieblingstier/); assert.ok(r.lines[0].includes("Otter") && r.lines[1].includes("Katze"));
-  assert.equal(frage.turns[1][0].top({}, [["Lieblingstier?", "Otter"]]), "Lieblingstier?");
-});
 
 test("zug-versteck: drei Sterne verstecken, fuenf Tipps; gefundene Sterne werden gezaehlt", () => {
   assert.equal(versteck.turns[0][0].n, 3); assert.equal(versteck.turns[1][0].n, 5);

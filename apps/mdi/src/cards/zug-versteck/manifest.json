@@ -13,12 +13,12 @@
     "en": "Three stars, five taps."
   },
   "howto": {
-    "de": "Versteck drei Sterne auf dem Feld. Die andere Person hat fünf Tipps, um sie zu finden.",
-    "en": "Hide three stars on the board. The other person has five taps to find them."
+    "de": "⭐ Drei Sterne verstecken, fünfmal suchen.",
+    "en": "⭐ Hide three stars, search five times."
   },
   "rule": {
-    "de": "Versteck drei Sterne auf dem Feld. Die andere Person hat fünf Tipps, um sie zu finden.",
-    "en": "Hide three stars on the board. The other person has five taps to find them."
+    "de": "⭐ Drei Sterne verstecken, fünfmal suchen.",
+    "en": "⭐ Hide three stars, search five times."
   },
   "seats": {
     "de": [
@@ -32,12 +32,12 @@
   },
   "roles": {
     "de": [
-      "Du versteckst drei Sterne.",
-      "Du suchst mit fünf Tipps."
+      "⭐ Du versteckst.",
+      "🔍 Du suchst."
     ],
     "en": [
-      "You hide three stars.",
-      "You search with five taps."
+      "⭐ You hide.",
+      "🔍 You search."
     ]
   },
   "grip": "pause",
