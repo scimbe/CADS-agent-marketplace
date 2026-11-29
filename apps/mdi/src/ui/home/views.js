@@ -353,7 +353,7 @@ function meinsView(state, X, dispatch) {
           h("button", { type: "button", class: "h-more", "data-act": "wall-more-" + i, "aria-expanded": open ? "true" : "false", "aria-controls": "wm-" + i, "aria-label": fmt(X.more, { t }), on: { click: () => dispatch({ type: "WMENU", k }) } }, "⋯")),
         h("p", { class: "h-work-d" }, fmtDate(e.ts, ctx.lang)),
         open ? h("div", { class: "h-work-acts", id: "wm-" + i, key: "menu" },
-          nid ? h("button", { type: "button", class: "btn secondary h-small", "data-act": "wall-open-" + i, on: { click: () => dispatch({ type: "OPEN", id: nid }) } }, X.openAgain) : null,
+          nid ? h("button", { type: "button", class: "btn secondary h-small", "data-act": "wall-open-" + i, on: { click: () => dispatch({ type: "OPEN", id: nid, ...(e.p && typeof e.p === "object" ? { params: e.p } : {}) }) } }, X.openAgain) : null,
           h("button", { type: "button", class: "btn secondary h-small", "data-act": "wall-off-" + i, on: { click: () => dispatch({ type: "WALL_OFF", i }) } }, "✕ " + X.takeOff)) : null);
     })));
   } else if (tab === "einladungen") {

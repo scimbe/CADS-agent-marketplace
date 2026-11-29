@@ -236,6 +236,8 @@ function guard(fn) { return (ctx, ev) => { try { return fn(ctx, ev); } catch (e)
 function safe(ctx, f) { try { return f(); } catch (e) { return { ...ctx, error: e.code || "zug-ungueltig" }; } }
 
 function variantParams(ctx, ev) {
+  // OPEN {id, params}: gespeicherte Einstellungen eines Werks (Wand "Weiter bauen"); nur gueltige (die Wand speichert nur, was die Karte erzeugt hat)
+  if (ev.params && typeof ev.params === "object" && !Array.isArray(ev.params)) { const c = cardOf(ev.id), p = c ? { ...defaults(c.manifest.params), ...ev.params } : null; return p && validParams(ev.id, p) ? { params: { ...ctx.params, [ev.id]: p } } : {}; }
   if (!ev.variant) return {};
   const c = cardOf(ev.id), v = c && (c.manifest.variants || []).find((x) => x.id === ev.variant);
   if (!v) return {};
