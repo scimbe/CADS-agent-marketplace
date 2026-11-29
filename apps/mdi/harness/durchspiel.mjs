@@ -51,7 +51,7 @@ async function einLauf(b, id, view, dir, lib) {
     let s = await screen(p), k = 0, knopf = new Set();
     // Zeitbudget je Ansicht fuer Skript-Eingaben (Echtzeit-Karten enden evtl. erst nach Minuten): danach "Ende nicht erreicht"
     const frist = Date.now() + SKRIPT_MS;
-    for (let i = 0; i < 60 && s !== "card-play-over"; i++) {
+    for (let i = 0; i < 60 && s !== "card-play-over" && s !== "card-share"; i++) {
       if (s !== "card-play-turn" && s !== "card-play-cover" && Date.now() > frist) break;
       // Sichtschutz selbst bestaetigen: playTurn prueft nur den ersten Bildschirm, und der waere sonst der Sichtschutz
       if (s === "card-play-cover") { await act(p, "cover-ok"); await lib.z2.ready(p); s = await screen(p); continue; }
@@ -75,6 +75,8 @@ async function einLauf(b, id, view, dir, lib) {
       }
       s = await screen(p);
     }
+    // Karten ohne Spiel (Gruss/Foto) enden direkt im Teilen-Bildschirm: das ist Ende + Teilen
+    if (s === "card-share") { await check(p, id + " Teilen", bad); await shot(p, "4-teilen"); return { bad, errs: A.errs, knopf: [...knopf] }; }
     if (s !== "card-play-over") { bad.push("Ende nicht erreicht (zuletzt " + s + ")"); await shot(p, "3-kein-ende"); return { bad, errs: A.errs, knopf: [...knopf] }; }
     await check(p, id + " Ende", bad);
     await shot(p, "3-ende");
