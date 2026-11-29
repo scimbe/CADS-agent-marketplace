@@ -311,11 +311,23 @@
     "assets": [],
     "thumbs": []
   },
+  "raum-dazu": {
+    "assets": [],
+    "thumbs": []
+  },
   "raum-erklaeren": {
     "assets": [],
     "thumbs": []
   },
+  "raum-farben": {
+    "assets": [],
+    "thumbs": []
+  },
   "raum-finger": {
+    "assets": [],
+    "thumbs": []
+  },
+  "raum-groesser": {
     "assets": [],
     "thumbs": []
   },
@@ -344,6 +356,10 @@
     "thumbs": []
   },
   "raum-suche": {
+    "assets": [],
+    "thumbs": []
+  },
+  "raum-zaehlen": {
     "assets": [],
     "thumbs": []
   },
@@ -441,6 +457,10 @@
     "assets": [],
     "thumbs": []
   },
+  "zug-gleich": {
+    "assets": [],
+    "thumbs": []
+  },
   "zug-gutschein": {
     "assets": [],
     "thumbs": []
@@ -453,11 +473,19 @@
     "assets": [],
     "thumbs": []
   },
+  "zug-huegel": {
+    "assets": [],
+    "thumbs": []
+  },
   "zug-kapsel": {
     "assets": [],
     "thumbs": []
   },
   "zug-kennst": {
+    "assets": [],
+    "thumbs": []
+  },
+  "zug-kette": {
     "assets": [],
     "thumbs": []
   },
@@ -517,6 +545,10 @@
     "assets": [],
     "thumbs": []
   },
+  "zug-schwarm": {
+    "assets": [],
+    "thumbs": []
+  },
   "zug-snack": {
     "assets": [],
     "thumbs": []
@@ -546,6 +578,10 @@
     "thumbs": []
   },
   "zug-versteck": {
+    "assets": [],
+    "thumbs": []
+  },
+  "zug-vertrauen": {
     "assets": [],
     "thumbs": []
   },
