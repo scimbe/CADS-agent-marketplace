@@ -275,6 +275,26 @@
    "method": "POST",
    "path": "/api/s/abcdefgh/img",
    "ok": false
+  },
+  {
+   "method": "GET",
+   "path": "/api/duell/plan",
+   "ok": true
+  },
+  {
+   "method": "GET",
+   "path": "/api/duell/plan/auftraege",
+   "ok": true
+  },
+  {
+   "method": "POST",
+   "path": "/api/duell/plan",
+   "ok": false
+  },
+  {
+   "method": "GET",
+   "path": "/api/duell/plan/auftraege/x",
+   "ok": false
   }
  ]
 }

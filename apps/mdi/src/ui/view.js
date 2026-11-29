@@ -1,6 +1,7 @@
 // Ansicht = reine Funktion des Statechart-Zustands (gegen A2). Was sichtbar ist, entscheidet nur matches()/ctx;
 // CSS kennt nur Darstellung. Je Zustand hoechstens eine Hauptaktion, hoechstens drei Nebenaktionen (04-ux/disclosure).
 import { h } from "./dom.js";
+import { icon } from "./icons.js";
 import { machine, guards as MG, REACTIONS } from "../app/machine.js";
 import { texts, fmt } from "../app/texts.js";
 import { cardOf, ORDER, modesOf, manifestOf } from "../cards/index.js";
@@ -17,7 +18,7 @@ import { familyOf, family, catalogIdOf } from "./home/families.js";
 import { extraField, suggestButton } from "./edit-fields.js";
 import { swatchField } from "./swatch.js";
 import { bubbleLayer, bubbleToggle } from "./bubbles.js";
-import { roomLabel, roomIcon } from "./raum-ui.js";   // Strang kanal: Bedien-Icons der Raum-Schicht
+import { roomIcon } from "./raum-ui.js";   // Strang kanal: Bedien-Icons der Raum-Schicht
 import { HOST_PARTS, kiFields } from "../app/host-parts.js";
 import { signatureForm } from "./stil-view.js";
 import { ftCore as ft } from "../features/frei/texts-core.js";   // Strang K: Texte fuer Robot/Melden in der Kartenansicht
@@ -49,6 +50,22 @@ function winnerName(card, X, lang, st, mode, mine) {
 // Eigener Titel der Karte (params.title, Strang Z2) steht vor dem Manifesttitel; leer = Manifesttitel, kein Ersatztext
 function title(card, lang, params) { const t = params && typeof params.title === "string" ? params.title.trim() : ""; return t || card.manifest.title[lang] || card.manifest.title.de; }
 
+/** Symbol je Aktion: Name aus dem eigenen Icon-Satz (src/ui/icons.js); Emoji bleiben Inhalt, nie Bedienzeichen. Ein Eintrag je
+ *  data-act; go-<modus> wie go. Unbekannte Aktionen haben kein Symbol (test/ux-icons.test.js prueft die Abdeckung). */
+export const ACT_ICON = Object.freeze({
+  go: "play", play: "play", accept: "play", "k-probe": "play", decline: "close", cancel: "close", "k-probe-zu": "close", drop: "close", delete: "close",
+  back: "back", "to-shelf": "home", "k-home": "home", done: "check", close: "check", sent: "check", "k-ja": "check", "bild-take": "check", take: "check",
+  share: "share", copy: "copy", again: "again", retry: "again", "ki-again": "again", "k-neu": "again", reinvite: "invite", "cover-ok": "next",
+  customize: "edit", "k-etwas": "edit", refine: "edit", stil: "user", remix: "remix", robot: "remix", "k-nachbauen": "remix",
+  melden: "alert", "k-melden": "alert", "k-melden-open": "alert", "report-send": "alert", "appeal-send": "send", send: "send", create: "send",
+  klaeren: "sparkle", "k-go": "next", "k-fertig-bauen": "build", "k-nach": "build", "k-stand": "info", daten: "info", "k-behalten": "download", export: "download",
+  "next-card": "next", build: "build",   // Strang kanal (Raum)
+  "mehr-einstellen": "more", login: "login", logout: "logout", "link-account": "link", mine: "orders", deck: "user", bild: "camera", "bild-go": "camera"
+});
+export const actIcon = (id) => ACT_ICON[id] || (/^go-/.test(String(id)) ? ACT_ICON.go : null);
+/** die eine Stelle, an der ein Symbolname zum Bild wird */
+const actIconNode = (name) => icon(name, { size: 22, class: "btn-ic" });
+
 /** Aktionen je Zustand – Grundlage fuer Knoepfe und fuer den Disclosure-Test. */
 export function actionsOf(state) {
   const ctx = state.ctx, X = texts(ctx.lang, ctx.pref && ctx.pref.easy), L = leaf(state);
@@ -63,11 +80,12 @@ export function actionsOf(state) {
     case "demoinfo": return { primary: a("to-shelf", X.toShelf, "DONE"), secondary: [] };
     case "partfail": return { primary: a("retry", X.retry, "RETRY"), secondary: [a("to-shelf", X.toShelf, "BACK")] };
     case "card.view": {
-      const c = G.card(ctx), sec = [a("customize", X.customize, "CUSTOMIZE")];
-      // Strang K: Robot (eigene Karte daraus) fuer jede Karte mit Adapter; Melden fuer eine freie Karte mit Siegel
-      if (typeof c.toFree === "function") sec.push(a("robot", ft(ctx.lang, "create_robot_h"), "ROBOT"));
+      // Remix auf jeder Karte: "Nachbauen" ist die eigene freie Karte daraus (Strang K, Adapter toFree), sonst das Anpassen
+      // selbst (dann gibt es nur diesen einen Knopf, kein doppeltes "Anpassen"). Melden fuer eine freie Karte mit Siegel.
+      const c = G.card(ctx), frei = typeof c.toFree === "function";
+      const sec = frei ? [a("customize", X.customize, "CUSTOMIZE"), a("robot", X.remix, "ROBOT")] : [{ ...a("customize", X.remix, "CUSTOMIZE"), icon: "remix" }];
       if (ctx.cardId === "frei" && G.paramsOf(ctx).seal) sec.push(a("melden", ft(ctx.lang, "deck_report"), "MELDEN"));
-      if (MG.buildRoom(ctx, {}, (p) => state.config.includes(p))) sec.push(a("build", roomLabel("build", X.build), "BUILD"));   // Strang kanal
+      if (MG.buildRoom(ctx, {}, (p) => state.config.includes(p))) sec.push(a("build", X.build, "BUILD"));   // Strang kanal
       return { primary: duoOf(c, ctx) ? null : a("go", c.manifest.mode === "static" ? X.goSend : X.go, "GO"), secondary: sec };
     }
     case "card.customize.bubbles": return { primary: a("done", X.done, "DONE"), secondary: [] };
@@ -81,7 +99,7 @@ export function actionsOf(state) {
     case "card.play.send": return send(X.shareLink) ? { primary: send(X.shareLink), secondary: [a("sent", X.sentAlready, "SENT")] } : { primary: a("sent", X.sentAlready, "SENT"), secondary: [] };
     case "card.play.over":
       if (ctx.mode === "link" && ctx.link && !ctx.sent && send(X.sendResult)) return { primary: send(X.sendResult), secondary: [a("again", X.again2, "AGAIN")] };
-      return { primary: a("again", X.again2, "AGAIN"), secondary: roomHostOf(state) ? [a("next-card", roomLabel("next", X.nextCard), "NEXT")] : [] };
+      return { primary: a("again", X.again2, "AGAIN"), secondary: roomHostOf(state) ? [a("next-card", X.nextCard, "NEXT")] : [] };
     case "card.play.error": return { primary: a("back", X.back, "BACK"), secondary: [] };
     // Gruppe: Platz frei geworden (ADR 0001 Nachtrag 3) – neu einladen, dann teilen
     case "card.play.vacant": {
@@ -91,7 +109,7 @@ export function actionsOf(state) {
     // Echtzeit (ADR 0001 b, Strang F): Spielen ist die Handlung; nach dem Ende Nochmal und Geist teilen
     case "card.rt.over":
       if (ctx.link && !ctx.sent && send(X.ghostSend)) return { primary: a("again", X.again2, "AGAIN"), secondary: [send(X.ghostSend)] };
-      return { primary: a("again", X.again2, "AGAIN"), secondary: roomHostOf(state) ? [a("next-card", roomLabel("next", X.nextCard), "NEXT")] : [] };
+      return { primary: a("again", X.again2, "AGAIN"), secondary: roomHostOf(state) ? [a("next-card", X.nextCard, "NEXT")] : [] };
     case "card.rt.error": return { primary: a("back", X.back, "BACK"), secondary: [] };
     // Karten duerfen ihre Empfangs-Knoepfe benennen (manifest.receive {accept, decline}, z. B. Adventstuer "Eigenes Tuerchen machen" / "Weiter", alt door.js)
     case "receive.show": { const rc = ctx.incoming && ctx.incoming.kind === "card" && cardOf(ctx.incoming.cardId) && cardOf(ctx.incoming.cardId).manifest.receive;
@@ -101,8 +119,8 @@ export function actionsOf(state) {
       return { primary: a("accept", ctx.incoming && ctx.incoming.kind === "card" ? X.acceptCard : ctx.incoming && ctx.incoming.kind === "ghost" ? X.ghostFor : X.acceptGame, "ACCEPT"), secondary: [a("decline", X.decline, "BACK")] }; }
     case "receive.live": return { primary: a("accept", X.acceptGame, "ACCEPT"), secondary: [a("decline", X.decline, "BACK")] };
     case "receive.reject": return { primary: a("to-shelf", X.toShelf, "DONE"), secondary: [] };
-    case "receive.next": return { primary: a("accept", ctx.incoming && ctx.incoming.build ? roomLabel("build", X.acceptBuild) : roomLabel("play", X.acceptNext), "ACCEPT"), secondary: [a("decline", roomLabel("leave", X.leaveNext), "BACK")] };
-    case "receive.hold": return { primary: null, secondary: [a("decline", roomLabel("leave", X.leaveRoom), "BACK")] };
+    case "receive.next": return { primary: ctx.incoming && ctx.incoming.build ? { ...a("accept", X.acceptBuild, "ACCEPT"), icon: "build" } : a("accept", X.acceptNext, "ACCEPT"), secondary: [a("decline", X.leaveNext, "BACK")] };
+    case "receive.hold": return { primary: null, secondary: [a("decline", X.leaveRoom, "BACK")] };
     default: return { primary: null, secondary: [] }; // hand, turn (das Spiel selbst ist die Handlung), wait
   }
 }
@@ -153,7 +171,9 @@ export function levelBox(card, ctx, dispatch) {
   return h("section", { class: "lv-box", key: "lvbox", "aria-label": L(v && v.title) || Y.level },
     h("p", { class: "lv-t", key: "lv-t" }, L(v && v.title) || Y.level), ...rows,
     chips.length ? h("div", { class: "lv-chips", key: "lv-c", role: "group", "aria-label": L(card.manifest.title) }, chips.map((c) => h("button", { type: "button", class: "chip", key: c.id, "data-act": "lv-var-" + c.id, "aria-pressed": c.id === ctx.variant ? "true" : "false", on: { click: () => dispatch({ type: "VARIANT", variant: c.id }) } }, L(c.chip)))) : null,
-    chips.length ? h("p", { class: "hint", key: "lv-h" }, lang === "en" ? "A chip loads that variant's values; your own changes go." : "Ein Chip lädt die Werte der Variante, eigene Änderungen gehen dabei verloren.") : null);
+    // nach einem Chip-Wechsel: kurz "Rueckgaengig" (der vorige Stand kommt zurueck), keine Warnung vorab
+    ctx.variantUndo && ctx.variantUndo.cardId === ctx.cardId ? h("button", { type: "button", class: "btn secondary lv-undo", key: "lv-undo", "data-act": "lv-undo", on: { click: () => dispatch({ type: "VARIANT_UNDO" }) } },
+      icon("back", { size: 22, class: "btn-ic" }), lang === "en" ? "Undo" : "Rückgängig") : null);
 }
 
 function radios(name, label, items, value, onPick, cls = "") {
@@ -277,7 +297,11 @@ export function view(state, dispatch, env = {}) {
   const demoR = L === "demoinfo" ? demoView(state, X) : null;
   const heading = homeR ? homeR.heading || X.app : freiR ? freiR.heading : demoR ? demoR.heading : L === "stil.start" ? X.stil : L === "stil.daten" ? X.k.data : L === "stil.widerspruch" ? X.k.appealTitle : card && !L.startsWith("receive") && L !== "shelf" ? title(card, ctx.lang, G.paramsOf(ctx)) : X.app;
   // act: { id, label, ev, cls?, disabled?, sub? } – sub: eine zweite Zeile im Knopf (z. B. "kostenlos · noch 3×"), disabled: echt gesperrt
-  const btn = (act, cls) => h("button", { type: "button", class: "btn " + cls + (act.cls ? " " + act.cls : ""), key: act.id, "data-act": act.id, disabled: act.disabled ? true : null, on: { click: () => dispatch(act.ev) } }, act.sub ? [h("span", { class: "btn-t", key: "t" }, act.label), h("span", { class: "btn-sub", key: "s" }, act.sub)] : act.label);
+  // Wenig Text: jede Aktion traegt ihr Symbol (ACT_ICON) vor dem kurzen Wort; der Name des Knopfs bleibt der Text
+  const btn = (act, cls) => { const ic = act.icon || actIcon(act.id);
+    return h("button", { type: "button", class: "btn " + cls + (act.cls ? " " + act.cls : ""), key: act.id, "data-act": act.id, "data-ux": act.ux || null, disabled: act.disabled ? true : null, on: { click: () => dispatch(act.ev) } },
+      act.sub ? [h("span", { class: "btn-t", key: "t" }, ic ? actIconNode(ic) : null, act.label), h("span", { class: "btn-sub", key: "s" }, act.sub)]
+        : ic ? [actIconNode(ic), act.label] : act.label); };
 
   // Spielkopf in der Familienfarbe (Canvas v54 Bote1/GFlugStart): Farbe und Tinte aus der Familie (D, Kontrast geprueft)
   const fam = card && L.startsWith("card.") ? familyOf(catalogIdOf(card.manifest.id)) || family(card.manifest.family) : null;

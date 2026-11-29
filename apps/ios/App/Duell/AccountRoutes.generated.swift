@@ -4,6 +4,8 @@ enum AccountRoutes {
     static let allowed: Set<String> = [
         "GET /api/duell/deck",
         "GET /api/duell/deck/key",
+        "GET /api/duell/plan",
+        "GET /api/duell/plan/auftraege",
         "GET /auth/me",
         "POST /api/duell/ai",
         "POST /api/duell/ai/accept",

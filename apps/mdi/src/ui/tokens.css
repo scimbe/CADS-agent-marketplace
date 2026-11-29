@@ -59,7 +59,6 @@ button, input, textarea { font: inherit; color: inherit; }
 .re-btn:active { transform: scale(.96); }
 .re-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .re-pop { display: inline-grid; place-items: center; width: 32px; height: 32px; font-size: var(--t-l); line-height: 1; }
-.btn .ic { vertical-align: -4px; margin-inline-end: var(--s2); }
 .badge .ic { vertical-align: -2px; }
 @media (prefers-reduced-motion: reduce) { .re-btn { transition: none; } .re-btn:active { transform: none; } }
 .badge { justify-self: end; font-size: .75rem; font-weight: 700; padding: 2px 8px; border-radius: var(--r3); background: var(--yellow); color: var(--ink); white-space: nowrap; }
@@ -309,7 +308,7 @@ textarea.input { resize: vertical; }
 @keyframes h-stamp { from { transform: scale(1.35) rotate(-6deg); } to { transform: none; } }
 .h-teaser { margin: 0; font-size: var(--t-m); font-weight: 600; }
 .h-soonline { margin: 0; font-size: var(--t-s); color: var(--pmuted); }
-.h-flip { display: flex; gap: var(--s2); align-items: flex-start; }
+.h-flip { display: flex; gap: var(--s2); align-items: flex-start; justify-content: flex-end; }
 .h-flip .h-teaser { flex: 1; min-width: 0; }
 .h-flipnav { display: flex; gap: 6px; flex: none; }
 .h-arrow { display: grid; justify-items: center; gap: 2px; padding: 0; border: 0; background: none; color: var(--ink); font: 700 .875rem/1.1 var(--font-body); cursor: pointer; }
@@ -610,8 +609,6 @@ textarea.k-input { resize: none; }
 .k-chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .k-chip { min-height: var(--tap); padding: 0 14px; border: 2px solid var(--muted); border-radius: var(--r3); background: var(--surface); color: var(--text); font-weight: 700; cursor: pointer; }
 .k-note, .k-ehrlich { margin: 0; padding: 12px 14px; border: 2px solid var(--text); border-radius: 16px; background: var(--gelb-hell); color: var(--text); font-weight: 500; }
-.k-verstehe { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px var(--s2); padding: 10px 12px; border: 2px solid var(--text); border-radius: 16px; background: var(--surface); }
-.k-verstehe p { margin: 0; flex: 1 1 14rem; }
 .k-link { min-height: var(--tap); padding: 0 var(--s2); border: 0; background: none; color: var(--rot); font-weight: 700; text-decoration: underline; cursor: pointer; }
 .k-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
 .k-tile { min-height: 128px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: var(--s2); border: 3px solid var(--text); border-radius: 22px; background: var(--surface); color: var(--text); box-shadow: 4px 4px 0 var(--shade); font: 800 1.0625rem/1.2 var(--font-body); text-align: center; cursor: pointer; }
@@ -620,6 +617,18 @@ textarea.k-input { resize: none; }
 .k-tile.k-egal[aria-pressed="true"] { background: var(--yellow); color: var(--ink-fix); }
 .k-emoji { font-size: 2.75rem; line-height: 1; }
 .k-tile-s { font-size: .8125rem; font-weight: 500; }
+/* Vorlesen (src/ui/vorlesen.js), Frage: Kachel mit Vorlese-Knopf daneben, Stift fuer eigene Worte, Mehr */
+.say { flex: none; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 2px solid; border-radius: 99px; background: var(--surface); color: var(--text); font-size: 1.25rem; cursor: pointer; }
+.btn-ic { flex: none; margin-inline-end: .4em; vertical-align: -.2em; }
+.h-next-row { display: grid; grid-template-columns: 1fr auto; gap: var(--s2); margin-top: var(--s2); }
+.k-tile-w { position: relative; display: grid; }
+.k-tile-w > .k-tile { padding-top: 42px; }
+.k-tile-w > .say { position: absolute; top: 6px; right: 6px; }
+.k-frage { display: grid; gap: var(--s3); }
+.k-frage-kopf, .k-frage-mehr, .h-stamp-row, .h-ask-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.k-frage-kopf .k-h, .h-ask-row .h-ask-q { margin: 0; }
+.k-stift { width: 56px; height: 56px; display: grid; place-items: center; border: 3px solid; border-radius: 16px; background: var(--surface); color: var(--text); cursor: pointer; }
+.k-stift[aria-expanded="true"] { background: var(--yellow); color: var(--ink-fix); }
 .k-absage { display: grid; gap: var(--s2); padding: 14px; border: 3px solid var(--text); border-radius: 16px; background: var(--gelb-hell); color: var(--text); }
 .k-absage p { margin: 0; }
 .k-vor { display: grid; gap: 10px; }
@@ -652,3 +661,15 @@ textarea.k-input { resize: none; }
 .btn .btn-t, .btn .btn-sub { display: block; }
 .btn .btn-sub { font-size: .8125rem; font-weight: 600; text-transform: none; letter-spacing: 0; }
 @media (prefers-color-scheme: dark) { .k-ok, .k-yes, .k-haken .k-ico { color: #7fd99a; } .k-steps li.done .k-dot { background: #2f7a47; border-color: #7fd99a; } }
+/* Mein Guthaben / Meine Auftraege: Icon + Zahl + Wort je Zeile, feste Icon-Spalte, Zahlen tabellarisch */
+.g-h { display: flex; align-items: center; gap: var(--s2); }
+.g-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
+.g-row { display: grid; grid-template-columns: 24px auto 1fr; align-items: center; gap: var(--s2); min-height: 32px; }
+.g-num { font-weight: 700; font-variant-numeric: tabular-nums; width: 5ch; }
+.g-word, .g-titel { text-wrap: pretty; overflow-wrap: anywhere; }
+.auftraege .g-row { grid-template-columns: 24px 1fr; row-gap: 2px; }
+.auftraege .g-titel { grid-column: 2; }
+section.auftraege { margin-top: var(--s3); }
+.auftraege .g-st { font-weight: 700; }
+.guthaben > p, .auftraege > p { margin: 0; padding-left: calc(24px + var(--s2)); }
+.guthaben > p.warn, .auftraege > p.warn { display: flex; align-items: center; gap: var(--s2); padding-left: 0; }

@@ -15,7 +15,9 @@
   ],
   "frei-ui": [
     "features/frei/view.js",
-    "features/frei/texts.js"
+    "features/frei/texts.js",
+    "features/guthaben/view.js",
+    "features/guthaben/texts.js"
   ],
   "home-font": [
     "ui/home/font-atkinson.js"

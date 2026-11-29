@@ -10,7 +10,7 @@ import { encode } from "./link.js";
 import { sha256 } from "../contract/sdk.js";
 import { paramsForLink, defaults, travelsOnly, travel } from "../contract/fields.js";
 import * as CO from "./collab.js";
-import { kontoRegion, stilState, kontoGuards, kontoActions, kontoContext } from "./konto-chart.js";
+import { kontoRegion, stilState, kontoGuards, kontoActions, kontoContext, cleanGeraetParams } from "./konto-chart.js";
 import { FEATURES } from "./features.js";
 import { playOf } from "../contract/modes.js";
 import { HOST_PART_IDS } from "./host-parts.js";
@@ -281,7 +281,20 @@ function helloResult(ctx, ev) { return memo(ev, "_h", () => { try { return G.joi
 function guard(fn) { return (ctx, ev) => { try { return fn(ctx, ev); } catch (e) { return false; } }; }
 function safe(ctx, f) { try { return f(); } catch (e) { return { ...ctx, error: e.code || "zug-ungueltig" }; } }
 
+/** Einstellungen angepasster Karten bleiben auf dem Geraet (kontoSaved params). Beim Laden nur grob bereinigt (die Karten
+ *  sind dann noch nicht geladen, cleanGeraetParams in konto-chart.js); gueltig ist ein Eintrag erst, wenn validParams ihn
+ *  beim Oeffnen der Karte annimmt. */
+/** OPEN ohne eigene Parameter oder Variante: zuletzt auf diesem Geraet eingestellte Werte, wenn die Karte sie annimmt */
+function geraetParams(ctx, ev) {
+  const p = ctx.geraetParams && ctx.geraetParams[ev.id], c = cardOf(ev.id);
+  if (!p || !c || ctx.params[ev.id]) return {};
+  const q = { ...defaults(c.manifest.params), ...p };
+  return validParams(ev.id, q) ? { params: { ...ctx.params, [ev.id]: q } } : {};
+}
+
 function variantParams(ctx, ev) {
+  // OPEN {id, params}: gespeicherte Einstellungen eines Werks (Wand "Weiter bauen"); nur gueltige (die Wand speichert nur, was die Karte erzeugt hat)
+  if (ev.params && typeof ev.params === "object" && !Array.isArray(ev.params)) { const c = cardOf(ev.id), p = c ? { ...defaults(c.manifest.params), ...ev.params } : null; return p && validParams(ev.id, p) ? { params: { ...ctx.params, [ev.id]: p } } : {}; }
   if (!ev.variant) return {};
   const c = cardOf(ev.id), v = c && (c.manifest.variants || []).find((x) => x.id === ev.variant);
   if (!v) return {};
@@ -383,7 +396,7 @@ export const actions = {
   // OPEN {id, variant?}: eine Variante bringt ihre Parameter mit (Regal ueber LEGACY/VARIANTS, Anfrage H)
   openCard: (ctx, ev) => {
     const ok = openModeOk(ev);
-    return { ...ctx, loading: null, draft: null, memo: null, ...variantParams(ctx, ev), cardId: ev.id, variant: ev.variant || null, mode: ev.mode && ok ? ev.mode : playOf(cardOf(ev.id), ev.variant).default, seat: 0, session: null, hs: null, error: null, note: ev.mode && !ok ? "modus-fehlt" : null, link: null, part: null };
+    return { ...ctx, loading: null, draft: null, memo: null, variantUndo: null, ...(ev.params || ev.variant ? variantParams(ctx, ev) : geraetParams(ctx, ev)), cardId: ev.id, variant: ev.variant || null, mode: ev.mode && ok ? ev.mode : playOf(cardOf(ev.id), ev.variant).default, seat: 0, session: null, hs: null, error: null, note: ev.mode && !ok ? "modus-fehlt" : null, link: null, part: null };
   },
   modeLocked: (ctx) => ({ ...ctx, note: "modus-gesperrt" }),
   setMode: (ctx, ev) => (modesOf(G.card(ctx), ctx.variant).includes(ev.mode) ? { ...ctx, mode: ev.mode, note: null } : ctx),
@@ -396,11 +409,12 @@ export const actions = {
     emit({ type: "device.save" });
     return { ...ctx, pref: next };
   },
-  setParam: (ctx, ev) => {
+  setParam: (ctx, ev, emit) => {
     const c = G.card(ctx), part = c.manifest.parts.find((p) => p.id === ctx.part);
     if (!part || !part.params.includes(ev.key)) return ctx;
     const next = { ...G.paramsOf(ctx), [ev.key]: ev.value };
     if (!validParams(ctx.cardId, next)) return { ...ctx, paramError: ev.key };
+    emit({ type: "device.save" });   // angepasste Karte bleibt auf dem Geraet (kontoSaved params)
     return { ...ctx, params: { ...ctx.params, [ctx.cardId]: next }, paramError: null };
   },
   // Gemuetlich spielen: tempo = langsamste Stufe aus rt.slow (oder 1); geht als Kartenparameter in Link, Spur und Geist
@@ -739,5 +753,5 @@ export const machine = createMachine(composed.chart, { guards: composed.guards, 
 
 /** @param saved Konto-Daten aus dem Geraetespeicher (oder null) */
 export function initialContext(lang, saved = null) {
-  return { lang, cardId: null, params: {}, mode: null, seat: 0, level: 2, part: null, session: null, hs: null, error: null, draft: null, botSeats: null, coveredFor: null, incoming: null, reason: null, link: null, raum: null, note: null, raumBrauchtKonto: false, today: null, loading: null, partFail: null, muted: !!(saved && saved.muted), ...kontoContext(saved), ...featureContext(FEATURES, saved) };
+  return { lang, cardId: null, params: {}, mode: null, seat: 0, level: 2, part: null, session: null, hs: null, error: null, draft: null, botSeats: null, coveredFor: null, incoming: null, reason: null, link: null, raum: null, note: null, raumBrauchtKonto: false, today: null, loading: null, partFail: null, muted: !!(saved && saved.muted), geraetParams: cleanGeraetParams(saved && saved.params), ...kontoContext(saved), ...featureContext(FEATURES, saved) };
 }

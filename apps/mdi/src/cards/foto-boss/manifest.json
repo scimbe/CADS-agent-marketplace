@@ -1,0 +1,387 @@
+{
+  "id": "foto-boss",
+  "version": "1.0.0",
+  "sdk": "mdi-sdk/0.2",
+  "kind": "photo",
+  "mode": "static",
+  "engine": "poster:photo",
+  "family": "kreativ",
+  "order": 63,
+  "title": {
+    "de": "Endgegner",
+    "en": "Final boss"
+  },
+  "teaser": {
+    "de": "👾 Oben Text, unten Text.",
+    "en": "👾 Text on top, text below."
+  },
+  "howto": {
+    "de": "📷 Foto wählen, Text tippen, teilen.",
+    "en": "📷 Pick photo, type text, share."
+  },
+  "players": {
+    "min": 1,
+    "max": 1
+  },
+  "hidden": "none",
+  "uses": [
+    "image"
+  ],
+  "limits": {
+    "stepBudget": 1,
+    "stateBytes": 4096
+  },
+  "dur": 20,
+  "params": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "x",
+      "y",
+      "st",
+      "pair",
+      "sk"
+    ],
+    "properties": {
+      "x": {
+        "type": "string",
+        "maxLength": 28,
+        "pattern": "^[^\\u0000-\\u001f\\u007f<>]*$",
+        "default": "LETZTER GEGNER",
+        "x-default": {
+          "en": "FINAL BOSS"
+        },
+        "x-field": "text",
+        "x-model": true,
+        "x-label": {
+          "de": "Oben",
+          "en": "Top"
+        }
+      },
+      "y": {
+        "type": "string",
+        "maxLength": 28,
+        "pattern": "^[^\\u0000-\\u001f\\u007f<>]*$",
+        "default": "WILL NUR KUSCHELN",
+        "x-default": {
+          "en": "JUST WANTS A HUG"
+        },
+        "x-field": "text",
+        "x-model": true,
+        "x-label": {
+          "de": "Unten",
+          "en": "Bottom"
+        }
+      },
+      "st": {
+        "type": "string",
+        "enum": [
+          "poster",
+          "sticker",
+          "meme",
+          "glitch"
+        ],
+        "default": "meme",
+        "x-field": "choice",
+        "x-label": {
+          "de": "Stil",
+          "en": "Style"
+        },
+        "x-names": {
+          "de": {
+            "poster": "Poster",
+            "sticker": "Sticker",
+            "meme": "Meme",
+            "glitch": "Glitch"
+          },
+          "en": {
+            "poster": "Poster",
+            "sticker": "Sticker",
+            "meme": "Meme",
+            "glitch": "Glitch"
+          }
+        }
+      },
+      "pair": {
+        "type": "string",
+        "enum": [
+          "advent",
+          "p0",
+          "p1",
+          "p2",
+          "p3",
+          "p4",
+          "p5",
+          "p6",
+          "p7"
+        ],
+        "default": "p6",
+        "x-field": "pair",
+        "x-label": {
+          "de": "Farbe",
+          "en": "Colour"
+        },
+        "x-pairs": {
+          "advent": [
+            "#0f5132",
+            "#ffd400"
+          ],
+          "p0": [
+            "#ffd400",
+            "#ff3b1d"
+          ],
+          "p1": [
+            "#2b4bff",
+            "#ffe600"
+          ],
+          "p2": [
+            "#ff4fa3",
+            "#0a7f55"
+          ],
+          "p3": [
+            "#14c872",
+            "#ff3da5"
+          ],
+          "p4": [
+            "#ff6a1f",
+            "#1b2bd8"
+          ],
+          "p5": [
+            "#c8ff00",
+            "#7a1fff"
+          ],
+          "p6": [
+            "#ffffff",
+            "#ff2d2d"
+          ],
+          "p7": [
+            "#7ee0ff",
+            "#ff5a1f"
+          ]
+        }
+      },
+      "sk": {
+        "type": "array",
+        "maxItems": 8,
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "e",
+            "x",
+            "y",
+            "r",
+            "z"
+          ],
+          "properties": {
+            "e": {
+              "type": "string",
+              "enum": [
+                "🐸",
+                "🦆",
+                "🐙",
+                "🦝",
+                "🐌",
+                "🦖",
+                "🍕",
+                "🌮",
+                "🍩",
+                "🥨",
+                "🍟",
+                "🧃",
+                "🚀",
+                "🛸",
+                "👽",
+                "🪐",
+                "🌟",
+                "☄️",
+                "💥",
+                "🔥",
+                "💀",
+                "🤡",
+                "🌀",
+                "⚡",
+                "🎃",
+                "👻",
+                "🦇",
+                "🕷️",
+                "🧛",
+                "🕸️",
+                "💛",
+                "🌻",
+                "✨",
+                "🫶",
+                "🌈",
+                "☀️",
+                "🎄",
+                "⭐",
+                "🎁",
+                "❄️",
+                "⛄",
+                "🍪",
+                "🤖",
+                "🦄",
+                "🐝",
+                "🪁"
+              ]
+            },
+            "x": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "y": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "r": {
+              "type": "number",
+              "minimum": -3.14,
+              "maximum": 3.14
+            },
+            "z": {
+              "type": "number",
+              "minimum": 0.5,
+              "maximum": 2.5
+            }
+          }
+        },
+        "default": [],
+        "x-field": "stickers",
+        "x-set": "weltall",
+        "x-label": {
+          "de": "Sticker",
+          "en": "Stickers"
+        }
+      },
+      "photo": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "default": null,
+        "x-field": "media.local",
+        "x-label": {
+          "de": "Foto wählen",
+          "en": "Pick a photo"
+        },
+        "x-note": {
+          "de": "Dein Foto bleibt auf diesem Handy.",
+          "en": "Your photo stays on this phone."
+        },
+        "pattern": "^local:[0-9a-f]{32}$"
+      }
+    }
+  },
+  "parts": [
+    {
+      "id": "text",
+      "params": [
+        "x",
+        "y"
+      ],
+      "label": {
+        "de": "Text",
+        "en": "Text"
+      },
+      "at": [
+        0.6,
+        0.85
+      ]
+    },
+    {
+      "id": "foto",
+      "params": [
+        "photo"
+      ],
+      "label": {
+        "de": "Foto",
+        "en": "Photo"
+      }
+    },
+    {
+      "id": "stil",
+      "params": [
+        "st"
+      ],
+      "label": {
+        "de": "Stil",
+        "en": "Style"
+      },
+      "at": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "farbe",
+      "params": [
+        "pair"
+      ],
+      "label": {
+        "de": "Farbe",
+        "en": "Colour"
+      },
+      "at": [
+        0.1,
+        0.92
+      ]
+    },
+    {
+      "id": "sticker",
+      "params": [
+        "sk"
+      ],
+      "label": {
+        "de": "Sticker",
+        "en": "Stickers"
+      },
+      "at": [
+        0.85,
+        0.15
+      ]
+    }
+  ],
+  "variants": [
+    {
+      "id": "foto-boss-katze",
+      "title": {
+        "de": "Boss-Katze",
+        "en": "Boss cat"
+      },
+      "teaser": {
+        "de": "Sie regiert. Du fütterst.",
+        "en": "She rules. You feed."
+      },
+      "params": {
+        "x": "DIE CHEFIN",
+        "y": "HAT HUNGER"
+      }
+    },
+    {
+      "id": "foto-boss-kueche",
+      "title": {
+        "de": "Küchen-Boss",
+        "en": "Kitchen boss"
+      },
+      "teaser": {
+        "de": "Wer kocht, bestimmt.",
+        "en": "Who cooks, rules."
+      },
+      "params": {
+        "x": "HEUTE KOCHE ICH",
+        "y": "KEINE WIDERREDE",
+        "st": "poster"
+      }
+    }
+  ],
+  "thumb": {
+    "src": "shot",
+    "file": "thumb.webp",
+    "alt": {
+      "de": "Endgegner",
+      "en": "Final boss"
+    }
+  }
+}

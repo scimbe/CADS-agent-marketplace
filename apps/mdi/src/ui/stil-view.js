@@ -5,6 +5,7 @@ import { machine } from "../app/machine.js";
 import { fmt } from "../app/texts.js";
 import { PAIRS, EMOJI, SETS, FONT, fmtCode } from "../app/konto.js";
 import { swatchField } from "./swatch.js";
+import { guthabenView } from "../features/guthaben/feature.js";
 
 const kState = (state) => ["pruefen", "anonym", "anmelden", "angemeldet", "abmelden", "fehler"].find((s) => machine.matches(state, "konto." + s));
 const date = (iso, lang) => { try { return new Date(iso).toLocaleDateString(lang === "en" ? "en-GB" : "de-DE", { day: "numeric", month: "long", year: "numeric" }); } catch (e) { return iso; } };
@@ -117,7 +118,7 @@ function counters(ctx, K, lang) {
 function topup(ctx, K, dispatch) {
   const st = ctx.konto.st, r = ctx.konto.redeem;
   if (!st || !st.karte || !st.karte.voucher) return null;
-  const msg = ctx.konto.redeeming ? K.topBusy : r ? (r.ok ? fmt(K.topOk, { n: r.added }) : K.topErr[r.error] || K.topErr.server) : "";
+  const msg = ctx.konto.redeeming ? K.topBusy : r ? (r.ok ? (r.plan ? fmt(K.topPlanBis, { p: (K.planName && K.planName[r.plan.id]) || r.plan.id, d: date(r.plan.bis, ctx.lang) }) : r.added ? fmt(K.topOk, { n: r.added }) : K.topPlan) : K.topErr[r.error] || K.topErr.server) : "";
   return h("form", { class: "topup", key: "topup", role: "group", "aria-labelledby": "top-h", on: { submit: (e) => { e.preventDefault(); dispatch({ type: "REDEEM" }); } } },
     h("h3", { class: "t-label", id: "top-h" }, K.top),
     h("label", { for: "k-voucher" }, K.topCode),
@@ -163,6 +164,7 @@ function kontoCard(state, X, dispatch) {
     if (p.via === "account" && !p.exists) kids.push(...check16(ctx, K, dispatch), h("p", { class: "hint", key: "cn" }, K.createNote));
     if (p.via === "account" && p.exists) kids.push(h("div", { class: "seg-row", key: "a18" }, h("button", { type: "button", class: "seg-opt", "aria-pressed": p.age18 ? "true" : "false", "aria-describedby": "a18-note", "data-act": "age18", disabled: p.sync === "busy" ? true : null, on: { click: () => dispatch({ type: "AGE18", on: !p.age18 }) } }, K.age18)), h("p", { class: "hint", id: "a18-note", key: "a18n" }, K.age18Note));
     kids.push(...counters(ctx, K, lang));
+    kids.push(...guthabenView(ctx, { h, fmt, date }));
     kids.push(topup(ctx, K, dispatch));
   }
   if (ctx.konto.note && ctx.konto.note !== "pending") kids.push(h("p", { class: "hint strong", role: "status", key: "note" }, K.notes[ctx.konto.note]));

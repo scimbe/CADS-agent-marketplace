@@ -57,5 +57,9 @@ enum AccountRouteCases {
         ("DELETE", "/api/s/abcdefgh", false),
         ("GET", "/api/s/abcdefgh", false),
         ("POST", "/api/s/abcdefgh/img", false),
+        ("GET", "/api/duell/plan", true),
+        ("GET", "/api/duell/plan/auftraege", true),
+        ("POST", "/api/duell/plan", false),
+        ("GET", "/api/duell/plan/auftraege/x", false),
     ]
 }

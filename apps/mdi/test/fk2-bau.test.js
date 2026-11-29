@@ -244,9 +244,9 @@ test("Policy ohne Fehlalarme (Liste statt Bereiche) und Statik ohne parent-Fehla
   assert.deepEqual(checkSpielSource("function childRock(g, parent, size) { return { x: parent.x, s: size }; }\nexport default { title: \"t\" };"), []);
   assert.match(checkSpielSource("function a(parent) { return parent; }\nfunction b() { return parent.x; }\nexport default { a, b };").join(" "), /Global parent/);
   assert.match(checkSpielSource("export default { update(s) { parent.document.body.textContent = 1; } };").join(" "), /Global parent/);
-  assert.deepEqual([...VORLAGEN], ["invaders", "snake", "plattformer", "memory"]);
+  assert.deepEqual([...VORLAGEN], ["segelflotte", "schlange", "plattformer", "paare"]);
   const p = praefix();
-  for (const s of ["Bot-Regeln fuer Runden- und Brettspiele", "Zwischenpunkte je Zug", "Vorlage memory.js", "Szenario-Bots", "figur_bewegt"]) assert.ok(p.includes(s), s);
+  for (const s of ["Bot-Regeln fuer Runden- und Brettspiele", "Zwischenpunkte je Zug", "Vorlage paare.js", "Szenario-Bots", "figur_bewegt"]) assert.ok(p.includes(s), s);
 });
 
 test("Review S1: Pruef-Dienst getrennt (nur /pruefe und /fotos, Eingaben geprueft), Client mit gleicher Schnittstelle; Browser ohne WebRTC", async () => {

@@ -5,7 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { browser, open, act, waitScreen, axe, ROOT } from "./lib/grund.mjs";
+import { browser, open, act, waitScreen, axe, ROOT, oeffneMehr } from "./lib/grund.mjs";
 import { pickMode } from "./lib/scenarios.mjs";
 
 const VEC = JSON.parse(fs.readFileSync(path.join(ROOT, "test/fixtures/link-vectors.json"), "utf8"));
@@ -56,7 +56,7 @@ for (const view of ["desk1280", "phone390"]) {
     const look = async (p, where) => { checkBar(await bar(p), view + "/" + where); for (const x of await covered(p)) bad.push(where + ": " + x); ax.push(...(await axe(p, where))); seen.push(where); };
     const A = await open(b, { view }); errs.push(A.errs);
     await look(A.p, "start");
-    await A.p.locator('[data-act="intent-alle"]').first().click(); await A.p.locator("main.h-at-regal").waitFor(); await look(A.p, "regal");
+    await oeffneMehr(A.p); await A.p.locator('[data-act="intent-alle"]').first().click(); await A.p.locator("main.h-at-regal").waitFor(); await look(A.p, "regal");
     await act(A.p, "open-gruss"); await waitScreen(A.p, "card-view"); await look(A.p, "karte");
     const F = await open(b, { view }); errs.push(F.errs);
     await act(F.p, "open-flug"); await waitScreen(F.p, "card-view"); await pickMode(F.p, "de", "alone"); await act(F.p, "go"); await waitScreen(F.p, "card-rt-ready");

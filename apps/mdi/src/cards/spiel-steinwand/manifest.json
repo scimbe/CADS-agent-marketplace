@@ -1,0 +1,312 @@
+{
+  "id": "spiel-steinwand",
+  "version": "1.0.0",
+  "sdk": "mdi-sdk/0.2",
+  "kind": "realtime",
+  "mode": "realtime",
+  "engine": "spiel:steinwand",
+  "family": "geschick",
+  "order": 321,
+  "title": {
+    "de": "Steinwand",
+    "en": "Stone wall"
+  },
+  "teaser": {
+    "de": "Kugel hoch, Steine weg.",
+    "en": "Ball up, stones gone."
+  },
+  "rule": {
+    "de": "👆 Ziehen oder ⬅️➡️. 🔘 Kugel los.",
+    "en": "👆 Drag or ⬅️➡️. 🔘 Launch ball."
+  },
+  "howto": {
+    "de": "👆 Ziehen oder ⬅️➡️. 🔘 Kugel los.",
+    "en": "👆 Drag or ⬅️➡️. 🔘 Launch ball."
+  },
+  "grip": "pause",
+  "dur": 60,
+  "players": {
+    "min": 1,
+    "max": 1
+  },
+  "hidden": "none",
+  "uses": [
+    "audio-out"
+  ],
+  "modes": [
+    "alone"
+  ],
+  "play": {
+    "default": "alone",
+    "offer": [
+      "alone"
+    ]
+  },
+  "limits": {
+    "stepBudget": 4000,
+    "stateBytes": 65536
+  },
+  "rt": {
+    "tick": 60,
+    "view": {
+      "w": 360,
+      "h": 640,
+      "fit": "contain"
+    },
+    "numeric": "f64",
+    "net": "none",
+    "maxTicks": 36000,
+    "preview": {
+      "ticks": 300
+    },
+    "controls": {
+      "buttons": [
+        {
+          "id": "left",
+          "kind": "hold",
+          "keys": [
+            "ArrowLeft",
+            "KeyA"
+          ],
+          "zone": "button",
+          "swipe": "left",
+          "label": {
+            "de": "⬅️ Links",
+            "en": "⬅️ Left"
+          }
+        },
+        {
+          "id": "right",
+          "kind": "hold",
+          "keys": [
+            "ArrowRight",
+            "KeyD"
+          ],
+          "zone": "button",
+          "swipe": "right",
+          "label": {
+            "de": "➡️ Rechts",
+            "en": "➡️ Right"
+          }
+        },
+        {
+          "id": "fire",
+          "kind": "pulse",
+          "keys": [
+            "Space",
+            "Enter"
+          ],
+          "zone": "button",
+          "label": {
+            "de": "🔘 Los",
+            "en": "🔘 Go"
+          }
+        }
+      ],
+      "pointer": {
+        "max": 1
+      }
+    },
+    "sounds": {
+      "coin": {
+        "synth": "tone",
+        "f0": 880,
+        "f1": 1320,
+        "dur": 0.06,
+        "type": "triangle",
+        "vol": 0.08
+      },
+      "hurt": {
+        "synth": "tone",
+        "f0": 260,
+        "f1": 40,
+        "dur": 0.3,
+        "type": "sawtooth",
+        "vol": 0.12,
+        "haptic": 100
+      },
+      "level": {
+        "synth": "tone",
+        "f0": 520,
+        "f1": 1040,
+        "dur": 0.15,
+        "type": "square",
+        "vol": 0.06
+      },
+      "pop": {
+        "synth": "tone",
+        "f0": 700,
+        "f1": 350,
+        "dur": 0.05,
+        "type": "square",
+        "vol": 0.06
+      },
+      "hit": {
+        "synth": "tone",
+        "f0": 400,
+        "f1": 300,
+        "dur": 0.04,
+        "type": "triangle",
+        "vol": 0.06
+      }
+    }
+  },
+  "params": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "fig",
+      "tempo",
+      "feld"
+    ],
+    "properties": {
+      "fig": {
+        "type": "string",
+        "enum": [
+          "⭐",
+          "⚽",
+          "🌍",
+          "🍩"
+        ],
+        "default": "⭐",
+        "x-field": "choice",
+        "x-label": {
+          "de": "Figur",
+          "en": "Figure"
+        },
+        "x-names": {
+          "de": {
+            "⭐": "⭐",
+            "⚽": "⚽",
+            "🌍": "🌍",
+            "🍩": "🍩"
+          },
+          "en": {
+            "⭐": "⭐",
+            "⚽": "⚽",
+            "🌍": "🌍",
+            "🍩": "🍩"
+          }
+        }
+      },
+      "tempo": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 3,
+        "default": 2,
+        "x-field": "number",
+        "x-label": {
+          "de": "Tempo",
+          "en": "Speed"
+        },
+        "x-names": {
+          "de": {
+            "1": "🐢",
+            "2": "🐇",
+            "3": "🚀"
+          },
+          "en": {
+            "1": "🐢",
+            "2": "🐇",
+            "3": "🚀"
+          }
+        }
+      },
+      "feld": {
+        "type": "string",
+        "enum": [
+          "red",
+          "yellow"
+        ],
+        "default": "red",
+        "x-field": "choice",
+        "x-label": {
+          "de": "Farbe",
+          "en": "Colour"
+        },
+        "x-names": {
+          "de": {
+            "red": "Rot",
+            "yellow": "Gelb"
+          },
+          "en": {
+            "red": "Red",
+            "yellow": "Yellow"
+          }
+        }
+      }
+    }
+  },
+  "parts": [
+    {
+      "id": "figur",
+      "params": [
+        "fig"
+      ],
+      "label": {
+        "de": "Figur",
+        "en": "Figure"
+      },
+      "at": [
+        0.5,
+        0.55
+      ]
+    },
+    {
+      "id": "regeln",
+      "params": [
+        "tempo",
+        "feld"
+      ],
+      "label": {
+        "de": "Tempo und Farbe",
+        "en": "Speed and colour"
+      },
+      "at": [
+        0.5,
+        0.12
+      ]
+    }
+  ],
+  "variants": [
+    {
+      "id": "spiel-steinwand-fussball",
+      "title": {
+        "de": "Torwand",
+        "en": "Goal wall"
+      },
+      "teaser": {
+        "de": "Schieß die Wand kaputt.",
+        "en": "Smash the wall."
+      },
+      "params": {
+        "fig": "⚽",
+        "tempo": 3
+      }
+    },
+    {
+      "id": "spiel-steinwand-donut",
+      "title": {
+        "de": "Donut-Wand",
+        "en": "Donut wall"
+      },
+      "teaser": {
+        "de": "Gemütlich, mit Zuckerguss.",
+        "en": "Cosy, with icing."
+      },
+      "params": {
+        "fig": "🍩",
+        "tempo": 1,
+        "feld": "yellow"
+      }
+    }
+  ],
+  "thumb": {
+    "src": "shot",
+    "file": "thumb.webp",
+    "alt": {
+      "de": "Steinwand",
+      "en": "Stone wall"
+    }
+  }
+}

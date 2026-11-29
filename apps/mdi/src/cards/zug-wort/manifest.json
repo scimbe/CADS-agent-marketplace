@@ -4,6 +4,7 @@
   "sdk": "mdi-sdk/0.1",
   "kind": "turn",
   "mode": "turn",
+  "engine": "zug-z2:wort",
   "title": {
     "de": "Ein Wort für drei",
     "en": "One word for three"
