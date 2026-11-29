@@ -11,6 +11,7 @@
 // (app/rt/input.js), Ton-Synthese (render/sound.js).
 /* global __SPIEL_WORKER__, __SPIEL_FRISTEN__ */
 import { createLoop } from "../app/rt/loop.js";
+import { iconParts } from "../ui/icons.js";
 import { createSampler, fitView, toWorld } from "../app/rt/input.js";
 import { createSound } from "../render/sound.js";
 import { W, H, HZ } from "../spiel/api.js";
@@ -56,16 +57,19 @@ export const SOUND_TABLE = Object.freeze({
   level: { synth: "tone", f0: 520, f1: 1040, dur: 0.3, vol: 0.14 }, win: { synth: "tone", f0: 660, f1: 1320, dur: 0.5, vol: 0.14 },
   lose: { synth: "tone", f0: 330, f1: 110, dur: 0.6, vol: 0.16 }
 });
-const SVG = {
-  left: "M15 5 L8 12 L15 19", right: "M9 5 L16 12 L9 19", up: "M5 15 L12 8 L19 15", down: "M5 9 L12 16 L19 9",
-  fire: "M12 3 v4 M12 17 v4 M3 12 h4 M17 12 h4 M6 6 l3 3 M15 15 l3 3 M18 6 l-3 3 M9 15 l-3 3", sound: "M4 9 h4 l5 -4 v14 l-5 -4 h-4 z M16 9 q3 3 0 6"
-};
+// Symbole aus dem gemeinsamen Satz (src/ui/icons.js): gleiche Strichstaerke und Formen wie in der App
+const SVG = { left: "back", right: "next", up: "up", down: "down", fire: "fire", sound: "speak" };
 
-function icon(doc, d) {
-  const ns = "http://www.w3.org/2000/svg", s = doc.createElementNS(ns, "svg"), p = doc.createElementNS(ns, "path");
-  s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true");
-  p.setAttribute("d", d); p.setAttribute("fill", "none"); p.setAttribute("stroke", "currentColor"); p.setAttribute("stroke-width", "2.5"); p.setAttribute("stroke-linecap", "round"); p.setAttribute("stroke-linejoin", "round");
-  s.appendChild(p); return s;
+function icon(doc, name) {
+  const ns = "http://www.w3.org/2000/svg", s = doc.createElementNS(ns, "svg");
+  s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); s.setAttribute("fill", "none"); s.setAttribute("stroke", "currentColor");
+  s.setAttribute("stroke-width", "2"); s.setAttribute("stroke-linecap", "round"); s.setAttribute("stroke-linejoin", "round");
+  for (const d of iconParts(name)) {
+    const c = d.startsWith("c ") ? d.slice(2).split(" ") : null, el = doc.createElementNS(ns, c ? "circle" : "path");
+    if (c) { el.setAttribute("cx", c[0]); el.setAttribute("cy", c[1]); el.setAttribute("r", c[2]); } else el.setAttribute("d", d);
+    s.appendChild(el);
+  }
+  return s;
 }
 
 /**

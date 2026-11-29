@@ -11,6 +11,10 @@ const P = {
   mute: ["M3 9.5h3.5L11 5.5v13l-4.5-4H3zM15 10l4 4M19 10l-4 4"],
   back: ["M15 5l-7 7 7 7"],
   next: ["M9 5l7 7-7 7"],
+  up: ["M5 15l7-7 7 7"],
+  down: ["M5 9l7 7 7-7"],
+  fire: ["M12 2v4M12 18v4M2 12h4M18 12h4", "c 12 12 3"],
+  mic: ["M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"],
   invite: ["M3 20a6 6 0 0 1 12 0M18 8v6M15 11h6", "c 9 8 3.5"],
   play: ["M8.5 5.5v13l10.5-6.5z"], // Schwerpunkt bei x=12: optisch zentriert
   pause: ["M8 5v14M16 5v14"],
@@ -53,6 +57,8 @@ const P = {
 };
 
 export const ICON_NAMES = Object.freeze(Object.keys(P));
+/** Rohdaten eines Icons fuer Stellen ohne vnode-Renderer (Spielrahmen): Liste aus Pfaden und "c x y r"-Kreisen. */
+export function iconParts(name) { if (!P[name]) throw new Error("icon: unbekannt " + name); return P[name].slice(); }
 
 function parts(name) {
   return P[name].map((d) => {
