@@ -17,6 +17,7 @@ import { familyOf, family, catalogIdOf } from "./home/families.js";
 import { extraField, suggestButton } from "./edit-fields.js";
 import { swatchField } from "./swatch.js";
 import { bubbleLayer, bubbleToggle } from "./bubbles.js";
+import { roomLabel, roomIcon } from "./raum-ui.js";   // Strang kanal: Bedien-Icons der Raum-Schicht
 import { HOST_PARTS, kiFields } from "../app/host-parts.js";
 import { signatureForm } from "./stil-view.js";
 import { ftCore as ft } from "../features/frei/texts-core.js";   // Strang K: Texte fuer Robot/Melden in der Kartenansicht
@@ -66,7 +67,7 @@ export function actionsOf(state) {
       // Strang K: Robot (eigene Karte daraus) fuer jede Karte mit Adapter; Melden fuer eine freie Karte mit Siegel
       if (typeof c.toFree === "function") sec.push(a("robot", ft(ctx.lang, "create_robot_h"), "ROBOT"));
       if (ctx.cardId === "frei" && G.paramsOf(ctx).seal) sec.push(a("melden", ft(ctx.lang, "deck_report"), "MELDEN"));
-      if (MG.buildRoom(ctx, {}, (p) => state.config.includes(p))) sec.push(a("build", X.build, "BUILD"));   // Strang kanal
+      if (MG.buildRoom(ctx, {}, (p) => state.config.includes(p))) sec.push(a("build", roomLabel("build", X.build), "BUILD"));   // Strang kanal
       return { primary: duoOf(c, ctx) ? null : a("go", c.manifest.mode === "static" ? X.goSend : X.go, "GO"), secondary: sec };
     }
     case "card.customize.bubbles": return { primary: a("done", X.done, "DONE"), secondary: [] };
@@ -80,7 +81,7 @@ export function actionsOf(state) {
     case "card.play.send": return send(X.shareLink) ? { primary: send(X.shareLink), secondary: [a("sent", X.sentAlready, "SENT")] } : { primary: a("sent", X.sentAlready, "SENT"), secondary: [] };
     case "card.play.over":
       if (ctx.mode === "link" && ctx.link && !ctx.sent && send(X.sendResult)) return { primary: send(X.sendResult), secondary: [a("again", X.again2, "AGAIN")] };
-      return { primary: a("again", X.again2, "AGAIN"), secondary: roomHostOf(state) ? [a("next-card", X.nextCard, "NEXT")] : [] };
+      return { primary: a("again", X.again2, "AGAIN"), secondary: roomHostOf(state) ? [a("next-card", roomLabel("next", X.nextCard), "NEXT")] : [] };
     case "card.play.error": return { primary: a("back", X.back, "BACK"), secondary: [] };
     // Gruppe: Platz frei geworden (ADR 0001 Nachtrag 3) – neu einladen, dann teilen
     case "card.play.vacant": {
@@ -90,7 +91,7 @@ export function actionsOf(state) {
     // Echtzeit (ADR 0001 b, Strang F): Spielen ist die Handlung; nach dem Ende Nochmal und Geist teilen
     case "card.rt.over":
       if (ctx.link && !ctx.sent && send(X.ghostSend)) return { primary: a("again", X.again2, "AGAIN"), secondary: [send(X.ghostSend)] };
-      return { primary: a("again", X.again2, "AGAIN"), secondary: roomHostOf(state) ? [a("next-card", X.nextCard, "NEXT")] : [] };
+      return { primary: a("again", X.again2, "AGAIN"), secondary: roomHostOf(state) ? [a("next-card", roomLabel("next", X.nextCard), "NEXT")] : [] };
     case "card.rt.error": return { primary: a("back", X.back, "BACK"), secondary: [] };
     // Karten duerfen ihre Empfangs-Knoepfe benennen (manifest.receive {accept, decline}, z. B. Adventstuer "Eigenes Tuerchen machen" / "Weiter", alt door.js)
     case "receive.show": { const rc = ctx.incoming && ctx.incoming.kind === "card" && cardOf(ctx.incoming.cardId) && cardOf(ctx.incoming.cardId).manifest.receive;
@@ -100,8 +101,8 @@ export function actionsOf(state) {
       return { primary: a("accept", ctx.incoming && ctx.incoming.kind === "card" ? X.acceptCard : ctx.incoming && ctx.incoming.kind === "ghost" ? X.ghostFor : X.acceptGame, "ACCEPT"), secondary: [a("decline", X.decline, "BACK")] }; }
     case "receive.live": return { primary: a("accept", X.acceptGame, "ACCEPT"), secondary: [a("decline", X.decline, "BACK")] };
     case "receive.reject": return { primary: a("to-shelf", X.toShelf, "DONE"), secondary: [] };
-    case "receive.next": return { primary: a("accept", ctx.incoming && ctx.incoming.build ? X.acceptBuild : X.acceptNext, "ACCEPT"), secondary: [a("decline", X.leaveNext, "BACK")] };
-    case "receive.hold": return { primary: null, secondary: [a("decline", X.leaveRoom, "BACK")] };
+    case "receive.next": return { primary: a("accept", ctx.incoming && ctx.incoming.build ? roomLabel("build", X.acceptBuild) : roomLabel("play", X.acceptNext), "ACCEPT"), secondary: [a("decline", roomLabel("leave", X.leaveNext), "BACK")] };
+    case "receive.hold": return { primary: null, secondary: [a("decline", roomLabel("leave", X.leaveRoom), "BACK")] };
     default: return { primary: null, secondary: [] }; // hand, turn (das Spiel selbst ist die Handlung), wait
   }
 }
@@ -283,9 +284,9 @@ export function view(state, dispatch, env = {}) {
   const head = h("header", { class: "bar" + (headBack ? "" : " bar-noback") + (fam ? " bar-fam" : ""), key: "bar", style: fam ? { "--hb": fam.color, "--hc": fam.ink } : null },
     headBack ? h("button", { type: "button", class: "icon", "aria-label": X.back, "data-act": "back", on: { click: () => dispatch({ type: "BACK" }) } }, "←") : h("span", { class: "icon-gap" }),
     h("h1", { class: "brand" + (homeR && !homeR.heading ? " home" : "") }, heading),
-    m("raum.verbunden") ? h("span", { class: "bar-end" }, h("span", { class: "badge", role: "status" }, peerLabel(ctx, X)),
+    m("raum.verbunden") ? h("span", { class: "bar-end" }, h("span", { class: "badge", role: "status" }, roomIcon("room", { size: 14 }), " ", peerLabel(ctx, X)),
       ctx.raum && ctx.raum.re ? h("span", { class: "re-pop", role: "status", "aria-label": X.reactFrom + " " + ctx.raum.re.e, key: "re" }, ctx.raum.re.e) : null,
-      (L === "shelf" || L === "card.view") && roomHostOf(state) ? h("button", { type: "button", class: "h-headbtn", "aria-label": X.leaveRoom, "data-act": "leave-room", on: { click: () => dispatch({ type: "LEAVE" }) } }, "🚪") : null)
+      (L === "shelf" || L === "card.view") && roomHostOf(state) ? h("button", { type: "button", class: "h-headbtn", "aria-label": X.leaveRoomLong, "data-act": "leave-room", on: { click: () => dispatch({ type: "LEAVE" }) } }, roomIcon("leave")) : null)
       // Board Meins: auf „Mein Regal“ selbst keine Kopfknoepfe, damit die Ueberschrift ungekuerzt bleibt
       : L === "shelf" && !(homeR && homeR.cls === "meins") ? h("span", { class: "bar-end" }, env.wide && homeR && (homeR.cls === "day" || homeR.cls === "regal") ? headSearch(state, dispatch) : null, schriftButton(state, dispatch), meinsButton(state, dispatch), h("button", { type: "button", class: "h-headbtn me", "aria-label": X.stilOpen, "data-act": "stil", on: { click: () => dispatch({ type: "STIL" }) } }, h("span", { class: "h-headbtn-i", "aria-hidden": "true" }, ctx.me.emoji), h("span", { class: "h-headbtn-t", "aria-hidden": "true" }, X.stil)))
         : h("span", { class: "icon-gap" }));
@@ -331,7 +332,7 @@ export function view(state, dispatch, env = {}) {
     // Blasen-Muster: Pinsel (ein/aus) ueber der Karte, Blasen als Ebene darueber (bubbleLayer unten), Hinweis darunter
     body = [h("div", { class: "bubble-tools", key: "btools" }, bubbleToggle(ctx, X, dispatch)), stage(preview, { class: "stage editing" }, tree), h("p", { class: "hint center", key: "bhint" }, ctx.pref.blasen.aus ? X.bubblesOffHint : X.bubblesHint)];
     // Strang kanal: Zusammen bauen – Stand als Text (role=status), abgelehnte Partner-Aenderung ehrlich nennen
-    if (ctx.collab) body.push(h("p", { class: "hint center", role: "status", key: "collab" }, ctx.raum && ctx.raum.step === "build" ? X.buildWait : ctx.note === "op-abgelehnt" ? X.note["op-abgelehnt"] : X.buildOn));
+    if (ctx.collab) body.push(h("p", { class: "hint center", role: "status", key: "collab" }, roomIcon(ctx.raum && ctx.raum.step === "build" ? "wait" : "build", { size: 18 }), " ", ctx.raum && ctx.raum.step === "build" ? X.buildWait : ctx.note === "op-abgelehnt" ? X.note["op-abgelehnt"] : X.buildOn));
   } else if (L === "card.share") {
     body = [stage(preview, {}, tree)];
     panel.push(ctx.link ? linkBox(X, ctx.link, ctx, dispatch) : h("p", { class: "warn", role: "alert" }, X.linkTooLong));
@@ -429,10 +430,10 @@ export function view(state, dispatch, env = {}) {
   } else if (L === "receive.reject") {
     body = [h("div", { class: "notice" }, h("h2", { class: "t-title" }, X.rejectTitle), h("p", { class: "warn", role: "alert", "data-reason": ctx.reason }, X.reasons[ctx.reason] || (ctx.reason === "frei-gesperrt" ? ft(ctx.lang, "deck_gone") : ctx.reason === "frei-ungeprueft" ? ft(ctx.lang, "deck_nocheck") : ctx.reason === "frei-geaendert" ? ft(ctx.lang, "frei_changed") : ctx.reason)), h("p", null, X.rejectAsk))];
   } else if (L === "receive.hold") {
-    body = [h("div", { class: "notice" }, h("h2", { class: "t-title" }, X.holdTitle), h("p", { role: "status" }, X.holdText))];
+    body = [h("div", { class: "notice" }, h("h2", { class: "t-title", role: "status" }, roomIcon("wait"), " ", X.holdTitle))];
   } else if (L === "receive.next") {
     const inc = ctx.incoming, c = cardOf(inc.cardId);
-    body = [h("div", { class: "notice" }, h("h2", { class: "t-title" }, X.nextTitle), h("p", { class: "lede plain" }, title(c, ctx.lang, inc.params)), h("p", null, inc.build ? X.buildText : X.nextText))];
+    body = [h("div", { class: "notice" }, h("h2", { class: "t-title" }, roomIcon(inc.build ? "build" : "next"), " ", inc.build ? X.buildTitle : X.nextTitle), h("p", { class: "lede plain" }, title(c, ctx.lang, inc.params)))];
   } else if (L === "receive.live" || L === "receive.wait") {
     const r = ctx.raum || {};
     body = [h("div", { class: "notice" }, h("h2", { class: "t-title" }, X.liveInvite),
