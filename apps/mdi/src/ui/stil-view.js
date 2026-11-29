@@ -118,7 +118,7 @@ function counters(ctx, K, lang) {
 function topup(ctx, K, dispatch) {
   const st = ctx.konto.st, r = ctx.konto.redeem;
   if (!st || !st.karte || !st.karte.voucher) return null;
-  const msg = ctx.konto.redeeming ? K.topBusy : r ? (r.ok ? (r.added ? fmt(K.topOk, { n: r.added }) : K.topPlan) : K.topErr[r.error] || K.topErr.server) : "";
+  const msg = ctx.konto.redeeming ? K.topBusy : r ? (r.ok ? (r.plan ? fmt(K.topPlanBis, { p: (K.planName && K.planName[r.plan.id]) || r.plan.id, d: date(r.plan.bis, ctx.lang) }) : r.added ? fmt(K.topOk, { n: r.added }) : K.topPlan) : K.topErr[r.error] || K.topErr.server) : "";
   return h("form", { class: "topup", key: "topup", role: "group", "aria-labelledby": "top-h", on: { submit: (e) => { e.preventDefault(); dispatch({ type: "REDEEM" }); } } },
     h("h3", { class: "t-label", id: "top-h" }, K.top),
     h("label", { for: "k-voucher" }, K.topCode),

@@ -208,12 +208,14 @@ export function createApi(deps) {
     return r.status === 200 ? fail("server", 200) : common(r.status, r.body);
   }
 
-  /** POST /api/duell/credit/redeem { code } -> { ok, added, credit } | Fehler off|login|unknown|limit */
+  /** POST /api/duell/credit/redeem { code } -> { ok, added, credit, plan? } | Fehler off|login|unknown|limit */
   async function redeem(code) {
     const r = await post("/credit/redeem", { code: String(code || "").trim() });
     if (!r.status) return r;
     const b = isObj(r.body) ? r.body : {};
-    if (r.status === 200 && b.ok === true && int(b.added) !== null && int(b.credit) !== null) return { ok: true, added: b.added, credit: b.credit };
+    // Plan-Gutschein (Wrapper lib/duell-plan.mjs): added 0 und plan { id, bis }; nur gepruefte Werte gehen weiter
+    const plan = isObj(b.plan) && /^[a-z][a-z0-9-]{1,23}$/.test(String(b.plan.id)) && typeof b.plan.bis === "string" && /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(b.plan.bis) ? { id: b.plan.id, bis: b.plan.bis } : null;
+    if (r.status === 200 && b.ok === true && int(b.added) !== null && int(b.credit) !== null) return { ok: true, added: b.added, credit: b.credit, ...(plan ? { plan } : {}) };
     if (["off", "login", "unknown", "limit"].includes(b.error)) return fail(b.error, r.status);
     return fail("server", r.status);
   }

@@ -79,48 +79,49 @@ async function profil(plan, auftraege = ok({ auftraege: [] })) {
   s = go(s, { type: "STATUS", result: await api.status(REC.device) });
   s = go(s, { type: "STIL" }); assert.equal(leaf(s), "stil.start");
   assert.ok(s.effects.some((e) => e.type === "gh.get"), "Profil offen -> Guthaben wird beim Server erfragt");
-  assert.ok(txt(s).includes("Guthaben wird geladen …"), "ehrlicher Ladehinweis");
+  assert.ok(txt(s).includes("Lädt …"), "ehrlicher Ladehinweis");
   return go(s, { type: "GH", plan, auftraege });
 }
 const planOk = async (b) => ok(b);
 
-test("Profil: Mein Guthaben zeigt die Zahlen des Servers; ohne Preis keine Plan-Auswahl, kein Kauf, kein „Bald“", async () => {
+
+test("Profil: Mein Guthaben zeigt Icon + Zahl + Wort; keine Kauf- oder Abo-Oberflaeche, keine Emoji als Icons", async () => {
   const s = await profil(await planOk(PLAN_FREI));
   const t = txt(s);
-  assert.ok(t.includes("💳 Mein Guthaben")); assert.ok(t.includes("Du kannst noch 4 Karten bauen.")); assert.ok(t.includes("Frei: 3 von 5 Karten übrig."));
-  assert.ok(!t.includes("Pläne"), "keine Plan-Auswahl ohne Preis");
-  assert.ok(!/Bald|Soon|kaufen|buy/i.test(t), "kein Bald-Chip, kein Kauf-Knopf");
+  assert.ok(t.includes("Mein Guthaben")); assert.ok(t.includes('"g-num"')); assert.ok(t.includes("3/5")); assert.ok(t.includes("Karten frei"));
+  assert.ok(t.includes('"svg"'), "Icons aus src/ui/icons.js");
+  assert.ok(!/💳|🎟️|⏸️|🔨|✅|❌|🧩|⏳|📝/u.test(t), "keine Emoji als Bedien- oder Status-Icons");
+  assert.ok(!/Pläne|Bald|Soon|kaufen|buy|kündbar|Abo/i.test(t), "keine Kauf-/Abo-Oberflaeche");
   assert.ok(t.includes("Gutschein-Code"), "Gutschein einloesen ist da (gutschein: true)");
-  assert.ok(t.includes("Noch keine Aufträge."));
+  assert.ok(t.includes("Noch keine"));
 });
 
-test("Profil: leeres Kontingent nennt die echten Wege; Plaene nur mit Preis, ruhig als Liste ohne Knopf", async () => {
+test("Profil: leeres Kontingent nennt den echten Weg; Plaene mit Preis erscheinen trotzdem nicht (Pflichtangaben fehlen)", async () => {
   const leer = { ...PLAN_FREI, kontingent: { ...PLAN_FREI.kontingent, verbraucht: 5, rest: 0 }, guthaben: 0, karten: 0, heute: { rest: 0, max: 20, voll: true } };
   let t = txt(await profil(await planOk(leer)));
-  assert.ok(t.includes("Gerade ist keine Karte frei.")); assert.ok(t.includes("🎟️ Mehr Karten: Gutschein einlösen.")); assert.ok(!t.includes("Plan nehmen"));
-  assert.ok(t.includes("⏸️ Heute voll – morgen wieder."));
+  assert.ok(t.includes("0/5")); assert.ok(t.includes("Mehr Karten: Gutschein einlösen")); assert.ok(t.includes("Heute voll – morgen wieder"));
   const mitPreis = { ...leer, plaene: [{ id: "plus", karten: 30, gleichzeitig: 2, preis: { cent: 499, waehrung: "EUR", periode: "monat" } }] };
-  const s = await profil(await planOk(mitPreis));
-  t = txt(s);
-  assert.ok(t.includes("Gutschein einlösen oder Plan nehmen.")); assert.ok(t.includes("Pläne")); assert.match(t, /Plus: 30 Karten im Monat · 4,99\s€ im Monat/);
-  const btns = JSON.stringify(view(s, () => {})).match(/data-plan/g) || [];
-  assert.equal(btns.length, 1, "ein Listeneintrag, kein Knopf");
+  t = txt(await profil(await planOk(mitPreis)));
+  assert.ok(!/data-plan|4,99|Pläne/.test(t), "kein Angebot ohne Anbieter, AGB und Widerruf");
+  t = txt(await profil(await planOk({ ...leer, gutschein: false })));
+  assert.ok(t.includes("Keine Karte frei")); assert.ok(!t.includes("Gutschein einlösen"), "kein Weg, den es nicht gibt");
 });
 
-test("Profil: Plan mit Ablauf; Meine Auftraege mit Status als Text (nicht nur Farbe)", async () => {
+test("Profil: Plan mit Ablauf; Meine Auftraege mit Status als Icon + Wort (nicht nur Farbe)", async () => {
   const plus = { ...PLAN_FREI, plan: { id: "plus", bis: "2026-12-29T00:00:00.000Z", abgelaufenAm: null }, kontingent: { art: "plan", gesamt: 30, verbraucht: 1, rest: 29, periode: "monat" }, karten: 30 };
   const t = txt(await profil(await planOk(plus), ok(AUFTRAEGE)));
-  assert.ok(t.includes("Plan Plus: 29 von 30 Karten diesen Monat.")); assert.ok(t.includes("Plan läuft bis 29. Dezember 2026."));
-  assert.ok(t.includes("Segelboot gegen Piraten · ✅ Fertig · 1 Guthaben abgebucht"));
-  assert.ok(t.includes("Quiz · ❌ Nicht geklappt · Nichts abgebucht"));
+  assert.ok(t.includes("29/30")); assert.ok(t.includes("Plus · Monat")); assert.ok(t.includes("Plan bis 29. Dezember 2026"));
+  assert.ok(t.includes("Fertig")); assert.ok(t.includes("Segelboot gegen Piraten · 1 abgebucht"));
+  assert.ok(t.includes("Nicht geklappt")); assert.ok(t.includes("Quiz · nichts abgebucht"));
+  assert.ok(t.includes('"data-status":"fertig"'));
   const ab = await profil(await planOk({ ...PLAN_FREI, plan: { id: "frei", bis: null, abgelaufenAm: "2026-11-20T00:00:00.000Z" } }));
-  assert.ok(txt(ab).includes("Plan endete am 20. November 2026. Dein Guthaben bleibt."), "Ablauf wird gesagt, nichts verfaellt still");
+  assert.ok(txt(ab).includes("Plan endete 20. November 2026"), "Ablauf wird gesagt, nichts verfaellt still");
 });
 
 test("Profil: Server nicht erreichbar -> ehrlicher Hinweis statt erfundener Zahlen", async () => {
   const t = txt(await profil({ status: 503, body: { error: "off" } }, { ok: false, error: "netz" }));
-  assert.ok(t.includes("Guthaben gerade nicht abrufbar.")); assert.ok(t.includes("Aufträge gerade nicht abrufbar."));
-  assert.ok(!t.includes("Du kannst noch"));
+  assert.equal((t.match(/Gerade nicht abrufbar/g) || []).length, 2);
+  assert.ok(!t.includes("Karten frei"));
 });
 
 test("Nach dem Einloesen eines Gutscheins liest das Profil das Guthaben neu (kein veralteter Stand)", async () => {
@@ -128,4 +129,16 @@ test("Nach dem Einloesen eines Gutscheins liest das Profil das Guthaben neu (kei
   s = go(s, { type: "REDEEMED", result: { ok: true, added: 0, credit: 1 } });
   assert.ok(s.effects.some((e) => e.type === "gh.get"));
   assert.ok(txt(s).includes("Gutschein eingelöst."), "Plan-Gutschein (added 0) sagt nicht „0 Karten“");
+});
+
+test("Plan-Gutschein: die App prueft die Plan-Angabe und sagt Plan + Ende (nie „0 Karten aufgeladen“)", async () => {
+  const bis = "2026-12-29T10:00:00.000Z";
+  let r = await rig({ "/api/duell/credit/redeem": [200, { ok: true, added: 0, plan: { id: "plus", bis }, credit: 0 }] }).api.redeem("PLAN-1");
+  assert.deepEqual(r, { ok: true, added: 0, credit: 0, plan: { id: "plus", bis } });
+  r = await rig({ "/api/duell/credit/redeem": [200, { ok: true, added: 5, plan: { id: "<x>", bis: "morgen" }, credit: 5 }] }).api.redeem("X-1");
+  assert.equal(r.plan, undefined, "ungueltige Plan-Angabe wird verworfen");
+  let s = await profil(ok(PLAN_FREI));
+  s = go(s, { type: "REDEEMED", result: { ok: true, added: 0, credit: 0, plan: { id: "plus", bis } } });
+  assert.ok(s.effects.some((e) => e.type === "gh.get"), "Guthaben neu lesen: der Plan steht dann in „Mein Guthaben“");
+  assert.ok(txt(s).includes("Plan Plus bis 29. Dezember 2026."));
 });
