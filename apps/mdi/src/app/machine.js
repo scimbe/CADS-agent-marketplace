@@ -8,7 +8,8 @@ import * as S from "../contract/session.js";
 import { cardOf, modesOf, validParams } from "../cards/index.js";
 import { encode } from "./link.js";
 import { sha256 } from "../contract/sdk.js";
-import { paramsForLink, defaults, travelsOnly } from "../contract/fields.js";
+import { paramsForLink, defaults, travelsOnly, travel } from "../contract/fields.js";
+import * as CO from "./collab.js";
 import { kontoRegion, stilState, kontoGuards, kontoActions, kontoContext } from "./konto-chart.js";
 import { FEATURES } from "./features.js";
 import { playOf } from "../contract/modes.js";
@@ -66,6 +67,8 @@ export const chart = {
                 MODE: { actions: ["setMode"] }, SEAT: { actions: ["setSeat"] }, LEVEL: { actions: ["setLevel"] },
                 SLOW: { actions: ["setSlow"] },
                 CUSTOMIZE: T("inhalt.card.customize"),
+                // Zusammen bauen (Raum zu zweit): Gastgeber laedt in den Editor ein, beide aendern dieselben Parameter
+                BUILD: { target: T("inhalt.card.customize"), cond: "buildRoom", actions: ["startCollabHost"] },
                 GO: [
                   { target: T("inhalt.card.rt"), cond: "goRt", actions: ["startRt"] },
                   { target: T("inhalt.card.share"), cond: "goStaticLink" },
@@ -83,10 +86,17 @@ export const chart = {
             customize: {
               initial: "bubbles",
               // Blasen-Muster: Pinsel blendet die Blasen aus/ein, Ziehen merkt die Lage je Kartenart (beides auf dem Geraet)
-              on: { BLASEN: { actions: ["toggleBlasen"] }, BLASE_LAGE: { cond: "lageOk", actions: ["setBlaseLage"] } },
+              on: {
+                BLASEN: { actions: ["toggleBlasen"] }, BLASE_LAGE: { cond: "lageOk", actions: ["setBlaseLage"] },
+                PEER_OP: { cond: "collabOn", actions: ["applyOps"] },
+                PEER_READY: { cond: "collabHostWaiting", actions: ["clearRoomStep", "sendFullOps"] },
+                // Partner weg (z. B. Einladung zum Mitbauen abgelehnt): gemeinsames Bauen endet ehrlich, Editor bleibt
+                LIVE_DOWN: { cond: "collabHostWaiting", actions: ["endCollab", "raumGone"] }
+              },
               states: {
-                bubbles: { on: { BUBBLE: { target: T("inhalt.card.customize.dialog"), cond: "partExists", actions: ["setPart"] }, DONE: T("inhalt.card.view"), BACK: T("inhalt.card.view") } },
-                dialog: { on: { PARAM: { actions: ["setParam"] }, CLOSE: T("inhalt.card.customize.bubbles"), BACK: T("inhalt.card.customize.bubbles") } }
+                // Gast beim Zusammenbauen: Fertig heisst warten, bis der Gastgeber die Karte startet (er waehlt)
+                bubbles: { on: { BUBBLE: { target: T("inhalt.card.customize.dialog"), cond: "partExists", actions: ["setPart"] }, DONE: [{ target: T("inhalt.receive.hold"), cond: "collabGuest", actions: ["endCollab"] }, { target: T("inhalt.card.view"), actions: ["endCollab"] }], BACK: [{ target: T("inhalt.receive.hold"), cond: "collabGuest", actions: ["endCollab"] }, { target: T("inhalt.card.view"), actions: ["endCollab"] }] } },
+                dialog: { on: { PARAM: [{ cond: "collabOn", actions: ["setParam", "collabSend"] }, { actions: ["setParam"] }], CLOSE: T("inhalt.card.customize.bubbles"), BACK: T("inhalt.card.customize.bubbles") } }
               }
             },
             share: { entry: ["makeCardLink", "autoShare"], on: { SHARE: { actions: ["share"] }, SENT: { actions: ["markSent"] }, BACK: T("inhalt.card.view"), DONE: T("inhalt.card.view") } },
@@ -230,7 +240,7 @@ export const chart = {
             reject: { on: { DONE: { target: T("inhalt.shelf"), actions: ["dropIncoming"], raise: "LEAVE" } } },
             // Raum ueber Karten (Gast): warten auf die naechste Karte; angekuendigte Karte annehmen oder gehen (BACK = LEAVE)
             hold: { on: { LIVE_DOWN: { target: T("inhalt.receive.reject"), actions: ["roomLost"] } } },
-            next: { on: { ACCEPT: { target: T("inhalt.receive.wait"), actions: ["sendReady"] }, LIVE_DOWN: { target: T("inhalt.receive.reject"), actions: ["roomLost"] } } },
+            next: { on: { ACCEPT: [{ target: T("inhalt.card.customize"), cond: "incomingBuild", actions: ["joinBuild", "sendReady"] }, { target: T("inhalt.receive.wait"), actions: ["sendReady"] }], LIVE_DOWN: { target: T("inhalt.receive.reject"), actions: ["roomLost"] } } },
             live: { on: { ACCEPT: { target: T("inhalt.receive.wait"), raise: (ctx) => ({ type: "JOIN_LIVE", token: ctx.incoming.token }) } } },
             wait: {
               on: {
@@ -274,6 +284,12 @@ function variantParams(ctx, ev) {
 
 export const AUTO_MS = 20000;
 
+// Zusammen bauen: Felder, die gemeinsam geaendert werden duerfen = Felder, die im Link reisen (yes/ref); Fotos auf dem
+// Geraet (media.local) und Geheimnisse (secret) nie. Akteur aus der Entropie des Ereignisses (kein Spielzufall).
+function collabKeys(c) { return Object.entries(c.manifest.params.properties || {}).filter(([, prop]) => ["yes", "ref"].includes(travel(prop).link)).map(([k]) => k); }
+function actorOf(ev) { return String(ev.rand && ev.rand[0] || "").replace(/[^a-z0-9]/g, "").slice(-12).padStart(4, "0"); }
+function collabEmit(list, emit) { for (const o of CO.chunk(list)) emit({ type: "peer", msg: { t: "op", o } }); }
+
 export const guards = {
   cardExists: (ctx, ev) => !!cardOf(ev.id),
   // Raum ueber Karten (zu zweit): Rolle aus fxInvite/fxAccept, verbunden laut Region raum
@@ -282,6 +298,11 @@ export const guards = {
   openInRoom: (ctx, ev, inState) => guards.cardExists(ctx, ev) && guards.roomHost(ctx, ev, inState),
   goRoom: (ctx, ev, inState) => ctx.mode === "live" && guards.roomHost(ctx, ev, inState) && G.card(ctx).manifest.players.max <= 2,
   awaitingReady: (ctx) => !!ctx.raum && ctx.raum.step === "card",
+  buildRoom: (ctx, ev, inState) => guards.roomHost(ctx, ev, inState) && G.card(ctx).manifest.players.max <= 2 && collabKeys(G.card(ctx)).length > 0,
+  collabOn: (ctx, ev, inState) => !!ctx.collab && ctx.collab.card === ctx.cardId && inState("raum.verbunden"),
+  collabGuest: (ctx, ev, inState) => !!ctx.collab && guards.roomGuest(ctx, ev, inState),
+  collabHostWaiting: (ctx, ev, inState) => !!ctx.collab && !!ctx.raum && ctx.raum.step === "build" && guards.roomHost(ctx, ev, inState),
+  incomingBuild: (ctx) => !!ctx.incoming && ctx.incoming.build === true,
   readyStatic: (ctx, ev, inState) => guards.awaitingReady(ctx) && guards.roomHost(ctx, ev, inState) && G.card(ctx).manifest.mode === "static",
   readyHello: (ctx, ev, inState) => guards.awaitingReady(ctx) && guards.roomHost(ctx, ev, inState),
   nextCardOk: (ctx, ev, inState) => {
@@ -588,7 +609,37 @@ export const actions = {
   roomLiveMode: (ctx) => (modesOf(G.card(ctx), ctx.variant).includes("live") ? { ...ctx, mode: "live", note: null } : ctx),
   announceCard: (ctx, ev, emit) => { const c = G.card(ctx); emit({ type: "peer", msg: { t: "card", c: c.manifest.id, v: c.manifest.version, p: G.peerParams(ctx) } }); return { ...actions.endGame(ctx), raum: { ...ctx.raum, step: "card", error: null } }; },
   raumGone: (ctx) => ({ ...ctx, raum: { ...(ctx.raum || {}), step: null, error: "partner-weg" } }),
-  takeNextCard: (ctx, ev) => ({ ...actions.endGame(ctx), mode: "live", reason: null, incoming: { ok: true, kind: "card", cardId: ev.msg.c, params: ev.msg.p }, raum: { ...ctx.raum, step: null } }),
+  takeNextCard: (ctx, ev) => ({ ...actions.endGame(ctx), collab: null, mode: "live", reason: null, incoming: { ok: true, kind: "card", cardId: ev.msg.c, params: ev.msg.p, build: ev.msg.b === 1 }, raum: { ...ctx.raum, step: null } }),
+  // ---- Zusammen bauen (src/app/collab.js): nur reisende Felder (keine Fotos, keine Geheimnisse) ----
+  startCollabHost: (ctx, ev, emit) => {
+    const c = G.card(ctx), keys = collabKeys(c), p = G.paramsOf(ctx), mine = {};
+    for (const k of keys) if (k in p) mine[k] = p[k];
+    emit({ type: "peer", msg: { t: "card", c: c.manifest.id, v: c.manifest.version, p: G.peerParams(ctx), b: 1 } });
+    return { ...ctx, part: null, collab: { card: ctx.cardId, st: CO.seed(CO.init(actorOf(ev)), mine) }, raum: { ...ctx.raum, step: "build", error: null } };
+  },
+  joinBuild: (ctx, ev) => {
+    const inc = ctx.incoming, c = cardOf(inc.cardId);
+    return { ...ctx, cardId: inc.cardId, variant: null, part: null, params: { ...ctx.params, [inc.cardId]: { ...defaults(c.manifest.params), ...inc.params } }, mode: "live", seat: 0, incoming: null, collab: { card: inc.cardId, st: CO.init(actorOf(ev)) } };
+  },
+  sendFullOps: (ctx, ev, emit) => { collabEmit(CO.ops(ctx.collab.st), emit); return ctx; },
+  collabSend: (ctx, ev, emit) => {
+    if (ctx.paramError || !collabKeys(G.card(ctx)).includes(ev.key)) return ctx;
+    const r = CO.local(ctx.collab.st, ev.key, G.paramsOf(ctx)[ev.key]);
+    collabEmit([r.op], emit);
+    return { ...ctx, collab: { ...ctx.collab, st: r.st } };
+  },
+  applyOps: (ctx, ev) => {
+    const c = G.card(ctx), keys = collabKeys(c), base0 = defaults(c.manifest.params);
+    let st = ctx.collab.st, p = G.paramsOf(ctx), bad = 0;
+    for (const op of ev.msg.o) {
+      const r = CO.apply(st, op, (k, v) => keys.includes(k) && validParams(ctx.cardId, v === undefined ? CO.values({ fields: { [k]: { d: true } } }, p, base0) : { ...p, [k]: v }));
+      if (!r.ok) { bad++; continue; }
+      st = r.st; p = CO.values(st, p, base0);
+    }
+    // abgelehnte Ops werden nicht still verschluckt: Hinweis fuer die Anzeige (der Rest gilt, jede Op steht fuer sich)
+    return { ...ctx, collab: { ...ctx.collab, st }, params: { ...ctx.params, [ctx.cardId]: p }, note: bad ? "op-abgelehnt" : ctx.note };
+  },
+  endCollab: (ctx) => (ctx.collab ? { ...ctx, collab: null } : ctx),
   sendReady: (ctx, ev, emit) => { emit({ type: "peer", msg: { t: "ready" } }); return ctx; },
   clearRoomStep: (ctx) => ({ ...ctx, raum: { ...ctx.raum, step: null } }),
   roomLost: (ctx) => ({ ...ctx, incoming: null, reason: "partner-weg" }),

@@ -1,7 +1,7 @@
 // Ansicht = reine Funktion des Statechart-Zustands (gegen A2). Was sichtbar ist, entscheidet nur matches()/ctx;
 // CSS kennt nur Darstellung. Je Zustand hoechstens eine Hauptaktion, hoechstens drei Nebenaktionen (04-ux/disclosure).
 import { h } from "./dom.js";
-import { machine } from "../app/machine.js";
+import { machine, guards as MG } from "../app/machine.js";
 import { texts, fmt } from "../app/texts.js";
 import { cardOf, ORDER, modesOf, manifestOf } from "../cards/index.js";
 import { playOf } from "../contract/modes.js";
@@ -57,6 +57,7 @@ export function actionsOf(state) {
       // Strang K: Robot (eigene Karte daraus) fuer jede Karte mit Adapter; Melden fuer eine freie Karte mit Siegel
       if (typeof c.toFree === "function") sec.push(a("robot", ft(ctx.lang, "create_robot_h"), "ROBOT"));
       if (ctx.cardId === "frei" && G.paramsOf(ctx).seal) sec.push(a("melden", ft(ctx.lang, "deck_report"), "MELDEN"));
+      if (MG.buildRoom(ctx, {}, (p) => state.config.includes(p))) sec.push(a("build", X.build, "BUILD"));   // Strang kanal
       return { primary: duoOf(c, ctx) ? null : a("go", c.manifest.mode === "static" ? X.goSend : X.go, "GO"), secondary: sec };
     }
     case "card.customize.bubbles": return { primary: a("done", X.done, "DONE"), secondary: [] };
@@ -90,7 +91,7 @@ export function actionsOf(state) {
       return { primary: a("accept", ctx.incoming && ctx.incoming.kind === "card" ? X.acceptCard : ctx.incoming && ctx.incoming.kind === "ghost" ? X.ghostFor : X.acceptGame, "ACCEPT"), secondary: [a("decline", X.decline, "BACK")] }; }
     case "receive.live": return { primary: a("accept", X.acceptGame, "ACCEPT"), secondary: [a("decline", X.decline, "BACK")] };
     case "receive.reject": return { primary: a("to-shelf", X.toShelf, "DONE"), secondary: [] };
-    case "receive.next": return { primary: a("accept", X.acceptNext, "ACCEPT"), secondary: [a("decline", X.leaveNext, "BACK")] };
+    case "receive.next": return { primary: a("accept", ctx.incoming && ctx.incoming.build ? X.acceptBuild : X.acceptNext, "ACCEPT"), secondary: [a("decline", X.leaveNext, "BACK")] };
     case "receive.hold": return { primary: null, secondary: [a("decline", X.leaveRoom, "BACK")] };
     default: return { primary: null, secondary: [] }; // hand, turn (das Spiel selbst ist die Handlung), wait
   }
@@ -319,6 +320,8 @@ export function view(state, dispatch, env = {}) {
   } else if (L.startsWith("card.customize")) {
     // Blasen-Muster: Pinsel (ein/aus) ueber der Karte, Blasen als Ebene darueber (bubbleLayer unten), Hinweis darunter
     body = [h("div", { class: "bubble-tools", key: "btools" }, bubbleToggle(ctx, X, dispatch)), stage(preview, { class: "stage editing" }, tree), h("p", { class: "hint center", key: "bhint" }, ctx.pref.blasen.aus ? X.bubblesOffHint : X.bubblesHint)];
+    // Strang kanal: Zusammen bauen – Stand als Text (role=status), abgelehnte Partner-Aenderung ehrlich nennen
+    if (ctx.collab) body.push(h("p", { class: "hint center", role: "status", key: "collab" }, ctx.raum && ctx.raum.step === "build" ? X.buildWait : ctx.note === "op-abgelehnt" ? X.note["op-abgelehnt"] : X.buildOn));
   } else if (L === "card.share") {
     body = [stage(preview, {}, tree)];
     panel.push(ctx.link ? linkBox(X, ctx.link, ctx, dispatch) : h("p", { class: "warn", role: "alert" }, X.linkTooLong));
@@ -419,7 +422,7 @@ export function view(state, dispatch, env = {}) {
     body = [h("div", { class: "notice" }, h("h2", { class: "t-title" }, X.holdTitle), h("p", { role: "status" }, X.holdText))];
   } else if (L === "receive.next") {
     const inc = ctx.incoming, c = cardOf(inc.cardId);
-    body = [h("div", { class: "notice" }, h("h2", { class: "t-title" }, X.nextTitle), h("p", { class: "lede plain" }, title(c, ctx.lang, inc.params)), h("p", null, X.nextText))];
+    body = [h("div", { class: "notice" }, h("h2", { class: "t-title" }, X.nextTitle), h("p", { class: "lede plain" }, title(c, ctx.lang, inc.params)), h("p", null, inc.build ? X.buildText : X.nextText))];
   } else if (L === "receive.live" || L === "receive.wait") {
     const r = ctx.raum || {};
     body = [h("div", { class: "notice" }, h("h2", { class: "t-title" }, X.liveInvite),

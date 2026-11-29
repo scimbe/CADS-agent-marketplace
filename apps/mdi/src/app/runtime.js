@@ -15,7 +15,7 @@ import { depthOk } from "../contract/equal.js";
 import { decode } from "./link.js";
 import { kontoSaved } from "./konto-chart.js";
 
-const EVENT_OF = { hello: "HELLO", join: "JOIN", start: "START", in: "PEER_IN", show: "SHOW", bye: "LIVE_DOWN", again: "PEER_AGAIN", void: "PEER_VOID", card: "PEER_CARD", ready: "PEER_READY" };
+const EVENT_OF = { hello: "HELLO", join: "JOIN", start: "START", in: "PEER_IN", show: "SHOW", bye: "LIVE_DOWN", again: "PEER_AGAIN", void: "PEER_VOID", card: "PEER_CARD", ready: "PEER_READY", op: "PEER_OP" };
 // Echtzeit-Nachrichten gehen direkt an die laufende Sitzung, nicht durch die Statechart (60–120 je Sekunde)
 const RT_MSG = new Set(["rt", "rh", "rs", "pause", "resume"]);
 
