@@ -46,10 +46,12 @@ export function sperrTreffer(text, liste, { gemeinPruefen = true } = {}) {
         const c = ws.slice(i, i + n).join("");
         if (c === e.s) { best = { name: e.n, art: "TREFFER", wort: ws.slice(i, i + n).join(" ") }; break; }
         if (e.gemein) continue;
-        if (n === 1 && e.s.length >= 6 && c.length > e.s.length && c.includes(e.s)) { best = { name: e.n, art: "TREFFER", wort: c }; break; }
-        if (e.s.length >= 5 && n <= k && Math.abs(c.length - e.s.length) <= 1 && !(liste.erlaubt && liste.erlaubt.has(c))) {
+        if (n === 1 && e.s.length >= 6 && c.length > e.s.length && c.includes(e.s) && !(liste.erlaubt && liste.erlaubt.has(c))) { best = { name: e.n, art: "TREFFER", wort: c }; break; }
+        // Fast-Treffer: gleicher Anfangsbuchstabe (Verschreiber aendern selten den ersten), Laenge +-1, Abstand 1 (Abstand 2 nur
+        // fuer lange Namen ab 10 Zeichen), nie ein gewoehnliches Wort aus "erlaubt" (de/en, z. B. switch ~ Twitch, pictures ~ Pictureka)
+        if (e.s.length >= 5 && n <= k && c[0] === e.s[0] && Math.abs(c.length - e.s.length) <= 1 && !(liste.erlaubt && (liste.erlaubt.has(c) || ws.slice(i, i + n).some((w) => liste.erlaubt.has(w))))) {
           const d = lev(c, e.s, 2);
-          if (d <= (e.s.length >= 8 && n === 1 && k === 1 ? 2 : 1)) { best = best || { name: e.n, art: "FAST", wort: ws.slice(i, i + n).join(" ") }; }
+          if (d <= (e.s.length >= 10 ? 2 : 1)) { best = best || { name: e.n, art: "FAST", wort: ws.slice(i, i + n).join(" ") }; }
         }
       }
     }
