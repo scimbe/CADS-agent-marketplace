@@ -51,6 +51,7 @@ export const CODE_HASH = {
   "zug-auftrag": "c934a76931330f6fcebba9a48ee39766",
   "zug-auktion": "2686d82cb0dc51403ff5f7079435831e",
   "zug-blitz": "3d3a638e1ccfbb8fdcee9c4f5a6f49a3",
+  "zug-echo": "168cc95c0daa045b3930fac0a0518b75",
   "zug-einig": "68b4a317dd93c03050eaf6ba4a95df82",
   "zug-einkauf": "f04d88a54921d01ed4aa23f3549ec090",
   "zug-gutschein": "36307425e0f916cf430c8ae4c1c4a892",
