@@ -352,6 +352,50 @@
           }
         }
       }
+    },
+    {
+      "additionalProperties": false,
+      "required": [
+        "t",
+        "n",
+        "e"
+      ],
+      "properties": {
+        "t": {
+          "const": "nm"
+        },
+        "n": {
+          "type": "string",
+          "maxLength": 16,
+          "pattern": "^[^\\u0000-\\u001f\\u007f<>]*$"
+        },
+        "e": {
+          "type": "string",
+          "maxLength": 16
+        }
+      }
+    },
+    {
+      "additionalProperties": false,
+      "required": [
+        "t",
+        "e"
+      ],
+      "properties": {
+        "t": {
+          "const": "re"
+        },
+        "e": {
+          "enum": [
+            "👍",
+            "😂",
+            "😮",
+            "❤️",
+            "🎉",
+            "🤔"
+          ]
+        }
+      }
     }
   ],
   "$defs": {

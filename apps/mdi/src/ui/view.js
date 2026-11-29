@@ -1,7 +1,7 @@
 // Ansicht = reine Funktion des Statechart-Zustands (gegen A2). Was sichtbar ist, entscheidet nur matches()/ctx;
 // CSS kennt nur Darstellung. Je Zustand hoechstens eine Hauptaktion, hoechstens drei Nebenaktionen (04-ux/disclosure).
 import { h } from "./dom.js";
-import { machine, guards as MG } from "../app/machine.js";
+import { machine, guards as MG, REACTIONS } from "../app/machine.js";
 import { texts, fmt } from "../app/texts.js";
 import { cardOf, ORDER, modesOf, manifestOf } from "../cards/index.js";
 import { playOf } from "../contract/modes.js";
@@ -27,6 +27,15 @@ export function leaf(state) {
 }
 // Raum ueber Karten (Strang kanal): verbunden und Gastgeber zu zweit – dann bleibt der Raum nach dem Partie-Ende offen
 function roomHostOf(state) { const r = state.ctx.raum; return state.config.includes("raum.verbunden") && !!r && r.role === "host" && !r.invites; }
+// Sitzname des Partners (t:"nm") als Text, nie als HTML (h setzt Textknoten); ohne Namen bleibt „Verbunden“
+function peerLabel(ctx, X) {
+  const ns = ctx.raum && ctx.raum.names ? Object.values(ctx.raum.names) : [];
+  return ns.length ? fmt(X.withPeer, { s: ns.map((x) => (x.e + " " + x.n).trim()).join(", ") }) : X.connected;
+}
+// Reaktionen (Strang kanal): feste Liste, je Knopf >= 44 px (Klasse re-btn), fuer alle Live-Karten im Raum
+function reactionRow(X, dispatch) {
+  return h("div", { class: "re-row", role: "group", "aria-label": X.react, key: "re-row" }, REACTIONS.map((e) => h("button", { type: "button", class: "re-btn", key: e, "data-act": "re", "aria-label": X.react + " " + e, on: { click: () => dispatch({ type: "REACT", e }) } }, e)));
+}
 function seatName(card, lang, seat) { const s = card.manifest.seats; return s ? (s[lang] || s.de)[seat] : String(seat + 1); }
 /** Name des Gewinners in der Ergebniszeile: was die Karte selbst nennt (status.names je Sprache, z. B. Dart „Bert“), sonst
  *  gegen den Computer der Computer, sonst der Sitzname des Manifests bzw. die Sitznummer (Befund A9 F8: „gewinnt: 2.“). */
@@ -274,7 +283,8 @@ export function view(state, dispatch, env = {}) {
   const head = h("header", { class: "bar" + (headBack ? "" : " bar-noback") + (fam ? " bar-fam" : ""), key: "bar", style: fam ? { "--hb": fam.color, "--hc": fam.ink } : null },
     headBack ? h("button", { type: "button", class: "icon", "aria-label": X.back, "data-act": "back", on: { click: () => dispatch({ type: "BACK" }) } }, "←") : h("span", { class: "icon-gap" }),
     h("h1", { class: "brand" + (homeR && !homeR.heading ? " home" : "") }, heading),
-    m("raum.verbunden") ? h("span", { class: "bar-end" }, h("span", { class: "badge", role: "status" }, X.connected),
+    m("raum.verbunden") ? h("span", { class: "bar-end" }, h("span", { class: "badge", role: "status" }, peerLabel(ctx, X)),
+      ctx.raum && ctx.raum.re ? h("span", { class: "re-pop", role: "status", "aria-label": X.reactFrom + " " + ctx.raum.re.e, key: "re" }, ctx.raum.re.e) : null,
       (L === "shelf" || L === "card.view") && roomHostOf(state) ? h("button", { type: "button", class: "h-headbtn", "aria-label": X.leaveRoom, "data-act": "leave-room", on: { click: () => dispatch({ type: "LEAVE" }) } }, "🚪") : null)
       // Board Meins: auf „Mein Regal“ selbst keine Kopfknoepfe, damit die Ueberschrift ungekuerzt bleibt
       : L === "shelf" && !(homeR && homeR.cls === "meins") ? h("span", { class: "bar-end" }, env.wide && homeR && (homeR.cls === "day" || homeR.cls === "regal") ? headSearch(state, dispatch) : null, schriftButton(state, dispatch), meinsButton(state, dispatch), h("button", { type: "button", class: "h-headbtn me", "aria-label": X.stilOpen, "data-act": "stil", on: { click: () => dispatch({ type: "STIL" }) } }, h("span", { class: "h-headbtn-i", "aria-hidden": "true" }, ctx.me.emoji), h("span", { class: "h-headbtn-t", "aria-hidden": "true" }, X.stil)))
@@ -431,6 +441,7 @@ export function view(state, dispatch, env = {}) {
       h("p", { class: "hint" }, X.ipHint))];
   }
 
+  if (m("raum.verbunden") && (L.startsWith("card.play") || L.startsWith("card.rt") || L === "card.lobby" || L === "card.customize.bubbles" || L.startsWith("receive."))) panel.push(reactionRow(X, dispatch));
   const actions = h("div", { class: "actions", key: "actions" },
     acts.primary ? btn(acts.primary, "primary") : null,
     acts.secondary.map((s) => btn(s, "secondary")));

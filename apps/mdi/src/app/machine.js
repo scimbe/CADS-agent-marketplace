@@ -14,7 +14,7 @@ import { kontoRegion, stilState, kontoGuards, kontoActions, kontoContext } from 
 import { FEATURES } from "./features.js";
 import { playOf } from "../contract/modes.js";
 import { HOST_PART_IDS } from "./host-parts.js";
-import { cleanPref } from "./konto.js";
+import { cleanPref, cleanMe, nickOk, EMOJI } from "./konto.js";
 
 const T = (p) => p; // Lesbarkeit: absolute Zielpfade
 const leaveIfLive = (ctx) => (ctx.mode === "live" ? { type: "LEAVE" } : null);
@@ -255,12 +255,19 @@ export const chart = {
     },
     raum: {
       initial: "allein",
+      // Sitzname (t:"nm") und kurze Reaktionen (t:"re") gelten fuer jede Live-Karte, unabhaengig vom Inhalt
+      on: {
+        PEER_NAME: { cond: "roomUp", actions: ["setPeerName"] },
+        PEER_RE: { cond: "roomUp", actions: ["setReaction"] },
+        REACT: { cond: "reactOk", actions: ["sendReaction"] },
+        RE_CLEAR: { actions: ["clearReaction"] }
+      },
       states: {
         allein: { on: { INVITE: { target: T("raum.einladen"), cond: "raumErlaubt", actions: ["fxInvite"] }, JOIN_LIVE: { target: T("raum.beitreten"), cond: "raumErlaubt", actions: ["fxAccept"] } } },
         einladen: { on: { LIVE_TOKEN: { actions: ["setToken"] }, LIVE_STEP: { actions: ["setStep"] }, LIVE_UP: T("raum.verbunden"), LIVE_FAIL: { target: T("raum.getrennt"), actions: ["setRaumError"] }, LEAVE: { target: T("raum.allein"), actions: ["fxClose"] } } },
         beitreten: { on: { LIVE_STEP: { actions: ["setStep"] }, LIVE_UP: T("raum.verbunden"), LIVE_FAIL: { target: T("raum.getrennt"), actions: ["setRaumError"] }, LEAVE: { target: T("raum.allein"), actions: ["fxClose"] } } },
         // INVITE im verbundenen Raum (z. B. Gruppenkarte): ehrlich neu einladen, der alte Kanal schliesst
-        verbunden: { on: { LIVE_DOWN: [{ cond: "groupGuestDown" }, { target: T("raum.getrennt") }], LIVE_TOKEN: { cond: "groupHostVacant", actions: ["setToken"] }, LEAVE: { target: T("raum.allein"), actions: ["fxClose"] }, INVITE: { target: T("raum.einladen"), cond: "raumErlaubt", actions: ["fxClose", "fxInvite"] } } },
+        verbunden: { entry: ["sendName"], on: { LIVE_DOWN: [{ cond: "groupGuestDown" }, { target: T("raum.getrennt") }], LIVE_TOKEN: { cond: "groupHostVacant", actions: ["setToken"] }, LEAVE: { target: T("raum.allein"), actions: ["fxClose"] }, INVITE: { target: T("raum.einladen"), cond: "raumErlaubt", actions: ["fxClose", "fxInvite"] } } },
         getrennt: { on: { LEAVE: { target: T("raum.allein"), actions: ["fxClose"] }, INVITE: { target: T("raum.einladen"), cond: "raumErlaubt", actions: ["fxClose", "fxInvite"] }, JOIN_LIVE: { target: T("raum.beitreten"), cond: "raumErlaubt", actions: ["fxClose", "fxAccept"] } } }
       }
     },
@@ -283,6 +290,9 @@ function variantParams(ctx, ev) {
 }
 
 export const AUTO_MS = 20000;
+/** Feste Reaktionsliste (Schema live: t:"re"); Reihenfolge = Reihenfolge der Knoepfe. */
+export const REACTIONS = ["👍", "😂", "😮", "❤️", "🎉", "🤔"];
+export const RE_MS = 3000;
 
 // Zusammen bauen: Felder, die gemeinsam geaendert werden duerfen = Felder, die im Link reisen (yes/ref); Fotos auf dem
 // Geraet (media.local) und Geheimnisse (secret) nie. Akteur aus der Entropie des Ereignisses (kein Spielzufall).
@@ -292,6 +302,8 @@ function collabEmit(list, emit) { for (const o of CO.chunk(list)) emit({ type: "
 
 export const guards = {
   cardExists: (ctx, ev) => !!cardOf(ev.id),
+  roomUp: (ctx, ev, inState) => inState("raum.verbunden"),
+  reactOk: (ctx, ev, inState) => inState("raum.verbunden") && REACTIONS.includes(ev.e),
   // Raum ueber Karten (zu zweit): Rolle aus fxInvite/fxAccept, verbunden laut Region raum
   roomHost: (ctx, ev, inState) => inState("raum.verbunden") && !!ctx.raum && ctx.raum.role === "host" && !ctx.raum.invites,
   roomGuest: (ctx, ev, inState) => inState("raum.verbunden") && !!ctx.raum && ctx.raum.role === "guest",
@@ -606,6 +618,21 @@ export const actions = {
   },
   fxAccept: (ctx, ev, emit) => { emit({ type: "live.accept", token: ev.token }); return { ...ctx, raum: { role: "guest", token: ev.token, step: null, error: null } }; },
   // ---- Raum ueber Karten (zu zweit) ----
+  // Eigener Sitzname aus dem lokalen Profil (konto.cleanMe: kurz, ohne Steuerzeichen/<>); leer = nur Emoji
+  sendName: (ctx, ev, emit) => { const me = cleanMe(ctx.me); emit({ type: "live.send", msg: { t: "nm", n: nickOk(me.nick) ? me.nick : "", e: EMOJI.includes(me.emoji) ? me.emoji : EMOJI[0] } }); return ctx; },
+  setPeerName: (ctx, ev) => {
+    const me = cleanMe({ nick: ev.msg.n, emoji: ev.msg.e });
+    const nm = { n: me.nick === ev.msg.n && nickOk(me.nick) ? me.nick : "", e: EMOJI.includes(ev.msg.e) ? ev.msg.e : EMOJI[0] };
+    return { ...ctx, raum: { ...ctx.raum, names: { ...((ctx.raum && ctx.raum.names) || {}), [ev.from === undefined ? 0 : ev.from]: nm } } };
+  },
+  sendReaction: (ctx, ev, emit) => { emit({ type: "live.send", msg: { t: "re", e: ev.e } }); emit({ type: "timer.start", id: "re", ms: RE_MS, ev: { type: "RE_CLEAR" } }); return { ...ctx, raum: { ...ctx.raum, re: { e: ev.e, mine: true } } }; },
+  setReaction: (ctx, ev, emit) => {
+    // Gastgeber einer Gruppe reicht die Reaktion an die anderen Gaeste weiter
+    if (ev.from !== undefined) emit({ type: "live.send", msg: ev.msg, except: ev.from });
+    emit({ type: "timer.start", id: "re", ms: RE_MS, ev: { type: "RE_CLEAR" } });
+    return { ...ctx, raum: { ...ctx.raum, re: { e: ev.msg.e, mine: false, from: ev.from === undefined ? 0 : ev.from } } };
+  },
+  clearReaction: (ctx) => (ctx.raum && ctx.raum.re ? { ...ctx, raum: { ...ctx.raum, re: null } } : ctx),
   roomLiveMode: (ctx) => (modesOf(G.card(ctx), ctx.variant).includes("live") ? { ...ctx, mode: "live", note: null } : ctx),
   announceCard: (ctx, ev, emit) => { const c = G.card(ctx); emit({ type: "peer", msg: { t: "card", c: c.manifest.id, v: c.manifest.version, p: G.peerParams(ctx) } }); return { ...actions.endGame(ctx), raum: { ...ctx.raum, step: "card", error: null } }; },
   raumGone: (ctx) => ({ ...ctx, raum: { ...(ctx.raum || {}), step: null, error: "partner-weg" } }),

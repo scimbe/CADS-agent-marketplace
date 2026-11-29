@@ -15,7 +15,7 @@ import { depthOk } from "../contract/equal.js";
 import { decode } from "./link.js";
 import { kontoSaved } from "./konto-chart.js";
 
-const EVENT_OF = { hello: "HELLO", join: "JOIN", start: "START", in: "PEER_IN", show: "SHOW", bye: "LIVE_DOWN", again: "PEER_AGAIN", void: "PEER_VOID", card: "PEER_CARD", ready: "PEER_READY", op: "PEER_OP" };
+const EVENT_OF = { hello: "HELLO", join: "JOIN", start: "START", in: "PEER_IN", show: "SHOW", bye: "LIVE_DOWN", again: "PEER_AGAIN", void: "PEER_VOID", card: "PEER_CARD", ready: "PEER_READY", op: "PEER_OP", nm: "PEER_NAME", re: "PEER_RE" };
 // Echtzeit-Nachrichten gehen direkt an die laufende Sitzung, nicht durch die Statechart (60–120 je Sekunde)
 const RT_MSG = new Set(["rt", "rh", "rs", "pause", "resume"]);
 
@@ -152,6 +152,8 @@ export function createRuntime(deps) {
         if (state.ctx.mode === "bot") { const m = fx.msg; schedule(() => bot && bot.receive(m)); }
         else sendPeer(fx);
         break;
+      // Raum-Nachrichten (Sitzname, Reaktion) nur ueber Live-Kanaele, nie an einen Bot
+      case "live.send": sendPeer(fx); break;
       case "bot.new":
         bot = createBotAgent(cardOf(state.ctx.cardId), { seat: fx.seat, level: fx.level, today: fx.today, entropy: deps.entropy, send: (m) => schedule(() => fromPeer(m)) });
         break;

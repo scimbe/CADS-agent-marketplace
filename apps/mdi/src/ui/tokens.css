@@ -53,6 +53,9 @@ button, input, textarea { font: inherit; color: inherit; }
 .demo-page .t-title { font-size: 1.5rem; margin-top: var(--s3); }
 .demo-list { margin: 0; padding-left: 1.2em; display: grid; gap: var(--s2); }
 .demo-page a { color: var(--text); text-underline-offset: 3px; overflow-wrap: anywhere; display: inline-block; min-height: 44px; line-height: 44px; }
+.re-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 8px 0; }
+.re-btn { min-width: 44px; min-height: 44px; font-size: 1.4rem; border-radius: var(--r3); border: 2px solid var(--ink); background: var(--paper); cursor: pointer; }
+.re-pop { font-size: 1.6rem; line-height: 1; }
 .badge { justify-self: end; font-size: .75rem; font-weight: 700; padding: 2px 8px; border-radius: var(--r3); background: var(--yellow); color: var(--ink); white-space: nowrap; }
 
 .main { display: grid; gap: var(--s5); width: 100%; max-width: 1040px; margin: 0 auto; padding: var(--s4) max(var(--s4), env(safe-area-inset-right)) calc(var(--s6) + env(safe-area-inset-bottom)) max(var(--s4), env(safe-area-inset-left)); outline: none; }
