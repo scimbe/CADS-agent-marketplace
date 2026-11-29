@@ -690,7 +690,7 @@ section.auftraege { margin-top: var(--s3); }
 /* Gehobene Flaechen (harter Schatten): beim Druck eine Stufe tiefer. Flache Knoepfe: scale(.96). Nur konkrete Eigenschaften. */
 .btn, .opt, .chip, .seg-opt, .icon, .say, .h-intent, .h-frei, .frei-row, .h-ueben, .h-erf-go, .h-field-go, .h-arrow-i, .h-today, .h-chip,
 .h-heart, .h-more, .h-headbtn, .h-thumb, .k-tile, .k-vor-b, .k-chip, .k-mic, .k-stift, .lv-b, .pm-opt, .rt-btn, .rt-duo-b, .shelf-card, .h-day, .sw-opt, .bcell {
-  transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease), background-color var(--dur) var(--ease), color var(--dur) var(--ease); }
+  transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease); } /* Farben wechseln sofort: nie ein Zwischenton mit schwachem Kontrast (axe, Regal-Filter) */
 .h-intent:active, .h-frei:active, .frei-row:active, .h-ueben:active, .k-tile:active, .k-vor-b:active, .rt-duo-b:active { transform: translate(2px, 2px); box-shadow: var(--lift-1); }
 .h-arrow:active .h-arrow-i, .h-erf-go:active { transform: translate(2px, 2px); box-shadow: none; }
 .btn.secondary:active, .seg-opt:active, .chip:active, .opt:active, .icon:active, .say:active, .h-chip:active, .h-heart:active, .h-more:active,
