@@ -1,6 +1,7 @@
 // Spielprinzip "Raupenlauf" (Spielprinzip aus den Referenzspielen der Spiel-API): eine Figur zieht eine Spur ueber das Raster, jedes
 // gefressene Ding macht sie laenger. Wand oder eigene Spur kostet ein Leben. cfg: fig, ding (Emoji), tempo 1..3, feld.
-const CELL = 20, COLS = 18, ROWS = 29, Y0 = 56;
+// Grosses Raster (10 x 16 Felder zu 36 px): Figur und Spur sind auch auf 390 px gut zu erkennen
+const CELL = 36, COLS = 10, ROWS = 16, Y0 = 56;
 
 export default function make(cfg) {
   return {
@@ -28,10 +29,11 @@ export default function make(cfg) {
     draw(s, d) {
       d.clear("cream");
       d.rect(0, Y0, COLS * CELL, ROWS * CELL, cfg.feld, { round: 16, line: true });
-      d.emoji(cfg.ding, s.food.x * CELL + CELL / 2, Y0 + s.food.y * CELL + CELL / 2, 18);
-      for (let i = s.body.length - 1; i > 0; i--) { const p = s.body[i]; d.rect(p.x * CELL + 2, Y0 + p.y * CELL + 2, CELL - 4, CELL - 4, i % 2 ? "red" : "ink", { round: 8 }); }
+      d.emoji(cfg.ding, s.food.x * CELL + CELL / 2, Y0 + s.food.y * CELL + CELL / 2, 30);
+      for (let i = s.body.length - 1; i > 0; i--) { const p = s.body[i]; d.rect(p.x * CELL + 3, Y0 + p.y * CELL + 3, CELL - 6, CELL - 6, i % 2 ? "red" : "ink", { round: 10 }); }
       const h = s.body[0];
-      d.emoji(cfg.fig, h.x * CELL + CELL / 2, Y0 + h.y * CELL + CELL / 2, 22);
+      d.circle(h.x * CELL + CELL / 2, Y0 + h.y * CELL + CELL / 2, CELL / 2 - 1, "cream", { line: true });
+      d.emoji(cfg.fig, h.x * CELL + CELL / 2, Y0 + h.y * CELL + CELL / 2, 28);
     }
   };
 }
@@ -44,7 +46,7 @@ function toward(s) {
   const back = (w) => w.x === -s.dir.x && w.y === -s.dir.y;
   return !back(first) ? first : second.x || second.y ? second : null;
 }
-function reset(s, g) { s.body = [{ x: 6, y: 14 }, { x: 5, y: 14 }, { x: 4, y: 14 }]; s.dir = { x: 1, y: 0 }; s.next = { x: 1, y: 0 }; s.wait = 0; place(s, g); }
+function reset(s, g) { s.body = [{ x: 4, y: 8 }, { x: 3, y: 8 }, { x: 2, y: 8 }]; s.dir = { x: 1, y: 0 }; s.next = { x: 1, y: 0 }; s.wait = 0; place(s, g); }
 function place(s, g) {
   for (let i = 0; i < 200; i++) { const a = { x: g.randInt(0, COLS - 1), y: g.randInt(0, ROWS - 1) }; if (!s.body.some((p) => p.x === a.x && p.y === a.y)) { s.food = a; return; } }
 }

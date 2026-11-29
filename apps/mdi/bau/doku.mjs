@@ -99,7 +99,8 @@ Ein Szenario, das nicht besteht, spielt der Bot ein zweites Mal mit doppelter Da
 - Schiessen ohne Gewalt ist erlaubt: Wasserbomben, Schneebaelle, Farbkleckse, Lichtstrahlen auf Felsen, Boote, Ziegel, Ballons.
 - Verboten: Waffen-, Blut-, Todes-Emojis (Pistole, Messer, Schwert, Bombe, Blut, Totenkopf, Sarg), Menschen-Emojis
   (keine Menschen im Spiel, auch nicht als Ziel; Tiere, Roboter, Dinge sind ok), Woerter wie toeten, Blut, Waffe, Mord, sterben.
-- Marken und geschuetzte Figuren: Namen wie Pac-Man, Tetris, Lego, Flappy Bird, Space Invaders, Mario nicht im Titel und nicht
+- Marken und geschuetzte Figuren: Namen wie Pac-Man, Tetris, Lego, Flappy Bird, Space Invaders, Mario, Memory,
+  Snake, Breakout, Arkanoid, Asteroids, Pong nicht im Titel und nicht
   im Spiel. Die Spielidee (Mechanik) ist frei; Figuren werden eigene (Emojis). Das wird der Person ehrlich gesagt.
 
 ## Ehrlichkeit
