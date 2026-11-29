@@ -108,11 +108,11 @@ test("Ablauf: Satz -> Fragen -> eigene Worte abgelehnt (Weiter gesperrt, Vorschl
   assert.ok(rt.matches("inhalt.frei.klaeren"));
   assert.equal(view(rt).actions.primary.disabled, true, "ohne Satz kein Weiter");
   rt.dispatch({ type: "K_GO" }); assert.ok(rt.matches("inhalt.frei.klaeren"), "Wache: zu kurz");
-  rt.dispatch({ type: "K_TEXT", value: "Space Invaders mit Segelbooten" });
+  rt.dispatch({ type: "K_TEXT", value: "Segelboote von oben abwehren" });
   rt.dispatch({ type: "K_GO" });
   assert.ok(rt.matches("inhalt.frei.kwarten")); await tick();
   assert.ok(rt.matches("inhalt.frei.kfrage"));
-  assert.deepEqual(s.klaerung.calls.find((c) => c.op === "fragen"), { op: "fragen", body: { satz: "Space Invaders mit Segelbooten", lang: "de" } });
+  assert.deepEqual(s.klaerung.calls.find((c) => c.op === "fragen"), { op: "fragen", body: { satz: "Segelboote von oben abwehren", lang: "de" } });
   // Frage 1: Antippen nimmt die Kachel und geht sofort weiter; der eine Knopf ist die Abkuerzung "Fertig bauen"
   assert.deepEqual([view(rt).actions.primary.id, view(rt).actions.primary.ux, !!view(rt).actions.primary.disabled], ["k-fertig-bauen", "abkuerzung", false]);
   rt.dispatch({ type: "K_PICK", kachel: 0 });
@@ -151,7 +151,7 @@ test("Ablauf: Satz -> Fragen -> eigene Worte abgelehnt (Weiter gesperrt, Vorschl
   const t = text({ children: v.body });
   assert.match(t, /SO BAUEN WIR ES|So bauen wir es/); assert.ok(!/Geprüft wird/.test(t), "Pruefungen unter Mehr");
   rt.dispatch({ type: "K_MEHR" }); assert.match(text({ children: view(rt).body }), /Geprüft wird: Wischen bewegt das Boot/);
-  assert.match(t, /Ehrlich gesagt: Gleichzeitig online/); assert.match(t, /bis zu 15 Minuten\. Kostet 1 Guthaben – nur wenn alles klappt/);
+  assert.match(t, /Ehrlich gesagt: Gleichzeitig online/); assert.match(t, /⏱️ bis 15 Min · 🪙 1 Guthaben, nur bei Erfolg/);
   assert.equal(v.actions.primary.label, "Ja, so bauen");
   rt.dispatch({ type: "K_JA" }); await tick();
   assert.ok(rt.matches("inhalt.frei.kliste"), "ohne Bau-Zustand des Servers keine Annahme der App"); assert.equal(s.k().err.how, "off");
@@ -177,7 +177,7 @@ test("Fehler sind ehrlich: Server aus, kaputte Antwort, Krise; eine im Server ab
   const s = boot({ fragen: [{ how: "off" }, { how: "ok", body: { ...FRAGEN, fragen: [{ ...FRAGEN.fragen[0], kacheln: [{ label: "X", sub: "", emoji: "🔫" }, FRAGEN.fragen[0].kacheln[0]] }] } }, { how: "crisis", help: "Nummer gegen Kummer: 116 111" }, { how: "ok", body: FRAGEN }],
     liste: { how: "refused", reason: "weapons", frage: 1, vorschlaege: [0] }, antwort: (b) => ({ how: "ok", body: { ok: true, text: b.text } }) });
   const { rt } = s;
-  rt.dispatch({ type: "FREI" }); await tick(); rt.dispatch({ type: "KLAEREN" }); rt.dispatch({ type: "K_TEXT", value: "Space Invaders" });
+  rt.dispatch({ type: "FREI" }); await tick(); rt.dispatch({ type: "KLAEREN" }); rt.dispatch({ type: "K_TEXT", value: "Boote von oben abwehren" });
   rt.dispatch({ type: "K_GO" }); await tick();
   assert.ok(rt.matches("inhalt.frei.klaeren")); assert.match(text({ children: view(rt).body }), /Das Klären geht gerade nicht/);
   rt.dispatch({ type: "K_GO" }); await tick();
@@ -255,7 +255,7 @@ test("Ansichten: echte Buttons, Labels fuer jedes Feld, Mikrofon mit Namen, Text
   const { rt } = s;
   rt.dispatch({ type: "FREI" }); await tick(); rt.dispatch({ type: "KLAEREN" });
   for (const leaf of ["klaeren", "kfrage"]) {
-    if (leaf === "kfrage") { rt.dispatch({ type: "K_TEXT", value: "Space Invaders" }); rt.dispatch({ type: "K_GO" }); await tick();
+    if (leaf === "kfrage") { rt.dispatch({ type: "K_TEXT", value: "Boote von oben abwehren" }); rt.dispatch({ type: "K_GO" }); await tick();
       assert.ok(!all({ children: view(rt).body }).some((n) => n.props && n.props.id === "k-eigen-0"), "eigene Worte eingeklappt hinter dem Stift");
       rt.dispatch({ type: "K_STIFT" }); }
     const v = view(rt), nodes = all({ children: v.body });
@@ -286,10 +286,10 @@ test("Preis und Dauer kommen vom Server; req laeuft monoton, eine spaete Antwort
   const s = boot({ fragen: { how: "ok", body: FRAGEN }, liste: { how: "ok", body: { ...LISTE, dauerMaxMin: 20, kosten: { guthaben: 2, nurBeiErfolg: true } } }, antwort: (b) => ({ how: "ok", body: { ok: true, text: b.text } }),
     status: (b) => new Promise((ok) => later.push(() => ok(STATUS(3, { kosten: 2 })))) });
   const { rt } = s;
-  rt.dispatch({ type: "FREI" }); await tick(); rt.dispatch({ type: "KLAEREN" }); rt.dispatch({ type: "K_TEXT", value: "Space Invaders" }); rt.dispatch({ type: "K_GO" }); await tick();
+  rt.dispatch({ type: "FREI" }); await tick(); rt.dispatch({ type: "KLAEREN" }); rt.dispatch({ type: "K_TEXT", value: "Boote von oben abwehren" }); rt.dispatch({ type: "K_GO" }); await tick();
   rt.dispatch({ type: "K_PICK", kachel: 0 }); rt.dispatch({ type: "K_WEITER" });
   rt.dispatch({ type: "K_EIGEN_TEXT", value: EIGEN }); rt.dispatch({ type: "K_EIGEN_GO" }); await tick(); rt.dispatch({ type: "K_WEITER" }); await tick();
-  assert.match(text({ children: view(rt).body }), /bis zu 20 Minuten\. Kostet 2 Guthaben/);
+  assert.match(text({ children: view(rt).body }), /bis 20 Min · 🪙 2 Guthaben/);
   const before = s.k().req;
   rt.dispatch({ type: "BACK" }); rt.dispatch({ type: "BACK" }); rt.dispatch({ type: "BACK" }); rt.dispatch({ type: "BACK" });
   rt.dispatch({ type: "K_FERTIG", auftrag: AUF }); assert.ok(s.k().req > before, "kein Zuruecksetzen auf 0");
@@ -396,7 +396,7 @@ const FAKE_WIN = () => { const said = []; return { said, SpeechSynthesisUtteranc
 test("Abkuerzung: Satz -> Weiter -> Fertig bauen -> Ja, so bauen sind 3 Taps; offene Fragen gelten als egal", async () => {
   const s = boot({ fragen: { how: "ok", body: FRAGEN }, liste: { how: "ok", body: LISTE }, auftrag: { how: "ok", body: { auftrag: AUF, status: "bestaetigt", bau: "wartet" } } });
   const { rt } = s;
-  rt.dispatch({ type: "FREI" }); await tick(); rt.dispatch({ type: "KLAEREN" }); rt.dispatch({ type: "K_TEXT", value: "Space Invaders mit Segelbooten" });
+  rt.dispatch({ type: "FREI" }); await tick(); rt.dispatch({ type: "KLAEREN" }); rt.dispatch({ type: "K_TEXT", value: "Segelboote von oben abwehren" });
   const tap = (act) => { const v = view(rt), x = [v.actions.primary, ...v.actions.secondary].find((y) => y && y.id === act); assert.ok(x && !x.disabled, act); rt.dispatch(x.ev); };
   tap("k-go"); await tick();
   assert.equal(view(rt).actions.primary.ux, "abkuerzung");
@@ -407,7 +407,7 @@ test("Abkuerzung: Satz -> Weiter -> Fertig bauen -> Ja, so bauen sind 3 Taps; of
   assert.ok(rt.matches("inhalt.frei.kbauen"));
   // schon beantwortete Fragen behalten ihre Antwort
   const s2 = boot({ fragen: { how: "ok", body: FRAGEN }, liste: { how: "ok", body: LISTE } });
-  s2.rt.dispatch({ type: "FREI" }); await tick(); s2.rt.dispatch({ type: "KLAEREN" }); s2.rt.dispatch({ type: "K_TEXT", value: "Space Invaders" }); s2.rt.dispatch({ type: "K_GO" }); await tick();
+  s2.rt.dispatch({ type: "FREI" }); await tick(); s2.rt.dispatch({ type: "KLAEREN" }); s2.rt.dispatch({ type: "K_TEXT", value: "Boote von oben abwehren" }); s2.rt.dispatch({ type: "K_GO" }); await tick();
   s2.rt.dispatch({ type: "K_PICK", kachel: 1 }); s2.rt.dispatch({ type: "K_FERTIG_BAUEN" }); await tick();
   assert.deepEqual(s2.klaerung.calls.find((c) => c.op === "liste").body.antworten, [{ art: "kachel", kachel: 1 }, { art: "egal" }]);
 });
@@ -415,7 +415,7 @@ test("Abkuerzung: Satz -> Weiter -> Fertig bauen -> Ja, so bauen sind 3 Taps; of
 test("Frage: eine Entscheidung (eine Gruppe, ein Knopf), Bild vor Text, Vorlesen an Frage und jeder Kachel", async () => {
   const s = boot({ fragen: { how: "ok", body: FRAGEN } });
   const { rt } = s;
-  rt.dispatch({ type: "FREI" }); await tick(); rt.dispatch({ type: "KLAEREN" }); rt.dispatch({ type: "K_TEXT", value: "Space Invaders" }); rt.dispatch({ type: "K_GO" }); await tick();
+  rt.dispatch({ type: "FREI" }); await tick(); rt.dispatch({ type: "KLAEREN" }); rt.dispatch({ type: "K_TEXT", value: "Boote von oben abwehren" }); rt.dispatch({ type: "K_GO" }); await tick();
   const win = FAKE_WIN(), Vw = makeKlaerenView({ h, K, win });
   const v = Vw.klaerenView(rt.state, () => {}, "kfrage"), nodes = all({ children: v.body });
   const groups = v.body.filter((n) => n && n.props && n.props.role === "group");
@@ -437,18 +437,18 @@ test("Frage: eine Entscheidung (eine Gruppe, ein Knopf), Bild vor Text, Vorlesen
 test("Zurueck ohne Datenverlust: Liste -> Frage 2 -> Frage 1 -> Satz -> (gleicher Satz) Antworten bleiben -> Start -> Satz bleibt", async () => {
   const s = boot({ fragen: { how: "ok", body: FRAGEN }, liste: { how: "ok", body: LISTE } });
   const { rt } = s;
-  rt.dispatch({ type: "FREI" }); await tick(); rt.dispatch({ type: "KLAEREN" }); rt.dispatch({ type: "K_TEXT", value: "Space Invaders" }); rt.dispatch({ type: "K_GO" }); await tick();
+  rt.dispatch({ type: "FREI" }); await tick(); rt.dispatch({ type: "KLAEREN" }); rt.dispatch({ type: "K_TEXT", value: "Boote von oben abwehren" }); rt.dispatch({ type: "K_GO" }); await tick();
   rt.dispatch({ type: "K_PICK", kachel: 0 }); rt.dispatch({ type: "K_PICK", kachel: 2 }); await tick();
   assert.ok(rt.matches("inhalt.frei.kliste"));
   const want = [{ art: "kachel", kachel: 0 }, { art: "kachel", kachel: 2 }];
   rt.dispatch({ type: "BACK" }); assert.equal(s.k().i, 1); assert.deepEqual(s.k().antworten, want);
   rt.dispatch({ type: "BACK" }); assert.equal(s.k().i, 0); assert.deepEqual(s.k().antworten, want);
-  rt.dispatch({ type: "BACK" }); assert.ok(rt.matches("inhalt.frei.klaeren")); assert.equal(s.k().satz, "Space Invaders");
+  rt.dispatch({ type: "BACK" }); assert.ok(rt.matches("inhalt.frei.klaeren")); assert.equal(s.k().satz, "Boote von oben abwehren");
   const n = s.klaerung.calls.filter((c) => c.op === "fragen").length;
   rt.dispatch({ type: "K_GO" }); assert.ok(rt.matches("inhalt.frei.kfrage"), "gleicher Satz: keine neuen Fragen");
   assert.equal(s.klaerung.calls.filter((c) => c.op === "fragen").length, n); assert.deepEqual(s.k().antworten, want);
   rt.dispatch({ type: "BACK" }); rt.dispatch({ type: "BACK" }); assert.ok(rt.matches("inhalt.frei.start"));
-  rt.dispatch({ type: "KLAEREN" }); assert.equal(s.k().satz, "Space Invaders"); assert.deepEqual(s.k().antworten, want);
+  rt.dispatch({ type: "KLAEREN" }); assert.equal(s.k().satz, "Boote von oben abwehren"); assert.deepEqual(s.k().antworten, want);
   // geaenderter Satz: neue Fragen, die alten Antworten gelten nicht mehr
   rt.dispatch({ type: "K_TEXT", value: "Ein Quiz ueber Planeten" }); rt.dispatch({ type: "K_GO" });
   assert.ok(rt.matches("inhalt.frei.kwarten")); await tick();

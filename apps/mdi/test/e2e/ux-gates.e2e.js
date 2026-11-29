@@ -11,7 +11,7 @@ import { fakeOnly } from "./lib/ziel.mjs";
 const test = fakeOnly(nodeTest); // Gegenstelle ist eine Attrappe: im URL-Modus uebersprungen
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { browser, VIEWS, act, axe, istSpielSonde } from "./lib/grund.mjs";
+import { browser, VIEWS, act, axe, istSpielSonde, open } from "./lib/grund.mjs";
 import { fakeWrapper, APP } from "./lib/fakewrapper.mjs";
 import { fakeFrei } from "./lib/fakefrei.mjs";
 import { ZIELE, gateModus, messeBildschirm, verstoesse, tabelle } from "./lib/ux-mass.mjs";
@@ -74,7 +74,7 @@ async function fakeKlaerung(ctx) {
   return S;
 }
 
-const SATZ = "Space Invaders mit Segelbooten";
+const SATZ = "Segelboote von oben abwehren";
 const HOME = { kacheln: ".h-tile, .h-intent", gruppen: [".h-grid", ".h-go-row"] };
 const DIALOG = { kacheln: ".k-tile" };
 
@@ -122,6 +122,7 @@ test("UX-Messung: Startseite und Klaerungsdialog, Standardpfad Satz -> Ja, so ba
   for (let n = 1; n <= 10 && (await p.locator("main.s-frei-kfrage").count()); n++) {
     const step = await p.locator(".k-step").innerText();
     const z = await zeile(p, "Frage " + n, DIALOG, { frage: true });
+    if (process.env.UX_SHOTS) { fs.mkdirSync(process.env.UX_SHOTS, { recursive: true }); await p.screenshot({ path: process.env.UX_SHOTS + "/phone390-frage" + n + ".png", fullPage: true }); }
     const v = taps;
     if (await abk()) await tap('[data-ux="abkuerzung"]');
     else if (await p.locator('.k-tiles [aria-pressed="true"]').count()) await tap('.k-tiles [aria-pressed="true"]');   // Antippen geht weiter
@@ -131,6 +132,7 @@ test("UX-Messung: Startseite und Klaerungsdialog, Standardpfad Satz -> Ja, so ba
   }
   await screenIs(p, "frei-kliste");
   const liste = await zeile(p, "Liste (So bauen wir es)", DIALOG);
+  if (process.env.UX_SHOTS) await p.screenshot({ path: process.env.UX_SHOTS + "/phone390-liste.png", fullPage: true });
   const vl = taps; await tap('[data-act="k-ja"]'); liste.taps = taps - vl;
   zeilen.push(liste);
   await screenIs(p, "frei-kbauen");
@@ -196,3 +198,23 @@ test("UX-Messung: Zurueck ohne Datenverlust im Klaerungsdialog (phone390)", asyn
   assert.deepEqual(errs, []);
   if (MODUS === "streng") assert.deepEqual(schritte.filter((s) => !s.erhalten).map((s) => s.schritt), []);
 });
+
+// Wenig Text (User 29.11.): Startseite, Kartenansicht und Teilen je Bildschirm gemessen (Woerter, Entscheidungen), dazu jede
+// Aktion mit Symbol. UX_SHOTS=<ordner> legt je Bildschirm ein Bildschirmfoto ab (Durchspielen 390 px und Desktop).
+for (const view of ["phone390", "desk1280"]) {
+  test("UX-Messung: Startseite, Kartenansicht, Teilen (" + view + ")", async (t) => {
+    const { p, errs } = await open(b, { view });
+    const zeilen = [], shot = async (n) => { if (process.env.UX_SHOTS) { fs.mkdirSync(process.env.UX_SHOTS, { recursive: true }); await p.screenshot({ path: process.env.UX_SHOTS + "/" + view + "-" + n + ".png", fullPage: true }); } };
+    const ohneSymbol = async () => p.evaluate(() => [...document.querySelectorAll(".actions .btn")].filter((b) => !b.querySelector(".btn-ic")).map((b) => b.dataset.act));
+    await p.locator(".h-leaf").waitFor();
+    zeilen.push(await zeile(p, "Startseite", HOME)); await shot("startseite");
+    await act(p, "open-gruss"); await screenIs(p, "card-view");
+    zeilen.push({ ...(await zeile(p, "Kartenansicht", { kacheln: ".bubble" })), ohne: await ohneSymbol() }); await shot("karte");
+    await act(p, "go"); await screenIs(p, "card-share");
+    zeilen.push({ ...(await zeile(p, "Teilen", { kacheln: ".bubble" })), ohne: await ohneSymbol() }); await shot("teilen");
+    bericht(t, "Startseite-Karte-Teilen " + view, zeilen, zeilen.filter((z) => z.ohne).map((z) => z.name + " – Aktionen ohne Symbol: " + (z.ohne.join(", ") || "keine")));
+    assert.ok(zeilen.every(vollstaendig));
+    assert.deepEqual(zeilen.filter((z) => z.ohne).flatMap((z) => z.ohne), [], "jede Aktion mit Symbol");
+    assert.deepEqual(errs, []);
+  });
+}
