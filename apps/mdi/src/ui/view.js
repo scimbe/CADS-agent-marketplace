@@ -262,7 +262,7 @@ export function view(state, dispatch, env = {}) {
   const demoR = L === "demoinfo" ? demoView(state, X) : null;
   const heading = homeR ? homeR.heading || X.app : freiR ? freiR.heading : demoR ? demoR.heading : L === "stil.start" ? X.stil : L === "stil.daten" ? X.k.data : L === "stil.widerspruch" ? X.k.appealTitle : card && !L.startsWith("receive") && L !== "shelf" ? title(card, ctx.lang, G.paramsOf(ctx)) : X.app;
   // act: { id, label, ev, cls?, disabled?, sub? } – sub: eine zweite Zeile im Knopf (z. B. "kostenlos · noch 3×"), disabled: echt gesperrt
-  const btn = (act, cls) => h("button", { type: "button", class: "btn " + cls + (act.cls ? " " + act.cls : ""), key: act.id, "data-act": act.id, disabled: act.disabled ? true : null, on: { click: () => dispatch(act.ev) } }, act.sub ? [h("span", { class: "btn-t", key: "t" }, act.label), h("span", { class: "btn-sub", key: "s" }, act.sub)] : act.label);
+  const btn = (act, cls) => h("button", { type: "button", class: "btn " + cls + (act.cls ? " " + act.cls : ""), key: act.id, "data-act": act.id, "data-ux": act.ux || null, disabled: act.disabled ? true : null, on: { click: () => dispatch(act.ev) } }, act.sub ? [h("span", { class: "btn-t", key: "t" }, act.label), h("span", { class: "btn-sub", key: "s" }, act.sub)] : act.label);
 
   // Spielkopf in der Familienfarbe (Canvas v54 Bote1/GFlugStart): Farbe und Tinte aus der Familie (D, Kontrast geprueft)
   const fam = card && L.startsWith("card.") ? familyOf(catalogIdOf(card.manifest.id)) || family(card.manifest.family) : null;

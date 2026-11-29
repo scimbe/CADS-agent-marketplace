@@ -94,6 +94,8 @@ export const freiState = {
         BILD: { target: T("inhalt.frei.bild") },
         // Freie Karte 2: erst klaeren, dann bauen (P1, ./klaeren.js)
         KLAEREN: { target: T("inhalt.frei.klaeren"), cond: "kAn", actions: ["kStart"] },
+        // ein Einstieg (Satz -> Klaeren); das bisherige Formular ist der Expertenpfad hinter "Mehr einstellen"
+        FREI_FORM: { actions: ["freiForm"] },
         // Profil eben mit 16+ angelegt (erste Anmeldung aus der freien Karte): den Stand neu fragen, sonst stuende "ab 16" da
         PROFIL: { cond: "profilCreated", actions: ["freiRefresh"] },
         BACK: { target: T("inhalt.shelf"), actions: ["clearForm"] }
@@ -339,6 +341,7 @@ export const freiActions = {
   setArt: (ctx, ev) => (ARTS.includes(ev.art) ? F(ctx, { art: ev.art, genre: ev.art === "game" ? ctx.frei.genre : "", mode: ev.art === "game" ? ctx.frei.mode : "", res: null, soon: null }) : ctx),
   setGenre: (ctx, ev) => (GENRES.includes(ev.genre) && ctx.frei.art === "game" ? F(ctx, { genre: ev.genre, mode: "", res: null, soon: null }) : ctx),
   setPlayMode: (ctx, ev) => F(ctx, { mode: ev.mode }),
+  freiForm: (ctx) => ({ ...ctx, frei: { ...ctx.frei, formOffen: !ctx.frei.formOffen } }),
   setText: (ctx, ev) => F(ctx, { text: [...String(ev.value || "")].slice(0, 200).join(""), res: ctx.frei.res && ctx.frei.res.how === "crisis" ? null : ctx.frei.res }),
   setExample: (ctx, ev) => F(ctx, { text: [...String(ev.value || "")].slice(0, 200).join("") }),
   showCrisis: (ctx) => F(ctx, { res: { how: "crisis" } }),
@@ -465,7 +468,7 @@ export function freiContext(saved) {
       deck: { load: null, cards: [], v: -1 }, card: null, use: null, vote: null, acted: false, mine: null,
       report: { reason: null, sending: false, sent: null, back: null, doc: null },
       bild: { use: "card", style: "comic", text: "", st: null, err: null, req: 0, phase: null, place: 0, res: null, kept: false },
-      ki: { part: null, field: null, fields: [], opts: [], res: null, req: 0 }, k: freshK(), kan: null }
+      ki: { part: null, field: null, fields: [], opts: [], res: null, req: 0 }, k: freshK(), kan: null, formOffen: false }
   };
 }
 

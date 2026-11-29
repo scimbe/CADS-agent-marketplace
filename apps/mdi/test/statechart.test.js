@@ -160,3 +160,14 @@ test("laengere Pfade (ueber Tiefe 6 hinaus): Weitergeben, Senden, Ende sind erre
   l = play(go(l, { type: "GO" })); assert.equal(leaf(l), "card.play.send"); assert.ok(l.ctx.link.startsWith("#v2.challenge."));
   l = go(l, { type: "SENT" }); assert.equal(leaf(l), "card.play.wait");
 });
+
+test("Wand \"Weiter bauen\": OPEN {id, params} oeffnet die Karte mit den gespeicherten Einstellungen; ungueltige bleiben Standard", () => {
+  const go = (st, ev) => machine.send(st, { ...ev, rand: [1, 2, 3, 4] });
+  const std = go(machine.initial(initialContext("de")), { type: "OPEN", id: "gruss" }).ctx.params.gruss;   // Standard: keine eigenen Einstellungen
+  const s = go(machine.initial(initialContext("de")), { type: "OPEN", id: "gruss", params: { title: "Für Oma" } });
+  assert.ok(s.config.includes("inhalt.card"));
+  assert.equal(s.ctx.params.gruss.title, "Für Oma");
+  assert.equal(s.ctx.params.gruss.text, cardOf("gruss").manifest.params.properties.text.default, "der Rest bleibt Standard");
+  const bad = go(machine.initial(initialContext("de")), { type: "OPEN", id: "gruss", params: { title: "<b>" } });
+  assert.deepEqual(bad.ctx.params.gruss, std, "ungueltige Einstellungen werden nicht uebernommen");
+});

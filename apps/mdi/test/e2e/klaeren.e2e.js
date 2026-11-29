@@ -132,23 +132,23 @@ for (const view of ["phone360", "phone390", "desk1280"]) {
     await p.locator("#k-satz").fill("Space Invaders mit Segelbooten");
     await checks(p, view + "-k1-satz", found);
     await act(p, "k-go"); await screenIs(p, "frei-kfrage");
-    assert.equal(await p.locator('[data-act="k-weiter"]').isDisabled(), true, "Weiter erst nach einer Wahl");
-    await p.locator('[data-act="k-kachel-0"]').click();
-    assert.equal(await p.locator('[data-act="k-kachel-0"]').getAttribute("aria-pressed"), "true");
+    // Antippen nimmt die Antwort und geht weiter (kein extra "Weiter"); eigene Worte hinter dem Stift
+    assert.equal(await p.locator('[data-act="k-weiter"]').count(), 0);
+    assert.equal(await p.locator('[data-ux="abkuerzung"]').count(), 1);
     await checks(p, view + "-k2-frage1", found);
-    await act(p, "k-weiter");
+    await p.locator('[data-act="k-kachel-0"]').click();
+    await p.locator(".k-step").filter({ hasText: "2 von 3" }).waitFor();
+    await act(p, "k-stift");
     await p.locator("#k-eigen-1").fill("Raketen, die alles in die Luft jagen");
     await act(p, "k-eigen-go");
     await p.getByText("Das bauen wir nicht.").waitFor();
-    assert.equal(await p.locator('[data-act="k-weiter"]').isDisabled(), true, "FreiAbsage: Weiter gesperrt");
+    assert.equal(await p.locator(".k-step").innerText(), "2 von 3", "FreiAbsage: kein Weitergehen");
     await checks(p, view + "-k3-absage", found);
     await p.locator("#k-eigen-1").fill(EIGEN);
     await act(p, "k-eigen-go");
-    await p.getByText("Verstanden: " + EIGEN).waitFor();
-    await act(p, "k-weiter");
-    await p.locator('[data-act="k-egal"]').click();
+    await p.locator(".k-step").filter({ hasText: "3 von 3" }).waitFor();
     await checks(p, view + "-k4-frage3", found);
-    await act(p, "k-weiter"); await screenIs(p, "frei-kliste");
+    await p.locator('[data-act="k-egal"]').click(); await screenIs(p, "frei-kliste");
     assert.match(await p.locator("main").innerText(), new RegExp("„" + EIGEN + "“"));
     await checks(p, view + "-k5-liste", found);
     await act(p, "k-ja"); await screenIs(p, "frei-kbauen");
@@ -235,7 +235,7 @@ for (const erlaubnis of ["granted", "denied"]) {
     await loginFromFrei(p, fw);
     await act(p, "klaeren"); await p.locator("#k-satz").fill("Space Invaders mit Segelbooten");
     await act(p, "k-go"); await screenIs(p, "frei-kfrage");
-    for (let i = 0; i < 3; i++) { await p.locator('[data-act="k-egal"]').click(); await act(p, "k-weiter"); }
+    for (let i = 1; i <= 3; i++) { await p.locator(".k-step").filter({ hasText: i + " von 3" }).waitFor(); await p.locator('[data-act="k-egal"]').click(); }
     await screenIs(p, "frei-kliste");
     await act(p, "k-ja"); await screenIs(p, "frei-kbauen");
     assert.equal(await p.locator('[data-act="k-optin-push"]').isChecked(), false);
