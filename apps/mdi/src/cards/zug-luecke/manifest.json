@@ -4,6 +4,7 @@
   "sdk": "mdi-sdk/0.1",
   "kind": "turn",
   "mode": "turn",
+  "engine": "zug-z2:luecke",
   "title": {
     "de": "Füll die Lücke blind",
     "en": "Fill the gap blind"
