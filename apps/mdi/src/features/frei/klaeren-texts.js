@@ -94,7 +94,7 @@ export const KLAEREN_TEXTS = {
     k_s_plan: "Plan ready", k_s_bau: "Building the game", k_s_probe: "Test play", k_s_pruef: "Check against your {n} points", k_st_fertig: "done", k_st_wartet: "waiting", k_st_danach: "after",
     k_gespeichert_h: "Order saved", k_bau_nv: "Your build order is saved. The building itself comes in the next step – we'll let you know.", k_bau_nv_kosten: "No credit, nothing is charged.", k_dauer: "Usually 5 to 15 minutes.",
     k_optin_h: "Let me know by", k_optin_push: "Phone notification", k_optin_mail: "E-mail to your account", k_optin_note: "Only for this card. No ads. Only with your tick.",
-    k_optin_err: "I could not save that. Your tick does not count yet.", k_home: "To the start page",
+    k_optin_err: "I could not save that. Your tick does not count yet.", k_home: "Home",
     k_fertig_lade: "Asking for the state of this card …", k_erfuellt: "done", k_fehlt: "missing", k_fehlt_1: "One point is still missing. Nothing is charged.", k_fehlt_n: "{n} points are still missing. Nothing is charged.",
     k_alles: "All points are done.", k_nach: "Fix it", k_nach_sub: "free · {n}× left", k_nach_ok: "Being fixed. {n}× left for free afterwards.", k_nach_wartet: "We rebuild it and check it against your points again. We'll let you know.",
     k_e_bad_request: "The server could not accept that. Nothing happened.", k_e_llm_off: "The AI is not answering right now. Nothing happened – try again shortly.",

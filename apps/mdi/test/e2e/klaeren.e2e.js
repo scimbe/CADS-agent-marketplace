@@ -129,7 +129,7 @@ for (const view of ["phone360", "phone390", "desk1280"]) {
     const S = await fakeKlaerung(ctx);
     await loginFromFrei(p, fw);
     await act(p, "klaeren"); await screenIs(p, "frei-klaeren");
-    await p.locator("#k-satz").fill("Space Invaders mit Segelbooten");
+    await p.locator("#k-satz").fill("Segelboote von oben abwehren");
     await checks(p, view + "-k1-satz", found);
     await act(p, "k-go"); await screenIs(p, "frei-kfrage");
     // Antippen nimmt die Antwort und geht weiter (kein extra "Weiter"); eigene Worte hinter dem Stift
@@ -233,7 +233,7 @@ for (const erlaubnis of ["granted", "denied"]) {
     }, erlaubnis);
     await p.reload(); await p.locator("header.bar").waitFor();
     await loginFromFrei(p, fw);
-    await act(p, "klaeren"); await p.locator("#k-satz").fill("Space Invaders mit Segelbooten");
+    await act(p, "klaeren"); await p.locator("#k-satz").fill("Segelboote von oben abwehren");
     await act(p, "k-go"); await screenIs(p, "frei-kfrage");
     for (let i = 1; i <= 3; i++) { await p.locator(".k-step").filter({ hasText: i + " von 3" }).waitFor(); await p.locator('[data-act="k-egal"]').click(); }
     await screenIs(p, "frei-kliste");
