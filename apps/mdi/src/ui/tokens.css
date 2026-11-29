@@ -112,6 +112,8 @@ button, input, textarea { font: inherit; color: inherit; }
 .choice { display: grid; gap: var(--s3); padding: var(--s4); border: 2px solid var(--text); border-radius: var(--r2); background: var(--surface); }
 .choice-label { margin: 0; font-weight: 700; font-size: 1.15rem; }
 .options { display: flex; flex-wrap: wrap; gap: var(--s4); }
+.options.pics { gap: var(--s3); }
+.options.pics .opt { min-width: 5.5rem; min-height: 5.5rem; padding: var(--s2); font-size: 2.5rem; line-height: 1; font-variant-numeric: tabular-nums; }
 .opt { min-width: 60px; min-height: 60px; padding: 0 var(--s5); border: 3px solid var(--ink); border-radius: var(--r3); background: var(--yellow); color: var(--ink); font-weight: 800; font-size: 1.15rem; cursor: pointer; box-shadow: 0 3px 0 var(--shade); }
 .opt:disabled { opacity: .5; cursor: default; }
 

@@ -8,7 +8,8 @@
 //   2. Im Manifest "engine": "<engine>:<spiel>" setzen, z. B. "zug-z2:lob" (Regeln in ./game.js), "arcade:kick"
 //      (Spiel aus src/engines/arcade), "poster:photo" (Fotokarte) oder "poster:card" (Zettel/Spruch, Zeilen per x-suggest)
 //      oder "spiel:raupe" (Spiel der Spiel-API aus src/engines/spiel, Design/Regeln als Parameter).
-//   3. Nur bei zug-z2: ./game.js mit turns und result (Vorbild cards/zug-lob/game.js).
+//   3. Nur bei zug-z2: ./game.js mit turns und result (Vorbild cards/zug-lob/game.js); optional game.docOf(params, seed)
+//      reicht eigene Parameter (manifest.params) als doc-Felder an die Regeln (Vorbild cards/zug-huegel/game.js).
 //   4. `node scripts/gen.js` erzeugt cards/<id>/card.js (Kopfzeile ERZEUGT, eingecheckt) samt Validatoren und Hash.
 //   5. Ein handgeschriebenes card.js (ohne die ERZEUGT-Kopfzeile) hat immer Vorrang; engine wird dann nicht benutzt.
 //   6. Regal: manifest.family (Familie aus ui/home/families.js), Suchwoerter in ui/home/catalog-tags.json anhaengen.
@@ -70,7 +71,7 @@ const zugZ2 = (g) => [
   'import { VIEWS, previewOf } from "../../engines/zug-z2/views.js";',
   'import { freeHooks } from "../../engines/zug-z2/free.js";',
   "",
-  "const card = makeZug({ manifest, games: { " + JSON.stringify(g) + ": game }, text: D.text, view: VIEWS, preview: previewOf(manifest) });",
+  "const card = makeZug({ manifest, games: { " + JSON.stringify(g) + ": game }, text: D.text, view: VIEWS, preview: previewOf(manifest), docOf: game.docOf });",
   "Object.assign(card, freeHooks(manifest));",
   "export default card;"
 ];

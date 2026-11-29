@@ -347,13 +347,43 @@
     "assets": [],
     "thumbs": []
   },
+  "raum-dazu": {
+    "assets": [],
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 9024
+      }
+    ]
+  },
   "raum-erklaeren": {
     "assets": [],
     "thumbs": []
   },
+  "raum-farben": {
+    "assets": [],
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 7926
+      }
+    ]
+  },
   "raum-finger": {
     "assets": [],
     "thumbs": []
+  },
+  "raum-groesser": {
+    "assets": [],
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 8784
+      }
+    ]
   },
   "raum-maschine": {
     "assets": [],
@@ -382,6 +412,16 @@
   "raum-suche": {
     "assets": [],
     "thumbs": []
+  },
+  "raum-zaehlen": {
+    "assets": [],
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 7038
+      }
+    ]
   },
   "spiel-dart": {
     "assets": [],
@@ -491,6 +531,16 @@
     "assets": [],
     "thumbs": []
   },
+  "zug-gleich": {
+    "assets": [],
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 7828
+      }
+    ]
+  },
   "zug-gutschein": {
     "assets": [],
     "thumbs": []
@@ -503,6 +553,16 @@
     "assets": [],
     "thumbs": []
   },
+  "zug-huegel": {
+    "assets": [],
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 9292
+      }
+    ]
+  },
   "zug-kapsel": {
     "assets": [],
     "thumbs": []
@@ -510,6 +570,16 @@
   "zug-kennst": {
     "assets": [],
     "thumbs": []
+  },
+  "zug-kette": {
+    "assets": [],
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 9482
+      }
+    ]
   },
   "zug-kreis": {
     "assets": [],
@@ -567,6 +637,16 @@
     "assets": [],
     "thumbs": []
   },
+  "zug-schwarm": {
+    "assets": [],
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 10594
+      }
+    ]
+  },
   "zug-snack": {
     "assets": [],
     "thumbs": []
@@ -598,6 +678,16 @@
   "zug-versteck": {
     "assets": [],
     "thumbs": []
+  },
+  "zug-vertrauen": {
+    "assets": [],
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 10042
+      }
+    ]
   },
   "zug-wette": {
     "assets": [],
