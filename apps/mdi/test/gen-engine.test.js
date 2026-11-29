@@ -36,11 +36,29 @@ test("engine: erzeugte Karten laufen (init, observe, view in de und en)", () => 
   for (const id of ENGINE_CARDS) {
     const c = cardOf(id), m = c.manifest, params = {};
     for (const [k, p] of Object.entries(m.params.properties || {})) params[k] = p.default;
+    if (m.mode === "realtime") {
+      // Echtzeit: init/step/view, Varianten aendern nur Design und Regeln (jede Variante laeuft 600 Ticks)
+      for (const v of [null, ...(m.variants || [])]) {
+        let st = c.init({ params: { ...params, ...(v ? v.params : {}) }, seed: "engine|" + id, players: ["human"] });
+        for (let t = 0; t < 600; t++) st = c.step(st, [{ b: (t >> 4) & 7 }], t).state;
+        for (const lang of ["de", "en"]) { const n = c.view(st, { lang, seat: 0 }); assert.equal(n.t, "canvas", id); assert.ok(n.layers[0].ops.length > 0, id); }
+        assert.match(c.hash(st), /\S/);
+        assert.equal(typeof c.status(st).over, "boolean");
+      }
+      continue;
+    }
     const st = c.init({ params, rng: rng("engine|" + id), players: m.players.max });
     for (const lang of ["de", "en"]) {
       const v = c.view(c.observe(st, 0), 0, { lang, nick: "", draft: {} });
       assert.ok(v && typeof v.t === "string", id + " " + lang);
     }
+  }
+});
+
+test("engine spiel: gleicher Seed und gleiche Eingaben ergeben denselben Ablauf", () => {
+  for (const id of ENGINE_CARDS.filter((x) => readMan(x).engine.startsWith("spiel:"))) {
+    const c = cardOf(id), run = () => { let st = c.init({ params: {}, seed: "s1", players: ["human"] }); for (let t = 0; t < 900; t++) st = c.step(st, [{ b: (t * 7) % 5 }], t).state; return c.hash(st); };
+    assert.equal(run(), run(), id);
   }
 });
 

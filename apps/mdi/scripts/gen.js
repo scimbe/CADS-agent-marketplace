@@ -6,7 +6,8 @@
 // Neue Karte nur aus Design + Spielprinzip + Regeln (ohne eigenes card.js):
 //   1. Ordner src/cards/<id>/ mit manifest.json (id = Ordnername, Titel/Anleitung de+en, params mit Standardwerten).
 //   2. Im Manifest "engine": "<engine>:<spiel>" setzen, z. B. "zug-z2:lob" (Regeln in ./game.js), "arcade:kick"
-//      (Spiel aus src/engines/arcade), "poster:photo" (Fotokarte) oder "poster:card" (Zettel/Spruch, Zeilen per x-suggest).
+//      (Spiel aus src/engines/arcade), "poster:photo" (Fotokarte) oder "poster:card" (Zettel/Spruch, Zeilen per x-suggest)
+//      oder "spiel:raupe" (Spiel der Spiel-API aus src/engines/spiel, Design/Regeln als Parameter).
 //   3. Nur bei zug-z2: ./game.js mit turns und result (Vorbild cards/zug-lob/game.js).
 //   4. `node scripts/gen.js` erzeugt cards/<id>/card.js (Kopfzeile ERZEUGT, eingecheckt) samt Validatoren und Hash.
 //   5. Ein handgeschriebenes card.js (ohne die ERZEUGT-Kopfzeile) hat immer Vorrang; engine wird dann nicht benutzt.
@@ -77,6 +78,7 @@ const MANIFEST_IMPORT = 'import manifest from "./manifest.json" with { type: "js
 export const ENGINES = Object.freeze({
   "zug-z2": { game: /^[a-z][a-z0-9]{1,20}$/, files: ["game.js"], src: zugZ2 },
   arcade: { game: /^[a-z][a-z0-9]{1,20}$/, src: (g) => [MANIFEST_IMPORT, 'import { makeCard } from "../../engines/arcade/card.js";', "", "export default makeCard(" + JSON.stringify(g) + ", manifest);"] },
+  spiel: { game: /^[a-z][a-z0-9]{1,20}$/, src: (g) => [MANIFEST_IMPORT, 'import { makeSpielCard } from "../../engines/spiel/card.js";', "", "export default makeSpielCard(" + JSON.stringify(g) + ", manifest);"] },
   poster: { game: /^(photo|card)$/, src: (g) => [MANIFEST_IMPORT, 'import { ' + (g === "photo" ? "makePhotoCard" : "makeTextCard") + ' } from "../../engines/poster/karten.js";', "", "export default " + (g === "photo" ? "makePhotoCard" : "makeTextCard") + "(manifest);"] }
 });
 export const GEN_CARD_HEAD = "// ERZEUGT von scripts/gen.js aus manifest.engine – nicht von Hand aendern.\n";
@@ -142,9 +144,10 @@ export function generate(opt = {}) {
     for (const f of inputs) {
       const rel = path.relative(ROOT, f).replace(/\\/g, "/");
       if (!/\.js$/.test(f)) continue;
-      if (!/(^|\/)(cards|engines|contract)\//.test(rel)) fail(id + ": Import ausserhalb von cards/engines/contract: " + rel);
+      const spielApi = rel === "src/spiel/api.js";
+      if (!spielApi && !/(^|\/)(cards|engines|contract)\//.test(rel)) fail(id + ": Import ausserhalb von cards/engines/contract: " + rel);
       if (rel.startsWith("src/contract/")) continue; // SDK ist selbst geprueft (sdk.test)
-      const found = checkCardSource(gen !== null && f === cj ? gen : fs.readFileSync(f, "utf8"), { file: rel });
+      const found = checkCardSource(gen !== null && f === cj ? gen : fs.readFileSync(f, "utf8"), spielApi ? { file: rel, imports: [/^\.\.\/contract\/sdk\.js$/] } : { file: rel });
       if (found.length) fail(id + ": Harness " + rel + ": " + found.join("; "));
     }
     // Assets und Thumbnail mit Budget

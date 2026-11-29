@@ -227,6 +227,18 @@
     "assets": [],
     "thumbs": []
   },
+  "foto-boss": {
+    "assets": [],
+    "thumbs": []
+  },
+  "foto-kaputt": {
+    "assets": [],
+    "thumbs": []
+  },
+  "foto-sticker": {
+    "assets": [],
+    "thumbs": []
+  },
   "frei": {
     "assets": [],
     "thumbs": []
@@ -257,7 +269,15 @@
     "assets": [],
     "thumbs": []
   },
+  "karte-horoskop": {
+    "assets": [],
+    "thumbs": []
+  },
   "karte-regel": {
+    "assets": [],
+    "thumbs": []
+  },
+  "karte-weisheit": {
     "assets": [],
     "thumbs": []
   },
@@ -276,6 +296,10 @@
     "thumbs": []
   },
   "mut-werbung": {
+    "assets": [],
+    "thumbs": []
+  },
+  "quiz-gruppe": {
     "assets": [],
     "thumbs": []
   },
@@ -316,6 +340,18 @@
     "thumbs": []
   },
   "spiel-dart": {
+    "assets": [],
+    "thumbs": []
+  },
+  "spiel-raupe": {
+    "assets": [],
+    "thumbs": []
+  },
+  "spiel-spurwechsel": {
+    "assets": [],
+    "thumbs": []
+  },
+  "spiel-steinwand": {
     "assets": [],
     "thumbs": []
   },

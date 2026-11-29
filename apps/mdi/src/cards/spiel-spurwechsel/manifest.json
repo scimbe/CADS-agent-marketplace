@@ -1,0 +1,305 @@
+{
+  "id": "spiel-spurwechsel",
+  "version": "1.0.0",
+  "sdk": "mdi-sdk/0.2",
+  "kind": "realtime",
+  "mode": "realtime",
+  "engine": "spiel:spurwechsel",
+  "family": "geschick",
+  "order": 322,
+  "title": {
+    "de": "Spurwechsel",
+    "en": "Lane switch"
+  },
+  "teaser": {
+    "de": "Ausweichen, Münzen sammeln.",
+    "en": "Dodge, grab coins."
+  },
+  "rule": {
+    "de": "⬅️➡️ Lenken. Ausweichen. 🟡 Münzen sammeln.",
+    "en": "⬅️➡️ Steer. Dodge. 🟡 Grab coins."
+  },
+  "howto": {
+    "de": "⬅️➡️ Lenken. Ausweichen. 🟡 Münzen sammeln.",
+    "en": "⬅️➡️ Steer. Dodge. 🟡 Grab coins."
+  },
+  "grip": "pause",
+  "dur": 60,
+  "players": {
+    "min": 1,
+    "max": 1
+  },
+  "hidden": "none",
+  "uses": [
+    "audio-out"
+  ],
+  "modes": [
+    "alone"
+  ],
+  "play": {
+    "default": "alone",
+    "offer": [
+      "alone"
+    ]
+  },
+  "limits": {
+    "stepBudget": 4000,
+    "stateBytes": 65536
+  },
+  "rt": {
+    "tick": 60,
+    "view": {
+      "w": 360,
+      "h": 640,
+      "fit": "contain"
+    },
+    "numeric": "f64",
+    "net": "none",
+    "maxTicks": 36000,
+    "controls": {
+      "buttons": [
+        {
+          "id": "left",
+          "kind": "hold",
+          "keys": [
+            "ArrowLeft",
+            "KeyA"
+          ],
+          "zone": "button",
+          "swipe": "left",
+          "label": {
+            "de": "⬅️ Links",
+            "en": "⬅️ Left"
+          }
+        },
+        {
+          "id": "right",
+          "kind": "hold",
+          "keys": [
+            "ArrowRight",
+            "KeyD"
+          ],
+          "zone": "button",
+          "swipe": "right",
+          "label": {
+            "de": "➡️ Rechts",
+            "en": "➡️ Right"
+          }
+        }
+      ]
+    },
+    "sounds": {
+      "coin": {
+        "synth": "tone",
+        "f0": 880,
+        "f1": 1320,
+        "dur": 0.06,
+        "type": "triangle",
+        "vol": 0.08
+      },
+      "hurt": {
+        "synth": "tone",
+        "f0": 260,
+        "f1": 40,
+        "dur": 0.3,
+        "type": "sawtooth",
+        "vol": 0.12,
+        "haptic": 100
+      },
+      "level": {
+        "synth": "tone",
+        "f0": 520,
+        "f1": 1040,
+        "dur": 0.15,
+        "type": "square",
+        "vol": 0.06
+      }
+    }
+  },
+  "params": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "fig",
+      "ding",
+      "tempo",
+      "feld"
+    ],
+    "properties": {
+      "fig": {
+        "type": "string",
+        "enum": [
+          "🚗",
+          "🛵",
+          "🚲",
+          "🦔"
+        ],
+        "default": "🚗",
+        "x-field": "choice",
+        "x-label": {
+          "de": "Figur",
+          "en": "Figure"
+        },
+        "x-names": {
+          "de": {
+            "🚗": "🚗",
+            "🛵": "🛵",
+            "🚲": "🚲",
+            "🦔": "🦔"
+          },
+          "en": {
+            "🚗": "🚗",
+            "🛵": "🛵",
+            "🚲": "🚲",
+            "🦔": "🦔"
+          }
+        }
+      },
+      "ding": {
+        "type": "string",
+        "enum": [
+          "🚧",
+          "🪨",
+          "🌵",
+          "🐌"
+        ],
+        "default": "🚧",
+        "x-field": "choice",
+        "x-label": {
+          "de": "Ding",
+          "en": "Thing"
+        },
+        "x-names": {
+          "de": {
+            "🚧": "🚧",
+            "🪨": "🪨",
+            "🌵": "🌵",
+            "🐌": "🐌"
+          },
+          "en": {
+            "🚧": "🚧",
+            "🪨": "🪨",
+            "🌵": "🌵",
+            "🐌": "🐌"
+          }
+        }
+      },
+      "tempo": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 3,
+        "default": 2,
+        "x-field": "number",
+        "x-label": {
+          "de": "Tempo",
+          "en": "Speed"
+        },
+        "x-names": {
+          "de": {
+            "1": "🐢",
+            "2": "🐇",
+            "3": "🚀"
+          },
+          "en": {
+            "1": "🐢",
+            "2": "🐇",
+            "3": "🚀"
+          }
+        }
+      },
+      "feld": {
+        "type": "string",
+        "enum": [
+          "yellow",
+          "cream",
+          "red"
+        ],
+        "default": "yellow",
+        "x-field": "choice",
+        "x-label": {
+          "de": "Farbe",
+          "en": "Colour"
+        },
+        "x-names": {
+          "de": {
+            "yellow": "Gelb",
+            "cream": "Creme",
+            "red": "Rot"
+          },
+          "en": {
+            "yellow": "Yellow",
+            "cream": "Cream",
+            "red": "Red"
+          }
+        }
+      }
+    }
+  },
+  "parts": [
+    {
+      "id": "figur",
+      "params": [
+        "fig",
+        "ding"
+      ],
+      "label": {
+        "de": "Figur",
+        "en": "Figure"
+      },
+      "at": [
+        0.5,
+        0.55
+      ]
+    },
+    {
+      "id": "regeln",
+      "params": [
+        "tempo",
+        "feld"
+      ],
+      "label": {
+        "de": "Tempo und Farbe",
+        "en": "Speed and colour"
+      },
+      "at": [
+        0.5,
+        0.12
+      ]
+    }
+  ],
+  "variants": [
+    {
+      "id": "spiel-spurwechsel-rad",
+      "title": {
+        "de": "Radweg",
+        "en": "Bike lane"
+      },
+      "teaser": {
+        "de": "Schnecken auf dem Radweg!",
+        "en": "Snails on the bike lane!"
+      },
+      "params": {
+        "fig": "🚲",
+        "ding": "🐌",
+        "tempo": 1
+      }
+    },
+    {
+      "id": "spiel-spurwechsel-wueste",
+      "title": {
+        "de": "Wüstenrennen",
+        "en": "Desert race"
+      },
+      "teaser": {
+        "de": "Kakteen, Sand, Vollgas.",
+        "en": "Cacti, sand, full speed."
+      },
+      "params": {
+        "fig": "🛵",
+        "ding": "🌵",
+        "tempo": 3,
+        "feld": "red"
+      }
+    }
+  ]
+}

@@ -10,7 +10,9 @@ const GLOBALS_BANNED = new Set(["Date", "performance", "Intl", "globalThis", "wi
 // andere Engines, SDK-Teile. Alles andere (DOM-Helfer, Broker, App) ist fuer Logik tabu.
 const CONTRACT_OK = "(sdk|tokens|text|trace)";
 const IMPORTS_CARD = [/^\.\/manifest\.json$/, /^\.\/[a-z0-9-]+\.(js|json)$/, new RegExp("^\\.\\./\\.\\./contract/" + CONTRACT_OK + "\\.js$"), /^\.\.\/\.\.\/engines\/[a-z0-9-]+\/[a-z0-9-]+\.(js|json)$/];
-const IMPORTS_ENGINE = [/^\.\/[a-z0-9-]+\.(js|json)$/, /^\.\.\/[a-z0-9-]+\/[a-z0-9-]+\.(js|json)$/, new RegExp("^\\.\\./\\.\\./contract/" + CONTRACT_OK + "\\.js$")];
+const IMPORTS_ENGINE = [/^\.\/[a-z0-9-]+\.(js|json)$/, /^\.\.\/[a-z0-9-]+\/[a-z0-9-]+\.(js|json)$/, new RegExp("^\\.\\./\\.\\./contract/" + CONTRACT_OK + "\\.js$"), /^\.\.\/\.\.\/spiel\/api\.js$/];
+// Engines duerfen die reine Spiel-API (src/spiel/api.js: kein DOM, keine Uhr, kein Netz, Zufall aus dem Seed) nutzen;
+// scripts/gen.js prueft sie selbst mit dem Harness (Import nur ../contract/sdk.js).
 function importsFor(file) { return file && /(^|\/)engines\//.test(file) ? IMPORTS_ENGINE : IMPORTS_CARD; }
 
 function walk(node, visit, parent) {
