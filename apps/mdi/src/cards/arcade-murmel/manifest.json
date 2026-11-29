@@ -13,8 +13,8 @@
     "en": "Knock the others out!"
   },
   "howto": {
-    "de": "Tipp unten auf die Linie, zieh zurück und lass los. Jede Murmel aus dem Ring ist ein Punkt. Tastatur: A/D Startpunkt, Pfeile Richtung und Kraft, Leertaste schießt.",
-    "en": "Tap the line at the bottom, pull back and let go. Every marble out of the ring is a point. Keyboard: A/D start point, arrows direction and power, space shoots."
+    "de": "Zurückziehen, loslassen. Jede Murmel raus zählt.",
+    "en": "Pull back, let go. Marbles out score."
   },
   "family": "arcade-stock",
   "dur": 90,
@@ -251,8 +251,8 @@
         "default": null,
         "x-field": "media.local",
         "x-label": {
-          "de": "Eigenes Foto (bleibt auf dem Gerät)",
-          "en": "Your photo (stays on this device)"
+          "de": "Foto (nur hier)",
+          "en": "Photo (stays here)"
         }
       },
       "photoUse": {

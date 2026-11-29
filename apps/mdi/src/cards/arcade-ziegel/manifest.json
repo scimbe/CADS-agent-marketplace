@@ -13,8 +13,8 @@
     "en": "Break their wall, guard yours."
   },
   "howto": {
-    "de": "Schieb den Schläger unten. Deine Mauer dahinter fängt Fehler auf, bis sie Löcher hat. Tastatur: Pfeil links/rechts.",
-    "en": "Slide the paddle at the bottom. Your wall behind it catches mistakes until it has holes. Keyboard: left/right arrows."
+    "de": "Schläger schieben. Die Mauer fängt Fehler auf.",
+    "en": "Slide the paddle. Your wall catches misses."
   },
   "family": "arcade-ziegel",
   "on": [
@@ -258,8 +258,8 @@
         "default": null,
         "x-field": "media.local",
         "x-label": {
-          "de": "Eigenes Foto (bleibt auf dem Gerät)",
-          "en": "Your photo (stays on this device)"
+          "de": "Foto (nur hier)",
+          "en": "Photo (stays here)"
         }
       },
       "photoUse": {

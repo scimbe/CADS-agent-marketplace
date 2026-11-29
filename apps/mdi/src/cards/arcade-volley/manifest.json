@@ -13,8 +13,8 @@
     "en": "Jump, spike, score."
   },
   "howto": {
-    "de": "Unten ziehen: laufen. Oben tippen: springen. Der Ball darf nicht in deinen Sand. Tastatur: Pfeil links/rechts laufen, Leertaste springt.",
-    "en": "Drag at the bottom: run. Tap higher up: jump. The ball must not land in your sand. Keyboard: left/right to run, space to jump."
+    "de": "Unten ziehen: laufen. Oben tippen: springen.",
+    "en": "Drag low to run, tap high to jump."
   },
   "family": "arcade-kick",
   "dur": 120,
@@ -253,8 +253,8 @@
         "default": null,
         "x-field": "media.local",
         "x-label": {
-          "de": "Eigenes Foto (bleibt auf dem Gerät)",
-          "en": "Your photo (stays on this device)"
+          "de": "Foto (nur hier)",
+          "en": "Photo (stays here)"
         }
       },
       "photoUse": {

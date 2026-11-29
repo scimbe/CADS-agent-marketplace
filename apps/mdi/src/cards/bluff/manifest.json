@@ -13,12 +13,12 @@
     "en": "Announce, believe or reveal."
   },
   "howto": {
-    "de": "Der Bote sagt Zahlen an und darf schwindeln. Der Prüfer glaubt oder deckt auf. Wer mehr Punkte hat, gewinnt.",
-    "en": "The messenger announces numbers and may fib. The checker believes or reveals. Whoever has more points wins."
+    "de": "Bote schwindelt, Prüfer deckt auf. Mehr Punkte gewinnt.",
+    "en": "Messenger fibs, checker reveals. More points wins."
   },
   "rule": {
-    "de": "Der Bote sagt Zahlen an und darf schwindeln. Der Prüfer glaubt oder deckt auf. Wer mehr Punkte hat, gewinnt.",
-    "en": "The messenger announces numbers and may fib. The checker believes or reveals. Whoever has more points wins."
+    "de": "Bote schwindelt, Prüfer deckt auf. Mehr Punkte gewinnt.",
+    "en": "Messenger fibs, checker reveals. More points wins."
   },
   "players": {
     "min": 2,

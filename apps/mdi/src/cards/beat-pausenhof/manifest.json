@@ -23,8 +23,8 @@
     "en": "Tap until it slaps."
   },
   "howto": {
-    "de": "16 Schritte, vier Spuren. Der Link trägt nur Muster, Tempo und Text.",
-    "en": "16 steps, four tracks. The link carries only the pattern, tempo and text."
+    "de": "16 Schritte, vier Spuren, ein Beat.",
+    "en": "16 steps, four tracks, one beat."
   },
   "uses": [
     "audio-out"

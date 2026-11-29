@@ -13,8 +13,8 @@
     "en": "Shoot the puck into their goal."
   },
   "howto": {
-    "de": "Zieh deinen Schläger in deiner Hälfte und schieß den Puck ins obere Tor. Tastatur: Pfeiltasten bewegen den Schläger.",
-    "en": "Drag your mallet in your half and shoot the puck into the top goal. Keyboard: arrow keys move the mallet."
+    "de": "Schläger ziehen, Puck ins obere Tor.",
+    "en": "Drag your mallet, shoot into the top goal."
   },
   "family": "arcade-kick",
   "dur": 120,
@@ -253,8 +253,8 @@
         "default": null,
         "x-field": "media.local",
         "x-label": {
-          "de": "Eigenes Foto (bleibt auf dem Gerät)",
-          "en": "Your photo (stays on this device)"
+          "de": "Foto (nur hier)",
+          "en": "Photo (stays here)"
         }
       },
       "photoUse": {

@@ -92,7 +92,7 @@
         "x-field": "list",
         "x-label": {
           "de": "Sticker (bis 3)",
-          "en": "Stickers (up to 3)"
+          "en": "Stickers (max 3)"
         }
       }
     }

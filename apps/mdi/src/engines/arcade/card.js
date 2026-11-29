@@ -135,7 +135,7 @@ export function paramsOf(g, rules) {
     emoji: { type: "string", enum: ["", ...EMOJI], default: "", "x-field": "choice", "x-label": L("Figur", "Figure") },
     title: { type: "string", maxLength: 34, pattern: "^[^\\u0000-\\u001f\\u007f<>]*$", default: "", "x-field": "text", "x-model": true, "x-label": L("Titel", "Title") },
     sub: { type: "string", maxLength: 60, pattern: "^[^\\u0000-\\u001f\\u007f<>]*$", default: "", "x-field": "text", "x-model": true, "x-label": L("Untertitel", "Subtitle") },
-    photo: { type: ["string", "null"], maxLength: 200, default: null, "x-field": "media.local", "x-label": L("Eigenes Foto (bleibt auf dem Gerät)", "Your photo (stays on this device)") },
+    photo: { type: ["string", "null"], maxLength: 200, default: null, "x-field": "media.local", "x-label": L("Foto (nur hier)", "Photo (stays here)") },
     photoUse: { type: "string", enum: ["off", "figure", "bg"], "x-names": { off: L("Kein Foto", "No photo"), figure: L("🙂 Als Figur", "🙂 As figure"), bg: L("🖼️ Als Hintergrund", "🖼️ As background") }, default: "off", "x-field": "choice", "x-label": L("Foto als", "Use photo as") }
   };
   if (g !== "elfer") props.win = { type: "integer", minimum: 1, maximum: 9, default: rules.WIN, "x-field": "number", "x-unit": L("Punkte", "points"), "x-model": true, "x-label": L("Punkte zum Sieg", "Points to win") };
