@@ -3,7 +3,7 @@
 // Knoepfe bekommen ihr Symbol ueber ACT_ICON (ui/view.js); hier nur die Status-Icons der Raum-Schicht.
 import { icon } from "./icons.js";
 
-const ICON = { room: "room", next: "next", play: "play", build: "build", leave: "close", wait: "room", invite: "invite" };
+const ICON = { room: "room", next: "next", play: "play", build: "build", leave: "close", wait: "clock", invite: "invite" };
 
 /** Nur das Icon (z. B. im Kopf; der Name steht dann im aria-label des Knopfs). */
 export function roomIcon(kind, opts) { return icon(ICON[kind], opts); }
