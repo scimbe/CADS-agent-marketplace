@@ -67,6 +67,7 @@ export const CODE_HASH = {
   "zug-auktion": "1e15938616e284f81a8938c7f4ecf9e9",
   "zug-blitz": "7f9a92e90b4d0fd2565e9d30cd61f294",
   "zug-drei-emojis": "f62bd540e55c706ba5d6bc53c7613dc1",
+  "zug-echo": "8f7677c579f5f3399b7fb4434e3a4ee8",
   "zug-einig": "393c478a0d64a1b5a178f290d20d9535",
   "zug-einkauf": "6c21e9ce4403064b129295f972345f2b",
   "zug-gleich": "8a6fe4536ed7c1b1db6a1a8577c2d4ab",
