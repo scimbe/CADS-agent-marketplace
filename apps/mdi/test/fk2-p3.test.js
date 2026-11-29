@@ -14,7 +14,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ref = (n) => fs.readFileSync(path.join(ROOT, "src/spiel/beispiele", n + ".js"), "utf8");
 
 test("Policy: Referenzspiele bestehen; Waffen, Menschen und Gewaltwoerter fallen auf; Kommentare zaehlen nicht", () => {
-  for (const n of ["invaders", "breakout", "snake", "rennen", "asteroids", "plattformer"]) assert.deepEqual(checkPolicy(ref(n)), [], n);
+  for (const n of ["segelflotte", "mauerbrecher", "schlange", "rennen", "blasenregen", "plattformer"]) assert.deepEqual(checkPolicy(ref(n)), [], n);
   assert.match(checkPolicy('d.emoji("🔫", 1, 1, 20)')[0], /Waffe/);
   assert.match(checkPolicy('d.emoji("🧑", 1, 1, 20)')[0], /Menschen/);
   assert.match(checkPolicy('d.emoji("👩🏽", 1, 1, 20)').join(" "), /Menschen/);
@@ -62,6 +62,6 @@ test("Kosten: Preise des Auftrags; Reserve vor dem Aufruf, harter Abbruch ohne R
 test("Praefix: API-Kopf, Grenzen, Policy und drei Vorlagen; byte-stabil (Cache)", () => {
   const p = praefix();
   assert.equal(p, praefix());
-  for (const s of ["g.hit(a, b)", "d.emoji(zeichen", "Keine Bilder, Fotos", "Content-Policy", "Vorlage invaders.js", "Vorlage snake.js", "Vorlage plattformer.js"]) assert.ok(p.includes(s), s);
-  assert.ok(!p.includes("Vorlage breakout.js"));
+  for (const s of ["g.hit(a, b)", "d.emoji(zeichen", "Keine Bilder, Fotos", "Content-Policy", "Vorlage segelflotte.js", "Vorlage schlange.js", "Vorlage plattformer.js"]) assert.ok(p.includes(s), s);
+  assert.ok(!p.includes("Vorlage mauerbrecher.js"));
 });

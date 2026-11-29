@@ -16,12 +16,12 @@
     "en": "Eat, grow, don't bump."
   },
   "rule": {
-    "de": "⬆️⬇️⬅️➡️ Lenken. Fressen. Nicht anstoßen.",
-    "en": "⬆️⬇️⬅️➡️ Steer. Eat. Don't bump."
+    "de": "👆 Zeigen oder ⬆️⬇️⬅️➡️. Fressen. Nicht anstoßen.",
+    "en": "👆 Point or ⬆️⬇️⬅️➡️. Eat. Don't bump."
   },
   "howto": {
-    "de": "⬆️⬇️⬅️➡️ Lenken. Fressen. Nicht anstoßen.",
-    "en": "⬆️⬇️⬅️➡️ Steer. Eat. Don't bump."
+    "de": "👆 Zeigen oder ⬆️⬇️⬅️➡️. Fressen. Nicht anstoßen.",
+    "en": "👆 Point or ⬆️⬇️⬅️➡️. Eat. Don't bump."
   },
   "grip": "pause",
   "dur": 60,
@@ -56,6 +56,9 @@
     "numeric": "f64",
     "net": "none",
     "maxTicks": 36000,
+    "preview": {
+      "ticks": 80
+    },
     "controls": {
       "buttons": [
         {
@@ -114,7 +117,10 @@
             "en": "➡️ Right"
           }
         }
-      ]
+      ],
+      "pointer": {
+        "max": 1
+      }
     },
     "sounds": {
       "coin": {
@@ -326,5 +332,13 @@
         "feld": "cream"
       }
     }
-  ]
+  ],
+  "thumb": {
+    "src": "shot",
+    "file": "thumb.webp",
+    "alt": {
+      "de": "Raupenlauf",
+      "en": "Caterpillar run"
+    }
+  }
 }

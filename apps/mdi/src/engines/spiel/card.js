@@ -3,13 +3,17 @@
 // Karte liefert nur Design und Regeln als Parameter (Figur, Ding, Tempo, Farbe), Varianten aendern nur diese.
 // Der Zustand ist der Schnappschuss der Laufzeit (Spielzustand, RNG-Zustand, Stand): reine Daten, Zufall nur aus dem Seed.
 // Knoepfe: manifest.rt.controls.buttons in fester Reihenfolge, id = Steuerung der Spiel-API (left, right, up, down, fire).
+// Zeiger (rt.controls.pointer): Finger oder Maus direkt auf dem Feld. Der erste gedrueckte Zeiger steht als s.ziel {x, y}
+// im Spielzustand (sonst null); das Spiel folgt ihm mit begrenztem Tempo je Frame (fein, ohne Spruenge).
 import { createGame, W, H, TOP, COLORS } from "../../spiel/api.js";
 import { toOps } from "./ops.js";
-import raupe from "./raupe.js";
-import steinwand from "./steinwand.js";
-import spurwechsel from "./spurwechsel.js";
+import raupe, { ziel as raupeZiel } from "./raupe.js";
+import steinwand, { ziel as steinwandZiel } from "./steinwand.js";
+import spurwechsel, { ziel as spurwechselZiel } from "./spurwechsel.js";
 
 export const SPIELE = Object.freeze({ raupe, steinwand, spurwechsel });
+// Bot nur fuer Vorschau und Thumbnail (players.max 1: kein Modus "bot"): zeigt mit dem Zeiger auf das Ziel des Spiels
+const ZIELE = Object.freeze({ raupe: raupeZiel, steinwand: steinwandZiel, spurwechsel: spurwechselZiel });
 const TX = {
   de: { score: "Punkte {n}", lives: "Leben {n}", level: "Level {n}", over: "Vorbei! {n} Punkte", won: "Geschafft! {n} Punkte" },
   en: { score: "Score {n}", lives: "Lives {n}", level: "Level {n}", over: "Over! {n} points", won: "Done! {n} points" }
@@ -39,7 +43,9 @@ export function makeSpielCard(name, manifest) {
       ids.forEach((id, i) => { input[id] = (b & (1 << i)) !== 0; });
       const fire = !!input.fire;
       input.firePressed = fire && !state.fire;
-      const g = run(state);
+      const ptr = x.p && x.p.length ? x.p[0] : null, down = !!ptr && (ptr[3] & 1) === 1;
+      const ziel = down ? { x: Math.max(0, Math.min(W, ptr[1])), y: Math.max(0, Math.min(H, ptr[2])) } : null;
+      const g = run({ ...state, snap: { ...state.snap, s: { ...state.snap.s, ziel } } });
       g.step(input);
       const ev = g.sounds().map((k) => ({ k, seat: 0 }));
       return { state: { seed: state.seed, cfg: state.cfg, snap: g.snapshot(), fire, t: state.t + 1 }, ev };
@@ -54,6 +60,7 @@ export function makeSpielCard(name, manifest) {
       const bar = [{ o: "rect", x: 0, y: 0, w: W, h: TOP, fill: COLORS.yellow }, { o: "text", x: W / 2, y: TOP / 2, text: hud, size: 18, bold: true, align: "center", base: "middle", fill: COLORS.ink }];
       return { t: "canvas", w: W, h: H, layers: [{ id: "spiel", ops: toOps(g.draw()) }, { id: "hud", ops: bar }], a11y: manifest.title[lang] + ". " + hud };
     },
-    hash(state) { return run(state).hash(); }
+    hash(state) { return run(state).hash(); },
+    bot(state) { const z = ZIELE[name](state.snap.s); return z ? { b: 0, p: [[1, Math.round(z.x), Math.round(z.y), 1]] } : { b: 0 }; }
   };
 }

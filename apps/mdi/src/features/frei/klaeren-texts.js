@@ -5,7 +5,7 @@ export const KLAEREN_TEXTS = {
   de: {
     k_entry: "Neu: erst klären, dann bauen", k_head: "Freie Karte", k_head_mine: "Meine freien Karten",
     k_satz_h: "Was soll es werden?", k_satz_lede: "Ein Satz reicht. Danach fragen wir kurz nach – mit Bildern zum Antippen.",
-    k_satz_label: "Dein Satz", k_bsp: "Zum Beispiel", k_bsp_1: "Snake mit einer Raupe", k_bsp_2: "Umfrage: Wohin am Samstag?", k_bsp_3: "Quiz über Oma Gisela",
+    k_satz_label: "Dein Satz", k_bsp: "Zum Beispiel", k_bsp_1: "Eine Raupe frisst Äpfel", k_bsp_2: "Umfrage: Wohin am Samstag?", k_bsp_3: "Quiz über Oma Gisela",
     k_satz_note: "Noch nichts wird gebaut oder abgebucht. Erst nach deinem „Ja, so bauen“.", k_weiter: "Weiter", k_zusammen: "Zusammenfassung",
     k_mic: "Sprechen statt tippen", k_mic_hoert: "Ich höre zu …", k_mic_nein: "Sprechen geht in diesem Browser nicht. Bitte tippen.", k_mic_fehler: "Das habe ich nicht verstanden. Noch einmal oder tippen.",
     k_mic_note: "Sprechen nutzt die Spracherkennung deines Browsers.",
@@ -69,7 +69,7 @@ export const KLAEREN_TEXTS = {
   en: {
     k_entry: "New: clarify first, then build", k_head: "Free card", k_head_mine: "My free cards",
     k_satz_h: "What should it be?", k_satz_lede: "One sentence is enough. Then we ask a few quick questions – with pictures to tap.",
-    k_satz_label: "Your sentence", k_bsp: "For example", k_bsp_1: "Snake with a caterpillar", k_bsp_2: "Poll: where to on Saturday?", k_bsp_3: "Quiz about Grandma Gisela",
+    k_satz_label: "Your sentence", k_bsp: "For example", k_bsp_1: "A caterpillar eating apples", k_bsp_2: "Poll: where to on Saturday?", k_bsp_3: "Quiz about Grandma Gisela",
     k_satz_note: "Nothing is built or charged yet. Only after your “Yes, build it”.", k_weiter: "Next", k_zusammen: "Summary",
     k_mic: "Speak instead of typing", k_mic_hoert: "Listening …", k_mic_nein: "Speaking does not work in this browser. Please type.", k_mic_fehler: "I did not get that. Try again or type.",
     k_mic_note: "Speaking uses your browser's speech recognition.",

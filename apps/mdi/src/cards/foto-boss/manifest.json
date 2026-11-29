@@ -375,5 +375,13 @@
         "st": "poster"
       }
     }
-  ]
+  ],
+  "thumb": {
+    "src": "shot",
+    "file": "thumb.webp",
+    "alt": {
+      "de": "Endgegner",
+      "en": "Final boss"
+    }
+  }
 }

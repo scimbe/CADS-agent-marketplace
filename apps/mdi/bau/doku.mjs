@@ -10,7 +10,7 @@ import { ARTEN, RICHTUNGEN, SZ } from "../src/spiel/szenario.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 /** Vorlagen im Praefix: Schiessen, Raster, Springen und ein Rundenspiel mit Cursor (Verbesserung 2 der P3-Messung). */
-export const VORLAGEN = Object.freeze(["invaders", "snake", "plattformer", "memory"]);
+export const VORLAGEN = Object.freeze(["segelflotte", "schlange", "plattformer", "paare"]);
 
 function apiKopf() {
   const src = fs.readFileSync(path.join(ROOT, "src/spiel/api.js"), "utf8").split("\n");
@@ -68,7 +68,7 @@ Drei Bots spielen je 60 s (3600 Frames): Nichtstun, Zufall, Vorausplanung. Gepru
 - gleicher Seed + gleiche Eingaben = gleicher Zustand (nur g.random als Zufall);
 - p95 je Frame <= 4 ms, kein Netzversuch.
 
-## Bot-Regeln fuer Runden- und Brettspiele (Memory, Wuerfeln, Karten, Schaetzen, Raten; Vorlage memory.js)
+## Bot-Regeln fuer Runden- und Brettspiele (Paare finden, Wuerfeln, Karten, Schaetzen, Raten; Vorlage paare.js)
 
 Die Bots druecken zufaellig oder planen 45 Frames voraus; sie warten nicht auf das Ende einer langen Partie. Darum:
 - Zwischenpunkte je Zug: jeder Zug, der etwas bewirkt, gibt sofort Punkte (g.addScore), nicht erst am Ende.
@@ -123,7 +123,7 @@ export const ROLLEN = {
 2. Szenario je Punkt: Laesst sich "pruefung" beim Ausprobieren beobachten, beschreibe es als Szenario (siehe Szenario-Bots):
    pruefbar=true, schritte, art und nur die Felder, die die art braucht (die anderen "" lassen). Sonst pruefbar=false, schritte [],
    art "keins". Nimm Zahlen, die sicher reichen (z. B. 60 Frames halten fuer eine Bewegung, 600 Frames fuer "es wird schwerer").
-3. typ: "echtzeit" (Arcade) oder "runden" (Runden-/Brettspiel, dann gelten die Bot-Regeln fuer Rundenspiele, Vorlage memory.js).
+3. typ: "echtzeit" (Arcade) oder "runden" (Runden-/Brettspiel, dann gelten die Bot-Regeln fuer Rundenspiele, Vorlage paare.js).
 4. spielplan fuer den Bauer mit festen Zahlen und Bedingungen: Figuren als Emojis (genau die aus den Szenarien), controls,
    lives, Groessen, Startpositionen, Regeln je Frame, Punkte, was ein Leben kostet und ob ein Zusammenstoss sofort beendet,
    Level, Sieg bei X, Spielende. Der Plan muss die Bot-Abnahme bestehen.
