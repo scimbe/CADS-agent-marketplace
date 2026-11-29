@@ -135,7 +135,7 @@ test("Absage mit Gegenvorschlag; Genre-Rueckfrage mit zwei Antworten; noch nicht
   s = go(go(go(go(s, { type: "ART", art: "game" }), { type: "GENRE", genre: "G1" }), { type: "TEXT", value: "Tetris mit bunten Steinen" }), { type: "SEND", crisis: false });
   let req = fx(s, "frei.ask")[0].req; const t = rec("karte-absage-tetris").body;
   s = go(s, { type: "FREI_RESULT", req, r: { how: "notyet", notyet: t.notyet, reason: t.reason, alt: t.alt, catalog: t.catalog } });
-  assert.ok(txt(s).includes("Tetris kann die freie Karte noch nicht. Dafür wird nichts abgebucht."));
+  assert.ok(txt(s).includes("Fallende Steine stapeln kann die freie Karte noch nicht. Dafür wird nichts abgebucht."));
   assert.ok(txt(s).includes(cardOf("zug-steine") ? "Stattdessen:" : "Im Katalog gibt es dafür noch keine Karte."), "Gegenvorschlag nur, wenn es die Karte gibt");
   s = go(go(s, { type: "TEXT", value: "Endless Runner über Brücken" }), { type: "SEND", crisis: false });
   req = fx(s, "frei.ask")[0].req;

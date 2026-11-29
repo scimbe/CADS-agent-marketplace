@@ -16,12 +16,12 @@
     "en": "Eat, grow, don't bump."
   },
   "rule": {
-    "de": "👆 Zeigen oder ⬆️⬇️⬅️➡️. Fressen. Nicht anstoßen.",
-    "en": "👆 Point or ⬆️⬇️⬅️➡️. Eat. Don't bump."
+    "de": "Zeigen oder Pfeile: fressen, nicht anstoßen.",
+    "en": "Point or arrows: eat, don't bump."
   },
   "howto": {
-    "de": "👆 Zeigen oder ⬆️⬇️⬅️➡️. Fressen. Nicht anstoßen.",
-    "en": "👆 Point or ⬆️⬇️⬅️➡️. Eat. Don't bump."
+    "de": "Zeigen oder Pfeile: fressen, nicht anstoßen.",
+    "en": "Point or arrows: eat, don't bump."
   },
   "grip": "pause",
   "dur": 60,
@@ -71,8 +71,8 @@
           "zone": "button",
           "swipe": "left",
           "label": {
-            "de": "⬅️ Links",
-            "en": "⬅️ Left"
+            "de": "Links",
+            "en": "Left"
           }
         },
         {
@@ -85,8 +85,8 @@
           "zone": "button",
           "swipe": "up",
           "label": {
-            "de": "⬆️ Hoch",
-            "en": "⬆️ Up"
+            "de": "Hoch",
+            "en": "Up"
           }
         },
         {
@@ -99,8 +99,8 @@
           "zone": "button",
           "swipe": "down",
           "label": {
-            "de": "⬇️ Runter",
-            "en": "⬇️ Down"
+            "de": "Runter",
+            "en": "Down"
           }
         },
         {
@@ -113,8 +113,8 @@
           "zone": "button",
           "swipe": "right",
           "label": {
-            "de": "➡️ Rechts",
-            "en": "➡️ Right"
+            "de": "Rechts",
+            "en": "Right"
           }
         }
       ],

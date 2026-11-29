@@ -16,12 +16,12 @@
     "en": "Ball up, stones gone."
   },
   "rule": {
-    "de": "👆 Ziehen oder ⬅️➡️. 🔘 Kugel los.",
-    "en": "👆 Drag or ⬅️➡️. 🔘 Launch ball."
+    "de": "Ziehen oder Pfeile. Los startet die Kugel.",
+    "en": "Drag or arrows. Go launches the ball."
   },
   "howto": {
-    "de": "👆 Ziehen oder ⬅️➡️. 🔘 Kugel los.",
-    "en": "👆 Drag or ⬅️➡️. 🔘 Launch ball."
+    "de": "Ziehen oder Pfeile. Los startet die Kugel.",
+    "en": "Drag or arrows. Go launches the ball."
   },
   "grip": "pause",
   "dur": 60,
@@ -71,8 +71,8 @@
           "zone": "button",
           "swipe": "left",
           "label": {
-            "de": "⬅️ Links",
-            "en": "⬅️ Left"
+            "de": "Links",
+            "en": "Left"
           }
         },
         {
@@ -85,8 +85,8 @@
           "zone": "button",
           "swipe": "right",
           "label": {
-            "de": "➡️ Rechts",
-            "en": "➡️ Right"
+            "de": "Rechts",
+            "en": "Right"
           }
         },
         {
@@ -98,8 +98,8 @@
           ],
           "zone": "button",
           "label": {
-            "de": "🔘 Los",
-            "en": "🔘 Go"
+            "de": "Los",
+            "en": "Go"
           }
         }
       ],

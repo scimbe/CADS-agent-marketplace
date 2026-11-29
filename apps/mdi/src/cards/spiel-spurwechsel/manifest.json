@@ -16,12 +16,12 @@
     "en": "Dodge, grab coins."
   },
   "rule": {
-    "de": "👆 Ziehen oder ⬅️➡️. Ausweichen. 🟡 Sammeln.",
-    "en": "👆 Drag or ⬅️➡️. Dodge. 🟡 Collect."
+    "de": "Ziehen oder Pfeile: ausweichen, Münzen sammeln.",
+    "en": "Drag or arrows: dodge, collect coins."
   },
   "howto": {
-    "de": "👆 Ziehen oder ⬅️➡️. Ausweichen. 🟡 Sammeln.",
-    "en": "👆 Drag or ⬅️➡️. Dodge. 🟡 Collect."
+    "de": "Ziehen oder Pfeile: ausweichen, Münzen sammeln.",
+    "en": "Drag or arrows: dodge, collect coins."
   },
   "grip": "pause",
   "dur": 60,
@@ -71,8 +71,8 @@
           "zone": "button",
           "swipe": "left",
           "label": {
-            "de": "⬅️ Links",
-            "en": "⬅️ Left"
+            "de": "Links",
+            "en": "Left"
           }
         },
         {
@@ -85,8 +85,8 @@
           "zone": "button",
           "swipe": "right",
           "label": {
-            "de": "➡️ Rechts",
-            "en": "➡️ Right"
+            "de": "Rechts",
+            "en": "Right"
           }
         }
       ],

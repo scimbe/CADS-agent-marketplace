@@ -310,7 +310,8 @@ export function view(state, dispatch, env = {}) {
     panel.push(levelBox(card, ctx, dispatch));   // Board GFlugStart: Level mit -/+ und Stufennamen, Varianten-Chips
     const duo = duoOf(card, ctx);
     // mit Doppelknopf liegen die uebrigen Einstellungen (alle Spielweisen) unter "Andere Spielweise" (natives Aufklappen)
-    const modeRows = [radios("mode", isStatic ? X.send : X.mode, modes.map((x) => ({ value: x, label: X.modes[x] })), ctx.mode, (mode) => dispatch({ type: "MODE", mode })), h("p", { class: "hint", key: "mode-hint" }, X.modeHint[ctx.mode])];
+    // genau ein Modus: keine Auswahl und kein Hinweis (nichts zu waehlen, z. B. Einzelspiele und Poster nur per Link)
+    const modeRows = modes.length < 2 ? [] : [radios("mode", isStatic ? X.send : X.mode, modes.map((x) => ({ value: x, label: X.modes[x] })), ctx.mode, (mode) => dispatch({ type: "MODE", mode })), h("p", { class: "hint", key: "mode-hint" }, X.modeHint[ctx.mode])];
     if (duo) panel.push(h("details", { class: "rt-more", key: "rt-more" }, h("summary", { "data-act": "rt-more" }, ctx.lang === "en" ? "Other ways to play" : "Andere Spielweise"), ...modeRows));
     else panel.push(...modeRows);
     if (!isStatic && ctx.mode !== "alone" && card.manifest.players.max > 1) {
