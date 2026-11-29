@@ -183,5 +183,13 @@
     }
   ],
   "family": "raetsel",
-  "engine": "zug-z2:zaehlen"
+  "engine": "zug-z2:zaehlen",
+  "thumb": {
+    "src": "shot",
+    "file": "thumb.webp",
+    "alt": {
+      "de": "Wie viele?",
+      "en": "How many?"
+    }
+  }
 }

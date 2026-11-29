@@ -183,5 +183,13 @@
     }
   ],
   "family": "raetsel",
-  "engine": "zug-z2:farben"
+  "engine": "zug-z2:farben",
+  "thumb": {
+    "src": "shot",
+    "file": "thumb.webp",
+    "alt": {
+      "de": "Welche Farbe?",
+      "en": "Which colour?"
+    }
+  }
 }

@@ -313,7 +313,13 @@
   },
   "raum-dazu": {
     "assets": [],
-    "thumbs": []
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 9024
+      }
+    ]
   },
   "raum-erklaeren": {
     "assets": [],
@@ -321,7 +327,13 @@
   },
   "raum-farben": {
     "assets": [],
-    "thumbs": []
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 7926
+      }
+    ]
   },
   "raum-finger": {
     "assets": [],
@@ -329,7 +341,13 @@
   },
   "raum-groesser": {
     "assets": [],
-    "thumbs": []
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 8784
+      }
+    ]
   },
   "raum-maschine": {
     "assets": [],
@@ -361,7 +379,13 @@
   },
   "raum-zaehlen": {
     "assets": [],
-    "thumbs": []
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 7038
+      }
+    ]
   },
   "spiel-dart": {
     "assets": [],
@@ -459,7 +483,13 @@
   },
   "zug-gleich": {
     "assets": [],
-    "thumbs": []
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 7828
+      }
+    ]
   },
   "zug-gutschein": {
     "assets": [],
@@ -475,7 +505,13 @@
   },
   "zug-huegel": {
     "assets": [],
-    "thumbs": []
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 9292
+      }
+    ]
   },
   "zug-kapsel": {
     "assets": [],
@@ -487,7 +523,13 @@
   },
   "zug-kette": {
     "assets": [],
-    "thumbs": []
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 9482
+      }
+    ]
   },
   "zug-kreis": {
     "assets": [],
@@ -547,7 +589,13 @@
   },
   "zug-schwarm": {
     "assets": [],
-    "thumbs": []
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 10594
+      }
+    ]
   },
   "zug-snack": {
     "assets": [],
@@ -583,7 +631,13 @@
   },
   "zug-vertrauen": {
     "assets": [],
-    "thumbs": []
+    "thumbs": [
+      {
+        "file": "thumb.webp",
+        "src": "shot",
+        "bytes": 10042
+      }
+    ]
   },
   "zug-wette": {
     "assets": [],

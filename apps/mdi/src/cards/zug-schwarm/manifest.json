@@ -203,5 +203,13 @@
     }
   ],
   "family": "kennen",
-  "engine": "zug-z2:schwarm"
+  "engine": "zug-z2:schwarm",
+  "thumb": {
+    "src": "shot",
+    "file": "thumb.webp",
+    "alt": {
+      "de": "Zusammen schätzen",
+      "en": "Guess together"
+    }
+  }
 }

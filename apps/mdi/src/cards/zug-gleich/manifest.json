@@ -207,5 +207,13 @@
     }
   ],
   "family": "kennen",
-  "engine": "zug-z2:gleich"
+  "engine": "zug-z2:gleich",
+  "thumb": {
+    "src": "shot",
+    "file": "thumb.webp",
+    "alt": {
+      "de": "Gleich gedacht",
+      "en": "Same thought"
+    }
+  }
 }

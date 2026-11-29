@@ -183,5 +183,13 @@
     }
   ],
   "family": "raetsel",
-  "engine": "zug-z2:groesser"
+  "engine": "zug-z2:groesser",
+  "thumb": {
+    "src": "shot",
+    "file": "thumb.webp",
+    "alt": {
+      "de": "Wer ist größer?",
+      "en": "Who is bigger?"
+    }
+  }
 }

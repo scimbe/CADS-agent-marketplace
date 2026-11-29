@@ -284,5 +284,13 @@
         "spiel": "nebel"
       }
     }
-  ]
+  ],
+  "thumb": {
+    "src": "shot",
+    "file": "thumb.webp",
+    "alt": {
+      "de": "Teilen oder nehmen",
+      "en": "Share or take"
+    }
+  }
 }

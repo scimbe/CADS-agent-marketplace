@@ -199,5 +199,13 @@
     }
   ],
   "family": "kreativ",
-  "engine": "zug-z2:kette"
+  "engine": "zug-z2:kette",
+  "thumb": {
+    "src": "shot",
+    "file": "thumb.webp",
+    "alt": {
+      "de": "Bildergeschichte",
+      "en": "Picture story"
+    }
+  }
 }

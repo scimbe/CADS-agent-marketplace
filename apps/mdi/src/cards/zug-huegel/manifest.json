@@ -112,8 +112,8 @@
         },
         "x-names": {
           "fest": {
-            "de": "Drei Hügel",
-            "en": "Three hills"
+            "de": "Immer drei Hügel",
+            "en": "Always three hills"
           },
           "wachsen": {
             "de": "Jede Runde ein Hügel mehr",
@@ -284,5 +284,13 @@
         "spiel": "wert"
       }
     }
-  ]
+  ],
+  "thumb": {
+    "src": "shot",
+    "file": "thumb.webp",
+    "alt": {
+      "de": "Drei Hügel",
+      "en": "Three hills"
+    }
+  }
 }

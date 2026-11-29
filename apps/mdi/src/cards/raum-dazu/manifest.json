@@ -183,5 +183,13 @@
     }
   ],
   "family": "raetsel",
-  "engine": "zug-z2:dazu"
+  "engine": "zug-z2:dazu",
+  "thumb": {
+    "src": "shot",
+    "file": "thumb.webp",
+    "alt": {
+      "de": "Was gehört dazu?",
+      "en": "What goes with it?"
+    }
+  }
 }
