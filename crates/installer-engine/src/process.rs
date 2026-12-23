@@ -79,23 +79,50 @@ pub fn run_bounded_limited(
     #[cfg(not(unix))]
     let _ = limits;
 
-    let child = command
+    let mut child = command
         .spawn()
         .map_err(|e| format!("failed to spawn {program}: {e}"))?;
     let pid = child.id();
 
+    // Each stream is drained by its own reader into a bounded tail buffer (F6): memory stays at
+    // O(MAX_CAPTURE_BYTES) however much the child prints, and the child never blocks on a full
+    // pipe because the reader keeps consuming (and discarding the head) at full speed.
+    let stdout_tail = std::sync::Arc::new(std::sync::Mutex::new(TailBuf::new(MAX_CAPTURE_BYTES)));
+    let stderr_tail = std::sync::Arc::new(std::sync::Mutex::new(TailBuf::new(MAX_CAPTURE_BYTES)));
+    let (done_tx, done_rx) = std::sync::mpsc::channel::<()>();
+    let mut readers = 0usize;
+    if let Some(pipe) = child.stdout.take() {
+        spawn_tail_reader(pipe, stdout_tail.clone(), done_tx.clone());
+        readers += 1;
+    }
+    if let Some(pipe) = child.stderr.take() {
+        spawn_tail_reader(pipe, stderr_tail.clone(), done_tx.clone());
+        readers += 1;
+    }
+    drop(done_tx);
+
     let (tx, rx) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
-        let _ = tx.send(child.wait_with_output());
+        let _ = tx.send(child.wait());
     });
 
     match rx.recv_timeout(timeout) {
         Ok(result) => {
-            let output = result.map_err(|e| format!("{program}: wait failed: {e}"))?;
+            let status = result.map_err(|e| format!("{program}: wait failed: {e}"))?;
+            // The child is gone; its pipes normally hit EOF at once. A daemonized grandchild that
+            // inherited them would keep them open indefinitely, so wait only a short grace period
+            // for the readers and report what has been captured so far.
+            let deadline = std::time::Instant::now() + READER_GRACE;
+            for _ in 0..readers {
+                let left = deadline.saturating_duration_since(std::time::Instant::now());
+                if done_rx.recv_timeout(left).is_err() {
+                    break;
+                }
+            }
             Ok(RunOutcome {
-                exit_code: output.status.code(),
-                stdout: String::from_utf8_lossy(&output.stdout).to_string(),
-                stderr: String::from_utf8_lossy(&output.stderr).to_string(),
+                exit_code: status.code(),
+                stdout: stdout_tail.lock().unwrap_or_else(|e| e.into_inner()).render(),
+                stderr: stderr_tail.lock().unwrap_or_else(|e| e.into_inner()).render(),
                 timed_out: false,
                 duration_ms: started.elapsed().as_millis(),
             })
@@ -123,6 +150,74 @@ pub fn run_bounded_limited(
             Err(format!("{program}: wait thread disconnected unexpectedly"))
         }
     }
+}
+
+/// Per-stream capture cap for [`run_bounded`]: the LAST this-many bytes of stdout and of stderr
+/// are kept, everything before is dropped and the rendered text says so. Same order of magnitude
+/// as harness-core's CLI capture cap (8 MiB) -- a build log or verify script never legitimately
+/// needs more, and an unbounded capture lets a child that prints without end exhaust ct-agent's
+/// memory inside the 300 s window (`RLIMIT_FSIZE` does not cover pipes).
+pub const MAX_CAPTURE_BYTES: usize = 4 * 1024 * 1024;
+
+/// How long to wait for the output readers after the child itself has exited (see the call site).
+const READER_GRACE: Duration = Duration::from_secs(2);
+
+/// Keeps the last `cap` bytes written to it and counts what it had to drop. Holds at most
+/// `2 * cap` bytes between compactions, so appends stay amortized O(1) per byte.
+struct TailBuf {
+    buf: Vec<u8>,
+    dropped: u64,
+    cap: usize,
+}
+
+impl TailBuf {
+    fn new(cap: usize) -> Self {
+        TailBuf { buf: Vec::new(), dropped: 0, cap }
+    }
+
+    fn push(&mut self, chunk: &[u8]) {
+        self.buf.extend_from_slice(chunk);
+        if self.buf.len() > self.cap.saturating_mul(2) {
+            self.compact();
+        }
+    }
+
+    fn compact(&mut self) {
+        if self.buf.len() > self.cap {
+            let excess = self.buf.len() - self.cap;
+            self.buf.drain(..excess);
+            self.dropped += excess as u64;
+        }
+    }
+
+    fn render(&mut self) -> String {
+        self.compact();
+        let text = String::from_utf8_lossy(&self.buf);
+        if self.dropped == 0 {
+            text.into_owned()
+        } else {
+            format!("[... {} earlier bytes truncated, last {} bytes kept ...]\n{text}", self.dropped, self.buf.len())
+        }
+    }
+}
+
+fn spawn_tail_reader(
+    mut pipe: impl std::io::Read + Send + 'static,
+    tail: std::sync::Arc<std::sync::Mutex<TailBuf>>,
+    done: std::sync::mpsc::Sender<()>,
+) {
+    std::thread::spawn(move || {
+        let mut chunk = [0u8; 16 * 1024];
+        loop {
+            match pipe.read(&mut chunk) {
+                Ok(0) => break,
+                Ok(n) => tail.lock().unwrap_or_else(|e| e.into_inner()).push(&chunk[..n]),
+                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+                Err(_) => break,
+            }
+        }
+        let _ = done.send(());
+    });
 }
 
 /// Lower the process's `RLIMIT_CPU/FSIZE/NPROC` to `l` (never raises). Async-signal-safe: callable
@@ -247,5 +342,52 @@ mod tests {
             .unwrap_or(false);
         let _ = std::fs::remove_file(&marker);
         assert!(!still_running, "grandchild `sleep 4242` must not survive the process-group kill");
+    }
+
+    #[test]
+    fn tail_buf_keeps_only_the_tail_and_marks_the_truncation() {
+        let mut t = TailBuf::new(8);
+        for _ in 0..100 {
+            t.push(b"0123456789");
+        }
+        t.push(b"END");
+        let out = t.render();
+        assert!(out.starts_with("[... "), "{out}");
+        assert!(out.contains("truncated"), "{out}");
+        assert!(out.ends_with("END"), "{out}");
+        assert!(out.len() < 100, "{out}");
+        let mut small = TailBuf::new(8);
+        small.push(b"abc");
+        assert_eq!(small.render(), "abc", "nothing is marked when nothing was dropped");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn output_far_past_the_cap_is_bounded_and_keeps_the_tail() {
+        let _path_lock = PATH_MUTATION_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        // ~9 MiB on each stream, then a marker line: the captured text must stay near the cap,
+        // say it was truncated, and still end with the marker (the tail is what is kept).
+        let script = "head -c 9437184 /dev/zero | tr '\\0' 'A'; echo; echo END-OUT; \
+                      head -c 9437184 /dev/zero | tr '\\0' 'B' >&2; echo >&2; echo END-ERR >&2";
+        let out = run_bounded("sh", &["-c", script], std::path::Path::new("."), &[], Duration::from_secs(60)).unwrap();
+        assert_eq!(out.exit_code, Some(0), "{:?}", out.exit_code);
+        for (name, text, end) in [("stdout", &out.stdout, "END-OUT\n"), ("stderr", &out.stderr, "END-ERR\n")] {
+            assert!(text.len() <= MAX_CAPTURE_BYTES + 200, "{name} is {} bytes, cap {MAX_CAPTURE_BYTES}", text.len());
+            assert!(text.starts_with("[... "), "{name} must be marked truncated");
+            assert!(text.ends_with(end), "{name} must keep its tail");
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_grandchild_holding_the_pipes_does_not_hold_the_caller_hostage() {
+        let _path_lock = PATH_MUTATION_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        // The shell exits at once; the backgrounded sleep inherits stdout/stderr and keeps them
+        // open for 8 s. `run_bounded` must return shortly after the CHILD exits, with its output.
+        let started = std::time::Instant::now();
+        let out = run_bounded("sh", &["-c", "sleep 8 & echo hello"], std::path::Path::new("."), &[], Duration::from_secs(60)).unwrap();
+        assert!(started.elapsed() < Duration::from_secs(6), "waited {:?} for the grandchild's pipes", started.elapsed());
+        assert_eq!(out.exit_code, Some(0));
+        assert!(out.stdout.contains("hello"), "{out:?}");
     }
 }

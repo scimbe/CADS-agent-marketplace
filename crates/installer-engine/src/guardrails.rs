@@ -47,14 +47,29 @@ pub fn scan_compose(compose_yaml: &str, bundle_dir: &Path) -> Result<Vec<Violati
 /// a caller reporting only the first violation sees the most severe class first.
 pub fn scan_compose_with(policy: GuardrailPolicy, compose_yaml: &str, bundle_dir: &Path) -> Result<Vec<Violation>, String> {
     let doc: Value = serde_yaml::from_str(compose_yaml).map_err(|e| format!("invalid compose YAML: {e}"))?;
-    let services = doc
+    let top = doc.as_mapping().ok_or_else(|| "compose file is not a YAML mapping".to_string())?;
+    let services = top
         .get("services")
         .and_then(Value::as_mapping)
         .ok_or_else(|| "compose file has no top-level `services:` mapping".to_string())?;
 
     let mut violations = Vec::new();
+    // The scan must see the document Docker Compose runs. Constructs where the two readers
+    // differ (merge keys, tags) or that Compose resolves at run time (interpolation) are
+    // rejected here, before any value-level rule trusts what it reads.
+    check_document_shape(&doc, &mut violations);
+    check_top_level(top, bundle_dir, &mut violations);
+
     for (name, svc) in services {
         let name = name.as_str().unwrap_or("<unnamed>").to_string();
+        let Some(svc_map) = svc.as_mapping() else {
+            violations.push(violation(&name, "F.0-service-not-a-mapping", format!("service body is {svc:?}, expected a mapping")));
+            continue;
+        };
+        if !service_name_ok(&name) {
+            violations.push(violation(&name, "F.0-service-name", "service names must match [A-Za-z0-9][A-Za-z0-9._-]*"));
+        }
+        check_service_keys(&name, svc_map, &mut violations);
         check_ports(&name, svc, &mut violations);
         check_dangerous_flags(&name, svc, &mut violations);
         check_volumes(&name, svc, bundle_dir, &mut violations);
@@ -65,15 +80,307 @@ pub fn scan_compose_with(policy: GuardrailPolicy, compose_yaml: &str, bundle_dir
             check_image_digest(&name, svc, &mut violations);
         }
         check_runtime_hardening(&name, svc, &mut violations);
+        check_service_structures(&name, svc, &mut violations);
     }
     Ok(violations)
+}
+
+/// Top-level keys a bundle's compose file may use. Everything else (`include`, `x-*`, ...) is
+/// rejected: deny by default.
+const TOP_LEVEL_KEYS: &[&str] = &["services", "networks", "volumes", "secrets", "configs", "name", "version"];
+
+/// Service keys a bundle may use. Derived from what the repository's own bundles, examples and
+/// test fixtures use (`image build command entrypoint environment env_file ports volumes tmpfs
+/// networks depends_on healthcheck restart user read_only cap_drop security_opt pids_limit
+/// mem_limit deploy`) plus harmless common keys. Keys that grant host access (`devices`,
+/// `volumes_from`, `extends`, `uts`, `cgroup*`, `sysctls`, `container_name`, ...) are NOT here.
+/// `privileged`, `cap_add`, `network_mode`, `pid`, `ipc` are accepted only with the narrow
+/// values checked in [`check_dangerous_flags`].
+const SERVICE_KEYS: &[&str] = &[
+    "image", "build", "command", "entrypoint", "environment", "env_file", "ports", "expose", "volumes", "tmpfs",
+    "networks", "depends_on", "healthcheck", "restart", "user", "working_dir", "hostname", "domainname", "labels",
+    "stop_signal", "stop_grace_period", "init", "tty", "stdin_open", "read_only", "cap_drop", "cap_add",
+    "security_opt", "pids_limit", "mem_limit", "memswap_limit", "mem_reservation", "cpus", "cpu_shares", "shm_size",
+    "ulimits", "deploy", "secrets", "configs", "extra_hosts", "dns", "platform", "pull_policy", "profiles",
+    "privileged", "network_mode", "pid", "ipc",
+];
+
+/// Service keys whose value may use `${VAR}` interpolation: they only shape what runs INSIDE the
+/// (already confined) container. Every other key must be literal -- a `${VAR:-default}` is
+/// resolved by Compose from the environment at run time, so the scan can never know the value.
+const INTERPOLATION_OK_KEYS: &[&str] = &[
+    "command", "entrypoint", "environment", "healthcheck", "labels", "user", "working_dir", "hostname", "domainname",
+    "extra_hosts", "stop_signal", "stop_grace_period",
+];
+
+fn service_name_ok(name: &str) -> bool {
+    let mut chars = name.chars();
+    matches!(chars.next(), Some(c) if c.is_ascii_alphanumeric())
+        && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
+}
+
+fn contains_interpolation(v: &Value) -> bool {
+    match v {
+        Value::String(s) => s.contains('$'),
+        Value::Sequence(seq) => seq.iter().any(contains_interpolation),
+        Value::Mapping(m) => m.iter().any(|(k, v)| contains_interpolation(k) || contains_interpolation(v)),
+        Value::Tagged(t) => contains_interpolation(&t.value),
+        _ => false,
+    }
+}
+
+/// Reject, anywhere in the document: YAML merge keys (`<<`; serde_yaml leaves them as an
+/// ordinary key while Compose applies them, so a service can look harmless to the scan and run
+/// privileged), tagged values (`!reset`, `!override`, ...), and non-string mapping keys.
+fn check_document_shape(doc: &Value, out: &mut Vec<Violation>) {
+    fn walk(v: &Value, path: &str, out: &mut Vec<Violation>) {
+        let service = || {
+            path.strip_prefix("services.").map(|r| r.split('.').next().unwrap_or("")).unwrap_or("<document>").to_string()
+        };
+        match v {
+            Value::Tagged(t) => {
+                out.push(violation(&service(), "F.0-yaml-tag", format!("{path}: tagged value `{}` is not allowed", t.tag)));
+            }
+            Value::Sequence(seq) => {
+                for (i, x) in seq.iter().enumerate() {
+                    walk(x, &format!("{path}[{i}]"), out);
+                }
+            }
+            Value::Mapping(m) => {
+                for (k, x) in m {
+                    match k.as_str() {
+                        Some("<<") => out.push(violation(
+                            &service(),
+                            "F.0-yaml-merge-key",
+                            format!("{path}: YAML merge key `<<` is not allowed (the scan and Compose would read different documents)"),
+                        )),
+                        Some(key) => walk(x, &if path.is_empty() { key.to_string() } else { format!("{path}.{key}") }, out),
+                        None => out.push(violation(&service(), "F.0-non-string-key", format!("{path}: mapping key {k:?} is not a string"))),
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    walk(doc, "", out);
+}
+
+fn top_violation(rule: &'static str, detail: impl Into<String>) -> Violation {
+    violation("<top-level>", rule, detail)
+}
+
+/// Top-level keys and the `networks`/`volumes`/`secrets`/`configs` sections. Each of them can
+/// reach the host without any service key looking dangerous: an `external` network or volume
+/// joins one that belongs to someone else, a `local` volume with `driver_opts` is a bind mount,
+/// a secret/config `file:` reads any host path, `environment:` copies an agent env var.
+fn check_top_level(top: &serde_yaml::Mapping, bundle_dir: &Path, out: &mut Vec<Violation>) {
+    for (k, v) in top {
+        let Some(key) = k.as_str() else { continue };
+        if !TOP_LEVEL_KEYS.contains(&key) {
+            out.push(top_violation(
+                "F.0-top-level-key-not-allowed",
+                format!("top-level key `{key}` is not allowed (allowed: {})", TOP_LEVEL_KEYS.join(", ")),
+            ));
+            continue;
+        }
+        if key != "services" && contains_interpolation(v) {
+            out.push(top_violation("F.0-interpolation-in-security-key", format!("top-level `{key}` must be literal, found `$`")));
+        }
+    }
+    let entries = |name: &str, out: &mut Vec<Violation>| -> Vec<(String, serde_yaml::Mapping)> {
+        let mut v = Vec::new();
+        match top.get(name) {
+            None | Some(Value::Null) => {}
+            Some(Value::Mapping(m)) => {
+                for (k, def) in m {
+                    let k = k.as_str().unwrap_or("<unnamed>").to_string();
+                    match def {
+                        Value::Null => v.push((k, serde_yaml::Mapping::new())),
+                        Value::Mapping(d) => v.push((k, d.clone())),
+                        other => out.push(top_violation("F.4-top-level-entry", format!("{name}.{k} is {other:?}, expected a mapping or empty"))),
+                    }
+                }
+            }
+            Some(other) => out.push(top_violation("F.4-top-level-entry", format!("`{name}` is {other:?}, expected a mapping"))),
+        }
+        v
+    };
+    let key_of = |k: &Value| k.as_str().unwrap_or("").to_string();
+
+    for (name, def) in entries("networks", out) {
+        for (k, v) in &def {
+            match key_of(k).as_str() {
+                "driver" if v.as_str() == Some("bridge") => {}
+                "internal" if v.is_bool() => {}
+                "labels" => {}
+                "external" => out.push(top_violation("F.4-external-network", format!("networks.{name}.external joins a network the bundle does not own"))),
+                other => out.push(top_violation("F.4-network-key-not-allowed", format!("networks.{name}.{other} is not allowed (allowed: driver: bridge, internal, labels)"))),
+            }
+        }
+    }
+    for (name, def) in entries("volumes", out) {
+        for (k, v) in &def {
+            match key_of(k).as_str() {
+                "driver" if v.as_str() == Some("local") => {}
+                "labels" => {}
+                "driver_opts" => out.push(top_violation("F.3-volume-driver-opts", format!("volumes.{name}.driver_opts can turn a volume into a host bind mount"))),
+                "external" => out.push(top_violation("F.3-external-volume", format!("volumes.{name}.external mounts a volume the bundle does not own"))),
+                other => out.push(top_violation("F.3-volume-key-not-allowed", format!("volumes.{name}.{other} is not allowed (allowed: driver: local, labels)"))),
+            }
+        }
+    }
+    for kind in ["secrets", "configs"] {
+        for (name, def) in entries(kind, out) {
+            let mut has_source = false;
+            for (k, v) in &def {
+                match key_of(k).as_str() {
+                    "file" => {
+                        has_source = true;
+                        match v.as_str() {
+                            Some(f) if !f.starts_with('~') => {
+                                let rule = if kind == "secrets" { "F.3-secret-file-escapes-bundle" } else { "F.3-config-file-escapes-bundle" };
+                                let mut inner = Vec::new();
+                                check_one_source_with_rule(&format!("<{kind}.{name}>"), f, bundle_dir, &mut inner, rule);
+                                out.extend(inner.into_iter().map(|mut x| {
+                                    x.service = "<top-level>".to_string();
+                                    x.detail = format!("{kind}.{name}.file: {}", x.detail);
+                                    x
+                                }));
+                            }
+                            _ => out.push(top_violation("F.3-secret-file-unrecognized", format!("{kind}.{name}.file must be a plain path inside the bundle, got {v:?}"))),
+                        }
+                    }
+                    "content" => has_source = true,
+                    "labels" => {}
+                    other => out.push(top_violation(
+                        "F.3-secret-source-not-allowed",
+                        format!("{kind}.{name}.{other} is not allowed (only `file` inside the bundle or inline `content`; `environment`/`external` read host state)"),
+                    )),
+                }
+            }
+            if !has_source {
+                out.push(top_violation("F.3-secret-source-not-allowed", format!("{kind}.{name} has neither `file` nor `content`")));
+            }
+        }
+    }
+}
+
+/// Deny-by-default over the service's own keys, plus the literal-value rule.
+fn check_service_keys(service: &str, svc: &serde_yaml::Mapping, out: &mut Vec<Violation>) {
+    for (k, v) in svc {
+        let Some(key) = k.as_str() else { continue };
+        if key == "userns_mode" {
+            out.push(violation(service, "F.2-userns-mode", "userns_mode present"));
+            continue;
+        }
+        if !SERVICE_KEYS.contains(&key) {
+            out.push(violation(
+                service,
+                "F.0-service-key-not-allowed",
+                format!("key `{key}` is not on the allowlist{}", denied_key_hint(key)),
+            ));
+            continue;
+        }
+        if !INTERPOLATION_OK_KEYS.contains(&key) && contains_interpolation(v) {
+            out.push(violation(
+                service,
+                "F.0-interpolation-in-security-key",
+                format!("`{key}` contains `$` interpolation; this key must be literal because Compose resolves ${{VAR:-default}} from the environment at run time"),
+            ));
+        }
+    }
+}
+
+fn denied_key_hint(key: &str) -> &'static str {
+    match key {
+        "devices" | "device_cgroup_rules" | "gpus" => " (host devices)",
+        "extends" => " (pulls in a document the scan does not read)",
+        "volumes_from" => " (shares another container's mounts)",
+        "container_name" => " (can collide with protected container names)",
+        "uts" | "cgroup" | "cgroup_parent" | "runtime" | "sysctls" | "group_add" => " (host namespace / kernel settings)",
+        "links" | "external_links" => " (reaches containers outside the bundle)",
+        "logging" => " (log drivers can ship output off-host)",
+        _ => "",
+    }
+}
+
+/// Shape checks for the nested structures whose keys can carry host access: `build`, long-syntax
+/// `volumes`, `deploy`, service `networks`/`secrets`/`configs`.
+fn check_service_structures(service: &str, svc: &Value, out: &mut Vec<Violation>) {
+    if let Some(deploy) = svc.get("deploy").filter(|d| !d.is_null()) {
+        let allowed_nested = |v: &Value, allowed: &[&str], path: &str, out: &mut Vec<Violation>| -> bool {
+            match v.as_mapping() {
+                Some(m) => {
+                    for k in m.keys().filter_map(Value::as_str) {
+                        if !allowed.contains(&k) {
+                            out.push(violation(service, "F.0-deploy-key-not-allowed", format!("{path}.{k} is not allowed (allowed: {})", allowed.join(", "))));
+                        }
+                    }
+                    true
+                }
+                None => {
+                    out.push(violation(service, "F.0-deploy-key-not-allowed", format!("{path} must be a mapping")));
+                    false
+                }
+            }
+        };
+        if allowed_nested(deploy, &["resources", "replicas", "restart_policy"], "deploy", out) {
+            if let Some(res) = deploy.get("resources").filter(|r| !r.is_null()) {
+                if allowed_nested(res, &["limits", "reservations"], "deploy.resources", out) {
+                    for part in ["limits", "reservations"] {
+                        if let Some(p) = res.get(part).filter(|p| !p.is_null()) {
+                            allowed_nested(p, &["cpus", "memory", "pids"], &format!("deploy.resources.{part}"), out);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if let Some(nets) = svc.get("networks").filter(|n| !n.is_null()) {
+        let ok = match nets {
+            Value::Sequence(seq) => seq.iter().all(Value::is_string),
+            Value::Mapping(m) => m.values().all(|v| {
+                v.is_null()
+                    || v.as_mapping().map(|d| d.keys().filter_map(Value::as_str).all(|k| matches!(k, "aliases" | "ipv4_address" | "ipv6_address" | "priority"))).unwrap_or(false)
+            }),
+            _ => false,
+        };
+        if !ok {
+            out.push(violation(service, "F.4-service-networks-unrecognized", "networks must be a list of names or a mapping with only aliases/ipv4_address/ipv6_address/priority"));
+        }
+    }
+    for key in ["secrets", "configs"] {
+        if let Some(v) = svc.get(key).filter(|v| !v.is_null()) {
+            let ok = v.as_sequence().map(|seq| {
+                seq.iter().all(|e| {
+                    e.is_string() || e.as_mapping().map(|m| m.keys().filter_map(Value::as_str).all(|k| matches!(k, "source" | "target" | "uid" | "gid" | "mode"))).unwrap_or(false)
+                })
+            });
+            if ok != Some(true) {
+                out.push(violation(service, "F.3-service-secrets-unrecognized", format!("{key} must be a list of names or {{source,target,uid,gid,mode}} mappings")));
+            }
+        }
+    }
+}
+
+/// `svc[key]` as a sequence; absent/null is "nothing declared", any other shape is a violation
+/// (a scalar or mapping where Compose expects a list must not silently skip the rule).
+fn seq_or_violation<'a>(service: &str, svc: &'a Value, key: &str, out: &mut Vec<Violation>) -> Option<&'a Vec<Value>> {
+    match svc.get(key) {
+        None | Some(Value::Null) => None,
+        Some(Value::Sequence(seq)) => Some(seq),
+        Some(other) => {
+            out.push(violation(service, "F.0-unrecognized-shape", format!("`{key}` must be a list, got {other:?}")));
+            None
+        }
+    }
 }
 
 /// F.1: every published port must be explicitly bound to `127.0.0.1`/`localhost`. Absence of an
 /// explicit bind address is a REJECT, not an allow -- Docker defaults an unqualified host port to
 /// `0.0.0.0`, and that default is exactly the exposure this rule exists to prevent.
 fn check_ports(service: &str, svc: &Value, out: &mut Vec<Violation>) {
-    let Some(ports) = svc.get("ports").and_then(Value::as_sequence) else { return };
+    let Some(ports) = seq_or_violation(service, svc, "ports", out) else { return };
     for p in ports {
         let ok = match p {
             Value::String(s) => port_string_is_loopback_only(s),
@@ -113,32 +420,54 @@ fn port_string_is_loopback_only(s: &str) -> bool {
 /// `cap_add`/`security_opt` which are dangerous only when non-empty/matching -- Phase 1 has no
 /// legitimate use for any of these in a manifest-installed service.
 fn check_dangerous_flags(service: &str, svc: &Value, out: &mut Vec<Violation>) {
-    if svc.get("privileged").and_then(Value::as_bool) == Some(true) {
-        out.push(violation(service, "F.2-privileged", "privileged: true"));
+    match svc.get("privileged") {
+        None | Some(Value::Null) | Some(Value::Bool(false)) => {}
+        Some(Value::Bool(true)) => out.push(violation(service, "F.2-privileged", "privileged: true")),
+        Some(other) => out.push(violation(service, "F.2-privileged", format!("privileged must be a literal boolean, got {other:?}"))),
     }
-    if let Some(caps) = svc.get("cap_add").and_then(Value::as_sequence) {
-        if !caps.is_empty() {
-            out.push(violation(service, "F.2-cap-add", format!("{caps:?}")));
+    match svc.get("cap_add") {
+        None | Some(Value::Null) => {}
+        Some(Value::Sequence(caps)) if caps.is_empty() => {}
+        Some(other) => out.push(violation(service, "F.2-cap-add", format!("{other:?}"))),
+    }
+    // Namespaces: only the isolated values pass; `host`, `container:`/`service:` joins and
+    // anything unrecognized are rejected.
+    for (key, safe) in [("network_mode", &["none", "bridge"][..]), ("pid", &[][..]), ("ipc", &["private", "none"][..])] {
+        match svc.get(key) {
+            None | Some(Value::Null) => {}
+            Some(Value::String(v)) if v == "host" => out.push(violation(service, "F.2-host-namespace", format!("{key}: host"))),
+            Some(Value::String(v)) if safe.contains(&v.as_str()) => {}
+            Some(other) => out.push(violation(
+                service,
+                "F.2-namespace-unsupported",
+                format!("{key}: {other:?} -- only {} is accepted", if safe.is_empty() { "an absent key".to_string() } else { safe.join(" / ") }),
+            )),
         }
     }
-    for key in ["network_mode", "pid", "ipc"] {
-        if let Some(v) = svc.get(key).and_then(Value::as_str) {
-            if v == "host" {
-                out.push(violation(service, "F.2-host-namespace", format!("{key}: host")));
-            }
-        }
-    }
-    if svc.get("userns_mode").is_some() {
-        out.push(violation(service, "F.2-userns-mode", "userns_mode present"));
-    }
-    if let Some(opts) = svc.get("security_opt").and_then(Value::as_sequence) {
-        for o in opts {
-            if let Some(s) = o.as_str() {
-                if s.to_lowercase().contains("unconfined") {
-                    out.push(violation(service, "F.2-seccomp-unconfined", s.to_string()));
+    match svc.get("security_opt") {
+        None | Some(Value::Null) => {}
+        Some(Value::Sequence(opts)) => {
+            for o in opts {
+                match o.as_str() {
+                    Some(
+                        "no-new-privileges"
+                        | "no-new-privileges:true"
+                        | "no-new-privileges=true"
+                        | "apparmor:docker-default"
+                        | "apparmor=docker-default",
+                    ) => {}
+                    Some(s) if s.to_lowercase().contains("unconfined") => {
+                        out.push(violation(service, "F.2-seccomp-unconfined", s.to_string()))
+                    }
+                    other => out.push(violation(
+                        service,
+                        "F.2-security-opt-unsupported",
+                        format!("{other:?} -- only no-new-privileges and the default apparmor profile are accepted"),
+                    )),
                 }
             }
         }
+        Some(other) => out.push(violation(service, "F.2-security-opt-unsupported", format!("security_opt must be a list, got {other:?}"))),
     }
 }
 
@@ -146,84 +475,41 @@ fn check_dangerous_flags(service: &str, svc: &Value, out: &mut Vec<Violation>) {
 /// separator) are always fine; the Docker socket path is always rejected outright even if it
 /// were somehow made to resolve inside the bundle dir (it never legitimately would).
 fn check_volumes(service: &str, svc: &Value, bundle_dir: &Path, out: &mut Vec<Violation>) {
-    let Some(volumes) = svc.get("volumes").and_then(Value::as_sequence) else { return };
+    let Some(volumes) = seq_or_violation(service, svc, "volumes", out) else { return };
     for v in volumes {
         match v {
             Value::String(s) => {
-                let source = volume_source_field(s);
+                // Short syntax `source:target[:mode]`; `$` is already rejected for this key, so a
+                // plain split on the first `:` is exact.
+                let source = s.split(':').next().unwrap_or("");
                 check_one_source(service, source, bundle_dir, out);
             }
             Value::Mapping(m) => {
-                let source = m.get(Value::String("source".into())).and_then(Value::as_str);
-                let is_bind = m.get(Value::String("type".into())).and_then(Value::as_str) == Some("bind");
-                if is_bind {
-                    if let Some(source) = source {
-                        check_one_source(service, source, bundle_dir, out);
+                const LONG_KEYS: &[&str] = &["type", "source", "target", "read_only", "bind", "volume", "tmpfs", "consistency"];
+                for k in m.keys().filter_map(Value::as_str) {
+                    if !LONG_KEYS.contains(&k) {
+                        out.push(violation(service, "F.3-volume-unrecognized", format!("long-syntax key `{k}` is not allowed")));
                     }
                 }
+                let ty = m.get(Value::String("type".into())).and_then(Value::as_str);
+                if !matches!(ty, Some("bind" | "volume" | "tmpfs")) {
+                    out.push(violation(service, "F.3-volume-unrecognized", format!("long-syntax `type` must be bind, volume or tmpfs, got {ty:?}")));
+                }
+                match m.get(Value::String("source".into())) {
+                    Some(Value::String(source)) => check_one_source(service, source, bundle_dir, out),
+                    None if ty == Some("bind") => out.push(violation(service, "F.3-volume-unrecognized", "bind mount without `source`")),
+                    None => {}
+                    Some(other) => out.push(violation(service, "F.3-volume-unrecognized", format!("`source` must be a string, got {other:?}"))),
+                }
             }
-            _ => {}
+            other => out.push(violation(service, "F.3-volume-unrecognized", format!("{other:?}"))),
         }
     }
-}
-
-/// Split docker-compose's volume short syntax (`source:target[:mode]`) into just its leading
-/// `source` field. Naively splitting on the first `:` (the old behavior) breaks the instant
-/// `source` itself is a `${VAR:-default}` interpolation (#14): the `:` inside `${...}` is not a
-/// field separator, so a naive split truncated `${EVIL_PATH:-/etc}:/host-etc:ro` down to just
-/// `${EVIL_PATH`, mangling it before `check_one_source` ever saw the full expression. Tracks
-/// `${`/`}` nesting depth so only a `:` outside any interpolation block ends the source field.
-fn volume_source_field(s: &str) -> &str {
-    let bytes = s.as_bytes();
-    let mut depth = 0usize;
-    let mut i = 0usize;
-    while i < bytes.len() {
-        if bytes[i] == b'$' && bytes.get(i + 1) == Some(&b'{') {
-            depth += 1;
-            i += 2;
-            continue;
-        }
-        if bytes[i] == b'}' && depth > 0 {
-            depth -= 1;
-            i += 1;
-            continue;
-        }
-        if bytes[i] == b':' && depth == 0 {
-            return &s[..i];
-        }
-        i += 1;
-    }
-    s
 }
 
 fn check_one_source(service: &str, source: &str, bundle_dir: &Path, out: &mut Vec<Violation>) {
-    // #14: `$`/`~` are neither a path prefix nor a plain named-volume identifier, so they used
-    // to fall straight into the "not looks_like_path -> named volume, always fine" branch below
-    // -- silently allowing a bind mount the scanner never actually looked at. Compose expands
-    // `${VAR}`/`${VAR:-default}`/`${VAR:?msg}` interpolation itself before anything reaches
-    // docker, and the real `CADS-webconference-demo` compose already ships
-    // `${WEBCONFERENCE_CERT_DIR:?...}:/certs:ro` with a clean verdict. When a default value is
-    // present (`${VAR:-default}`/`${VAR-default}`), Compose substitutes it verbatim whenever VAR
-    // is unset, so checking that default catches the concrete bypass exactly. Anything else --
-    // `$VAR`, `${VAR}`, `${VAR:?msg}` with no default -- genuinely cannot be resolved at scan
-    // time, so it fails closed instead of being waved through as a named volume.
-    if let Some(rest) = source.strip_prefix('$') {
-        let var_expr = rest.strip_prefix('{').and_then(|s| s.strip_suffix('}')).unwrap_or(rest);
-        match extract_compose_default(var_expr) {
-            Some(default) => return check_one_source(service, &default, bundle_dir, out),
-            None => {
-                out.push(violation(
-                    service,
-                    "F.3-volume-unresolvable-interpolation",
-                    format!("{source} -- ${{VAR}} without a resolvable default cannot be vetted at scan time"),
-                ));
-                return;
-            }
-        }
-    }
     // `~` expands to $HOME in a shell, but whether/how Compose expands it in a volume source is
-    // version-dependent and unverified here (#14) -- treated the same as an unresolvable
-    // interpolation rather than silently allowed.
+    // version-dependent -- treated as unresolvable rather than silently allowed.
     if source.starts_with('~') {
         out.push(violation(
             service,
@@ -237,30 +523,11 @@ fn check_one_source(service: &str, source: &str, bundle_dir: &Path, out: &mut Ve
     if !looks_like_path {
         return;
     }
-    if source == "/var/run/docker.sock" || source.trim_end_matches('/') == "/var/run/docker.sock" {
+    if source.trim_end_matches('/') == "/var/run/docker.sock" {
         out.push(violation(service, "F.3-docker-socket-mount", source.to_string()));
         return;
     }
     check_one_source_with_rule(service, source, bundle_dir, out, "F.3-host-path-escapes-bundle");
-}
-
-/// Extract the fallback value from Compose's `${VAR:-default}`/`${VAR-default}` interpolation
-/// syntax (`var_expr` is the interior of `${...}`, or the bare `$VAR` text, with `$`/`{`/`}`
-/// already stripped) -- the shape that made #14's bypass concrete. `${VAR:?msg}`/`${VAR?msg}`
-/// (required, errors out if unset) carries no usable default -- checked first and returns `None`
-/// unconditionally, since the message after `:?`/`?` is for a human, not a fallback path, and may
-/// itself contain a `-` that would otherwise be mistaken for one. A bare `VAR` (no operator at
-/// all) also returns `None`: nothing here is a resolvable path.
-fn extract_compose_default(var_expr: &str) -> Option<String> {
-    if var_expr.contains(":?") || var_expr.contains('?') {
-        return None;
-    }
-    for sep in [":-", "-"] {
-        if let Some(idx) = var_expr.find(sep) {
-            return Some(var_expr[idx + sep.len()..].to_string());
-        }
-    }
-    None
 }
 
 /// Shared escape check behind [`check_one_source`] (`volumes:`) and [`check_build`]
@@ -293,6 +560,27 @@ fn check_one_source_with_rule(
 /// Phase 1 has no vetting story for a remote build context any more than it does for `RUN` steps.
 fn check_build(service: &str, svc: &Value, bundle_dir: &Path, out: &mut Vec<Violation>) {
     let Some(build) = svc.get("build") else { return };
+    if let Value::Mapping(m) = build {
+        // Everything that lets a build reach outside its own context or the daemon's defaults
+        // (`additional_contexts`, `ssh`, `secrets`, `entitlements`, `dockerfile_inline`, ...) is
+        // simply not on the list.
+        const BUILD_KEYS: &[&str] = &["context", "dockerfile", "network", "args", "target", "labels"];
+        for k in m.keys().filter_map(Value::as_str) {
+            if !BUILD_KEYS.contains(&k) {
+                out.push(violation(service, "F.3-build-key-not-allowed", format!("build.{k} is not allowed (allowed: {})", BUILD_KEYS.join(", "))));
+            }
+        }
+        if let Some(df) = m.get(Value::String("dockerfile".into())) {
+            let ok = df.as_str().map(|d| {
+                let p = Path::new(d);
+                // Not `is_absolute()`: on Windows `/etc/x` and `C:x` are not absolute, yet leave the bundle.
+                p.components().all(|c| matches!(c, std::path::Component::Normal(_) | std::path::Component::CurDir))
+            });
+            if ok != Some(true) {
+                out.push(violation(service, "F.3-build-dockerfile-escapes-bundle", format!("build.dockerfile {df:?} must be a relative path without `..`")));
+            }
+        }
+    }
     let context = match build {
         Value::String(s) => Some(s.as_str()),
         Value::Mapping(m) => m.get(Value::String("context".into())).and_then(Value::as_str),
@@ -420,7 +708,15 @@ fn check_runtime_hardening(service: &str, svc: &Value, out: &mut Vec<Violation>)
     if !pids_ok {
         out.push(violation(service, "F.16-missing-pids-limit", "add `pids_limit: <positive integer>`"));
     }
-    let mem_limit = svc.get("mem_limit").map(|v| v.as_str().is_some() || v.as_i64().is_some()).unwrap_or(false);
+    // `0` means "no limit" to Docker, so it is not a bound.
+    let mem_limit = svc
+        .get("mem_limit")
+        .map(|v| match v {
+            Value::String(s) => !s.trim().is_empty() && s.trim().trim_end_matches(|c: char| c.is_ascii_alphabetic()).parse::<f64>().map(|n| n > 0.0).unwrap_or(true),
+            Value::Number(n) => n.as_i64().map(|n| n > 0).unwrap_or(false),
+            _ => false,
+        })
+        .unwrap_or(false);
     let deploy_memory = svc
         .get("deploy")
         .and_then(|d| d.get("resources"))
@@ -559,14 +855,17 @@ mod tests {
         // in for a real cert dir default.
         let yaml = hardened_service("web", "    volumes:\n      - \"${EVIL_PATH:-/etc}:/host-etc:ro\"\n");
         let v = scan_compose(&yaml, &bundle()).unwrap();
-        assert_eq!(rules(&v), vec!["F.3-host-path-escapes-bundle"], "the resolved default must go through the normal escape check: {v:?}");
+        // Even a default that points INSIDE the bundle is refused: the environment overrides it.
+        assert_eq!(rules(&v), vec!["F.0-interpolation-in-security-key"], "{v:?}");
+        assert!(v[0].detail.contains("volumes"), "the message names the key: {v:?}");
+        assert_eq!(v[0].service, "web");
     }
 
     #[test]
     fn env_var_volume_source_with_no_default_fails_closed_instead_of_passing_as_a_named_volume() {
         let yaml = hardened_service("web", "    volumes:\n      - \"${EVIL_PATH}:/host-etc:ro\"\n");
         let v = scan_compose(&yaml, &bundle()).unwrap();
-        assert_eq!(rules(&v), vec!["F.3-volume-unresolvable-interpolation"], "{v:?}");
+        assert_eq!(rules(&v), vec!["F.0-interpolation-in-security-key"], "{v:?}");
     }
 
     #[test]
@@ -575,7 +874,7 @@ mod tests {
         // compose file. `:?msg` is "required, error if unset" -- msg is not a fallback path.
         let yaml = hardened_service("web", "    volumes:\n      - \"${WEBCONFERENCE_CERT_DIR:?set WEBCONFERENCE_CERT_DIR}:/certs:ro\"\n");
         let v = scan_compose(&yaml, &bundle()).unwrap();
-        assert_eq!(rules(&v), vec!["F.3-volume-unresolvable-interpolation"], "{v:?}");
+        assert_eq!(rules(&v), vec!["F.0-interpolation-in-security-key"], "{v:?}");
     }
 
     #[test]
@@ -813,5 +1112,190 @@ services:
             ],
             "{v:?}"
         );
+    }
+
+    // -- deny-by-default: the scan must see the document Compose runs (F1-F3) ---------------------
+
+    fn assert_rejected(yaml: &str, rule: &str) -> Vec<Violation> {
+        let v = scan_compose(yaml, &bundle()).unwrap_or_default();
+        assert!(v.iter().any(|x| x.rule == rule), "expected {rule}, got {v:?}");
+        v
+    }
+
+    /// F1: Compose applies `<<`, serde_yaml leaves it as a plain key, so the scan used to see a
+    /// harmless service while Compose started a privileged one with the host root mounted.
+    #[test]
+    fn a_yaml_merge_key_cannot_smuggle_flags_past_the_scan() {
+        let yaml = format!(
+            "x-evil: &evil\n  privileged: true\n  network_mode: host\n  volumes: [\"/:/host\"]\nservices:\n  web:\n    <<: *evil\n    image: example.invalid/app@sha256:{DIGEST}\n    read_only: true\n    cap_drop: [ALL]\n    security_opt: [\"no-new-privileges:true\"]\n    pids_limit: 64\n    mem_limit: 256m\n"
+        );
+        let v = scan_compose(&yaml, &bundle()).unwrap();
+        assert!(v.iter().any(|x| x.rule == "F.0-yaml-merge-key" && x.service == "web"), "{v:?}");
+        // also nested, and quoted
+        let nested = hardened_build_service("web", "./app", "").replace("      network: none\n", "      network: none\n      \"<<\": {}\n");
+        assert_rejected(&nested, "F.0-yaml-merge-key");
+    }
+
+    /// F2: `${X:-host}` is resolved by Compose from the environment; the scan compared the raw string.
+    #[test]
+    fn interpolation_in_security_relevant_keys_is_rejected_whatever_the_default() {
+        for extra in [
+            "    network_mode: ${X:-host}\n",
+            "    pid: ${P:-host}\n",
+            "    ipc: ${P:-host}\n",
+            "    privileged: ${P:-true}\n",
+            "    cap_add: [\"${C:-SYS_ADMIN}\"]\n",
+            "    ports: [\"${H:-0.0.0.0}:80:80\"]\n",
+            "    env_file: ${F:-./a.env}\n",
+        ] {
+            let v = scan_compose(&hardened_service("web", extra), &bundle()).unwrap();
+            assert!(
+                v.iter().any(|x| x.rule == "F.0-interpolation-in-security-key" && x.service == "web"),
+                "{extra}: {v:?}"
+            );
+        }
+        let img = "services:\n  web:\n    image: ${IMG:-evil}@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\n";
+        assert_rejected(img, "F.0-interpolation-in-security-key");
+    }
+
+    /// Interpolation stays usable where it only shapes what runs inside the confined container.
+    #[test]
+    fn interpolation_is_still_allowed_in_command_environment_and_healthcheck() {
+        let extra = "    command: [\"run\", \"--pw\", \"${PW}\"]\n    environment:\n      - TOKEN=${TOKEN:-x}\n    healthcheck:\n      test: [\"CMD\", \"check\", \"${PW}\"]\n";
+        assert!(scan_compose(&hardened_service("web", extra), &bundle()).unwrap().is_empty());
+    }
+
+    /// F3: constructs the scan used to ignore entirely.
+    #[test]
+    fn unknown_service_keys_are_rejected_by_name() {
+        for (key, line) in [
+            ("devices", "    devices: [\"/dev/mem:/dev/mem\"]\n"),
+            ("volumes_from", "    volumes_from: [other]\n"),
+            ("extends", "    extends:\n      file: other.yml\n      service: a\n"),
+            ("uts", "    uts: host\n"),
+            ("cgroup", "    cgroup: host\n"),
+            ("cgroup_parent", "    cgroup_parent: x\n"),
+            ("sysctls", "    sysctls: {net.ipv4.ip_forward: 1}\n"),
+            ("container_name", "    container_name: x\n"),
+            ("group_add", "    group_add: [docker]\n"),
+            ("gpus", "    gpus: all\n"),
+            ("some_future_key", "    some_future_key: 1\n"),
+        ] {
+            let v = scan_compose(&hardened_service("web", line), &bundle()).unwrap();
+            assert!(
+                v.iter().any(|x| x.rule == "F.0-service-key-not-allowed" && x.service == "web" && x.detail.contains(key)),
+                "{key}: {v:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn namespace_joins_and_unsupported_security_opts_are_rejected() {
+        for extra in ["    network_mode: \"container:other\"\n", "    network_mode: \"service:other\"\n", "    pid: \"container:x\"\n", "    ipc: \"service:x\"\n"] {
+            assert_rejected(&hardened_service("web", extra), "F.2-namespace-unsupported");
+        }
+        let yaml = hardened_service("web", "    privileged: \"yes\"\n");
+        assert_rejected(&yaml, "F.2-privileged");
+        let yaml = hardened_service("web", "    cap_add: ALL\n");
+        assert_rejected(&yaml, "F.2-cap-add");
+        let yaml = hardened_service("web", "").replace("[\"no-new-privileges:true\"]", "[\"no-new-privileges:true\", \"label=disable\"]");
+        assert_rejected(&yaml, "F.2-security-opt-unsupported");
+        // a duplicate key is a parse error, not a way to hide the first one
+        assert!(scan_compose(&hardened_service("web", "    read_only: false\n"), &bundle()).is_err());
+        // explicit safe values still pass
+        assert!(scan_compose(&hardened_service("web", "    privileged: false\n    network_mode: none\n    ipc: private\n"), &bundle()).unwrap().is_empty());
+    }
+
+    #[test]
+    fn scalar_where_a_list_is_expected_does_not_skip_the_rule() {
+        assert_rejected(&hardened_service("web", "    ports: \"4101:4000\"\n"), "F.0-unrecognized-shape");
+        assert_rejected(&hardened_service("web", "    volumes: \"/:/host\"\n"), "F.0-unrecognized-shape");
+    }
+
+    #[test]
+    fn top_level_constructs_that_reach_the_host_are_rejected() {
+        let base = hardened_service("web", "");
+        for (add, rule) in [
+            ("include:\n  - other.yml\n", "F.0-top-level-key-not-allowed"),
+            ("x-anything: 1\n", "F.0-top-level-key-not-allowed"),
+            ("secrets:\n  s:\n    file: /etc/shadow\n", "F.3-secret-file-escapes-bundle"),
+            ("secrets:\n  s:\n    file: ../../x\n", "F.3-secret-file-escapes-bundle"),
+            ("secrets:\n  s:\n    environment: HOME\n", "F.3-secret-source-not-allowed"),
+            ("configs:\n  c:\n    file: /etc/passwd\n", "F.3-config-file-escapes-bundle"),
+            ("configs:\n  c:\n    external: true\n", "F.3-secret-source-not-allowed"),
+            ("volumes:\n  v:\n    driver: local\n    driver_opts:\n      type: none\n      o: bind\n      device: /\n", "F.3-volume-driver-opts"),
+            ("volumes:\n  v:\n    external: true\n", "F.3-external-volume"),
+            ("networks:\n  n:\n    external: true\n    name: host\n", "F.4-external-network"),
+            ("networks:\n  n:\n    driver: macvlan\n", "F.4-network-key-not-allowed"),
+        ] {
+            let yaml = format!("{base}{add}");
+            let v = scan_compose(&yaml, &bundle()).unwrap();
+            assert!(v.iter().any(|x| x.rule == rule && x.service == "<top-level>"), "{add}: {v:?}");
+        }
+        // harmless forms still pass
+        let ok = format!("{base}volumes:\n  v:\nnetworks:\n  n:\n    driver: bridge\nsecrets:\n  s:\n    file: ./s.txt\nconfigs:\n  c:\n    content: hi\n");
+        assert!(scan_compose(&ok, &bundle()).unwrap().is_empty(), "{:?}", scan_compose(&ok, &bundle()));
+    }
+
+    #[test]
+    fn build_keys_that_leave_the_bundle_are_rejected() {
+        for extra in [
+            "      additional_contexts:\n        x: /etc\n",
+            "      dockerfile: ../../Dockerfile\n",
+            "      dockerfile: /etc/Dockerfile\n",
+            "      entitlements: [network.host]\n",
+            "      ssh: [default]\n",
+        ] {
+            let yaml = hardened_build_service("web", "./app", "").replace("      network: none\n", &format!("      network: none\n{extra}"));
+            let v = scan_compose(&yaml, &bundle()).unwrap();
+            assert!(v.iter().any(|x| x.rule.starts_with("F.3-build-")), "{extra}: {v:?}");
+        }
+        let ok = hardened_build_service("web", "./app", "").replace("      network: none\n", "      network: none\n      dockerfile: docker/Dockerfile\n      args:\n        - A=1\n");
+        assert!(scan_compose(&ok, &bundle()).unwrap().is_empty());
+    }
+
+    #[test]
+    fn long_syntax_volumes_and_deploy_devices_are_checked() {
+        assert_rejected(&hardened_service("web", "    volumes:\n      - type: bind\n        source: /\n        target: /host\n"), "F.3-host-path-escapes-bundle");
+        assert_rejected(&hardened_service("web", "    volumes:\n      - type: volume\n        source: /etc\n        target: /host\n"), "F.3-host-path-escapes-bundle");
+        assert_rejected(&hardened_service("web", "    volumes:\n      - type: npipe\n        source: x\n        target: /y\n"), "F.3-volume-unrecognized");
+        assert_rejected(&hardened_service("web", "    volumes:\n      - source: /\n        target: /host\n"), "F.3-volume-unrecognized");
+        assert_rejected(
+            &hardened_service("web", "    deploy:\n      resources:\n        reservations:\n          devices:\n            - driver: nvidia\n"),
+            "F.0-deploy-key-not-allowed",
+        );
+    }
+
+    #[test]
+    fn tags_and_non_string_keys_are_rejected() {
+        assert_rejected(&hardened_service("web", "    ports: !reset []\n"), "F.0-yaml-tag");
+        assert_rejected(&hardened_service("web", "    labels:\n      1: x\n"), "F.0-non-string-key");
+    }
+
+    #[test]
+    fn a_zero_memory_limit_is_not_a_bound() {
+        let yaml = format!(
+            "services:\n  web:\n    image: app@sha256:{DIGEST}\n    read_only: true\n    cap_drop: [ALL]\n    security_opt: [\"no-new-privileges:true\"]\n    pids_limit: 64\n    mem_limit: 0\n"
+        );
+        assert_rejected(&yaml, "F.16-missing-mem-limit");
+    }
+
+    /// The allowlist must not break what the repo itself ships: every compose file under the
+    /// source tree that is a bundle (not the operator's own deploy file) passes the strict scan.
+    #[test]
+    fn every_bundle_compose_in_the_repo_passes() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../manifests");
+        let mut seen = 0;
+        for entry in std::fs::read_dir(&root).unwrap().flatten() {
+            let dir = entry.path();
+            for name in ["docker-compose.yml", "compose.yml", "compose.yaml", "docker-compose.yaml"] {
+                if let Ok(yaml) = std::fs::read_to_string(dir.join(name)) {
+                    seen += 1;
+                    let v = scan_compose(&yaml, &dir).unwrap();
+                    assert!(v.is_empty(), "{}: {v:?}", dir.join(name).display());
+                }
+            }
+        }
+        assert!(seen >= 1);
     }
 }

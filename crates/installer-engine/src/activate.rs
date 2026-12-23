@@ -301,6 +301,12 @@ fn activate_inner(
         Ok(p) => p,
         Err(e) => return InstallReport::Rejected { reason: format!("bundle.compose_file: {e}"), manifest_id: Some(manifest_id_hex) },
     };
+    // `verify.script` is run as `bash <script>` in step 10 -- unsandboxed for Compose -- and is
+    // manifest-supplied exactly like `compose_file`: an absolute path or a `..` would name a host
+    // file the bundle's sha256 never covered. Same containment check, before anything runs.
+    if let Err(e) = safe_join_within_work_dir(&opts.work_dir, &manifest.verify.script) {
+        return InstallReport::Rejected { reason: format!("verify.script: {e}"), manifest_id: Some(manifest_id_hex) };
+    }
 
     // 7. Static guardrail scan -- BEFORE any docker command runs. Compose only: there is no
     //    static-analysis equivalent for an arbitrary executable, which is exactly why Binary
@@ -618,7 +624,8 @@ fn policy_path(policy: &sandbox::SandboxPolicy) -> Option<String> {
 /// never covered.
 fn safe_join_within_work_dir(work_dir: &Path, rel: &str) -> Result<PathBuf, String> {
     let rel_path = Path::new(rel);
-    if rel_path.is_absolute() || rel_path.components().any(|c| matches!(c, std::path::Component::ParentDir)) {
+    // Not `is_absolute()`: on Windows `/etc/x` and `C:x` are not absolute, yet leave the directory.
+    if !rel_path.components().all(|c| matches!(c, std::path::Component::Normal(_) | std::path::Component::CurDir)) {
         return Err(format!(
             "{rel} is an absolute path or contains '..' components, refusing to use it as a path inside the bundle"
         ));
@@ -1103,6 +1110,11 @@ pub(crate) mod tests {
     /// before anything is chmod+x'd or run, rather than trusting `write_binary_fixture`'s always
     /// -safe `"run.sh"`.
     fn write_binary_fixture_with_compose_file(dir: &Path, compose_file: &str) -> (PathBuf, [u8; 32]) {
+        write_binary_fixture_with_paths(dir, compose_file, "verify.sh")
+    }
+
+    /// As above, with the manifest's `verify.script` value chosen too.
+    fn write_binary_fixture_with_paths(dir: &Path, compose_file: &str, verify_script_path: &str) -> (PathBuf, [u8; 32]) {
         use ed25519_dalek::SigningKey;
         use manifest_core::{BundleRef, ServiceManifest, VerifySpec};
         use rand::RngCore;
@@ -1133,7 +1145,7 @@ pub(crate) mod tests {
             InstallerKind::Binary,
             BundleRef { url: bundle_path.to_str().unwrap().to_string(), sha256, compose_file: compose_file.to_string() },
             vec![],
-            VerifySpec { script: "verify.sh".to_string(), timeout_secs: 30 },
+            VerifySpec { script: verify_script_path.to_string(), timeout_secs: 30 },
             0,
             u64::MAX / 2,
             None,
@@ -1142,6 +1154,30 @@ pub(crate) mod tests {
         let manifest_path = dir.join("manifest.json");
         std::fs::write(&manifest_path, serde_json::to_vec(&manifest).unwrap()).unwrap();
         (manifest_path, pubkey)
+    }
+
+    /// F7: `verify.script` naming a host path (absolute or `..`) is refused before anything runs.
+    #[test]
+    fn a_verify_script_outside_the_bundle_is_rejected_before_anything_runs() {
+        for bad in ["/etc/hostname", "../escaped-verify.sh", "sub/../../x.sh"] {
+            let dir = tempfile::tempdir().unwrap();
+            let (manifest_path, pubkey) = write_binary_fixture_with_paths(dir.path(), "run.sh", bad);
+            let allowlist = TrustAllowlist::parse(&hex32(&pubkey)).unwrap();
+            let report = activate(ActivateOptions {
+                manifest_location: manifest_path.to_str().unwrap().to_string(),
+                allowlist,
+                env_file: None,
+                project_name: format!("phase5-verify-path-{}", std::process::id()),
+                protected_name_substrings: vec![],
+                work_dir: dir.path().join("work"),
+                now: 1,
+                require_binary_sandbox: false,
+            });
+            match report {
+                InstallReport::Rejected { reason, .. } => assert!(reason.starts_with("verify.script:"), "{bad}: {reason}"),
+                other => panic!("{bad}: expected Rejected, got {other:?}"),
+            }
+        }
     }
 
     /// The security-relevant regression this module exists to cover: a manifest whose
