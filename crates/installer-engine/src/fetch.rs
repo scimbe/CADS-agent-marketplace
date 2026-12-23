@@ -63,6 +63,10 @@ pub fn fetch_bytes(location: &str) -> Result<Vec<u8>, String> {
         }
         let client = reqwest::blocking::Client::builder()
             .timeout(FETCH_TIMEOUT)
+            .redirect(reqwest::redirect::Policy::custom(|attempt| match redirect_allowed(attempt.url(), attempt.previous().len()) {
+                Ok(()) => attempt.follow(),
+                Err(reason) => attempt.error(reason),
+            }))
             .build()
             .map_err(|e| format!("build HTTP client for {location}: {e}"))?;
         let resp = client.get(location).send().map_err(|e| format!("fetch {location}: {e}"))?;
@@ -74,6 +78,21 @@ pub fn fetch_bytes(location: &str) -> Result<Vec<u8>, String> {
     } else {
         std::fs::read(location).map_err(|e| format!("read {location}: {e}"))
     }
+}
+
+/// Redirect hops a fetch may follow (reqwest's own default).
+const MAX_REDIRECTS: usize = 10;
+
+/// A redirect may only lead to another `https://` URL: the initial URL is checked to be HTTPS,
+/// and a server must not be able to move the download to plaintext afterwards.
+fn redirect_allowed(next: &reqwest::Url, hops_so_far: usize) -> Result<(), String> {
+    if next.scheme() != "https" {
+        return Err(format!("refusing redirect to non-HTTPS URL {next}"));
+    }
+    if hops_so_far >= MAX_REDIRECTS {
+        return Err("too many redirects".to_string());
+    }
+    Ok(())
 }
 
 /// F.12's actual cap logic, decoupled from `reqwest` so it's directly testable against a plain
@@ -112,6 +131,15 @@ pub fn verify_sha256(bytes: &[u8], expected: &[u8; 32]) -> bool {
 /// `dest` (absolute paths and `..` components are rejected before writing, not after -- see the
 /// module doc's F.7 note). `dest` must already exist and be empty.
 pub fn unpack_tar_gz_safely(bytes: &[u8], dest: &Path) -> Result<(), String> {
+    unpack_tar_gz_safely_capped(bytes, dest, MAX_UNPACKED_BYTES)
+}
+
+/// Cap on the TOTAL size of everything unpacked from one bundle (a gzip bomb is a few KiB that
+/// inflates to gigabytes; `MAX_FETCH_BYTES` only bounds the compressed download).
+pub const MAX_UNPACKED_BYTES: u64 = 256 * 1024 * 1024;
+
+fn unpack_tar_gz_safely_capped(bytes: &[u8], dest: &Path, max_total: u64) -> Result<(), String> {
+    let mut total: u64 = 0;
     let decoder = flate2::read::GzDecoder::new(bytes);
     let mut archive = tar::Archive::new(decoder);
     let entries = archive.entries().map_err(|e| format!("bad tar archive: {e}"))?;
@@ -162,8 +190,21 @@ pub fn unpack_tar_gz_safely(bytes: &[u8], dest: &Path) -> Result<(), String> {
         // Read fully rather than `entry.unpack()` -- keeps us in control of the write path
         // instead of trusting the `tar` crate's own unpack, which historically has had its own
         // traversal CVEs; our own path check above is the enforced guarantee either way.
+        let remaining = max_total.saturating_sub(total);
         let mut buf = Vec::new();
-        entry.read_to_end(&mut buf).map_err(|e| format!("read tar entry {}: {e}", path.display()))?;
+        // One byte past the remaining budget, so exceeding it is detected without reading the
+        // rest of an arbitrarily large entry.
+        (&mut entry)
+            .take(remaining + 1)
+            .read_to_end(&mut buf)
+            .map_err(|e| format!("read tar entry {}: {e}", path.display()))?;
+        total += buf.len() as u64;
+        if total > max_total {
+            return Err(format!(
+                "bundle unpacks to more than {max_total} bytes (at {}), refusing to unpack any more of it",
+                path.display()
+            ));
+        }
         std::fs::write(&target, &buf).map_err(|e| format!("write {}: {e}", target.display()))?;
     }
     Ok(())
@@ -311,5 +352,29 @@ mod tests {
         let got = read_bounded(std::io::Cursor::new(exact.clone()), None, 4096, "test://").unwrap();
         assert_eq!(got.len(), 4096);
         assert_eq!(got, exact);
+    }
+
+    /// F11: a small archive that inflates past the total cap is refused part-way.
+    #[test]
+    fn an_archive_inflating_past_the_total_cap_is_refused() {
+        let zeros = vec![0u8; 600 * 1024];
+        let archive = make_tar_gz(&[("a.bin", &zeros), ("b.bin", &zeros)]);
+        assert!(archive.len() < 10 * 1024, "the bomb stays tiny compressed ({} bytes)", archive.len());
+        let dir = tempfile::tempdir().unwrap();
+        let err = unpack_tar_gz_safely_capped(&archive, dir.path(), 1024 * 1024).unwrap_err();
+        assert!(err.contains("more than"), "{err}");
+        // within the cap it unpacks fine
+        let dir = tempfile::tempdir().unwrap();
+        unpack_tar_gz_safely_capped(&archive, dir.path(), 2 * 1024 * 1024).unwrap();
+        assert_eq!(std::fs::metadata(dir.path().join("b.bin")).unwrap().len(), 600 * 1024);
+    }
+
+    #[test]
+    fn redirects_may_not_leave_https() {
+        let https = reqwest::Url::parse("https://example.invalid/bundle.tar.gz").unwrap();
+        let http = reqwest::Url::parse("http://example.invalid/bundle.tar.gz").unwrap();
+        assert!(redirect_allowed(&https, 0).is_ok());
+        assert!(redirect_allowed(&http, 0).unwrap_err().contains("non-HTTPS"));
+        assert!(redirect_allowed(&https, MAX_REDIRECTS).is_err());
     }
 }
