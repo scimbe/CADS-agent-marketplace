@@ -34,7 +34,7 @@ impl SandboxBackend for Bwrap {
     fn wrap_command(&self, exe: &str, args: &[&str], work_dir: &Path, env: &[(&str, &str)]) -> (String, Vec<String>) {
         (
             bwrap_path().unwrap_or(BWRAP_CANDIDATES[0]).to_string(),
-            bwrap_args(exe, args, &work_dir.display().to_string(), env),
+            bwrap_args_core(exe, args, &work_dir.display().to_string(), env, &SandboxPolicy::default(), EnvDelivery::Inherit),
         )
     }
 
@@ -49,7 +49,7 @@ impl SandboxBackend for Bwrap {
         policy.validate()?;
         Ok((
             bwrap_path().unwrap_or(BWRAP_CANDIDATES[0]).to_string(),
-            bwrap_args_with_policy(exe, args, &work_dir.display().to_string(), env, policy),
+            bwrap_args_core(exe, args, &work_dir.display().to_string(), env, policy, EnvDelivery::Inherit),
         ))
     }
 
@@ -107,6 +107,31 @@ pub(super) fn bwrap_args_with_policy(
     env: &[(&str, &str)],
     policy: &SandboxPolicy,
 ) -> Vec<String> {
+    bwrap_args_core(exe, args, work_dir_str, env, policy, EnvDelivery::Argv)
+}
+
+/// How the sandboxed program receives `env`.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum EnvDelivery {
+    /// `--clearenv` + one `--setenv K V` per pair: the values are part of the launcher's argv, so
+    /// visible in `ps` / `/proc/<pid>/cmdline` for the whole run. Only for a launcher whose
+    /// process environment cannot cross into the sandbox (WSL: `wsl.exe` -> distro).
+    Argv,
+    /// The values stay out of argv: bwrap hands ITS OWN environment to the program, so the caller
+    /// must spawn the launcher with exactly `env` as its environment (both `process::run_bounded`
+    /// and the CLI runner do: `env_clear()` then `envs(env)`). A `PATH` the caller did not put in
+    /// `env` is removed (`--unsetenv PATH`), so nothing of the host's leaks through.
+    Inherit,
+}
+
+fn bwrap_args_core(
+    exe: &str,
+    args: &[&str],
+    work_dir_str: &str,
+    env: &[(&str, &str)],
+    policy: &SandboxPolicy,
+    delivery: EnvDelivery,
+) -> Vec<String> {
     let work_dir_str = work_dir_str.to_string();
     let mut a: Vec<String> = Vec::new();
     let mut push = |xs: &[&str]| a.extend(xs.iter().map(|s| (*s).to_string()));
@@ -147,11 +172,21 @@ pub(super) fn bwrap_args_with_policy(
     a.extend(["--bind".to_string(), work_dir_str.clone(), work_dir_str.clone(), "--chdir".to_string(), work_dir_str]);
     // The root is a tmpfs bwrap assembled; make it read-only so `mkdir`/`write` at `/`, `/tmp`,
     // `/home` fail instead of succeeding in a throwaway tmpfs (the work_dir bind stays writable).
-    a.extend(["--remount-ro".to_string(), "/".to_string(), "--clearenv".to_string()]);
-    for (k, v) in env {
-        a.push("--setenv".to_string());
-        a.push((*k).to_string());
-        a.push((*v).to_string());
+    a.extend(["--remount-ro".to_string(), "/".to_string()]);
+    match delivery {
+        EnvDelivery::Argv => {
+            a.push("--clearenv".to_string());
+            for (k, v) in env {
+                a.push("--setenv".to_string());
+                a.push((*k).to_string());
+                a.push((*v).to_string());
+            }
+        }
+        EnvDelivery::Inherit => {
+            if !env.iter().any(|(k, _)| *k == "PATH") {
+                a.extend(["--unsetenv".to_string(), "PATH".to_string()]);
+            }
+        }
     }
     a.push("--".to_string());
     a.push(exe.to_string());
@@ -278,7 +313,7 @@ mod tests {
         expected.extend(
             [
                 "--proc", "/proc", "--dev", "/dev", "--bind", "/tmp/wd", "/tmp/wd", "--chdir", "/tmp/wd", "--remount-ro", "/",
-                "--clearenv", "--setenv", "FOO", "bar", "--setenv", "BAZ", "qux", "--", "/tmp/wd/run.sh", "--flag", "value",
+                "--unsetenv", "PATH", "--", "/tmp/wd/run.sh", "--flag", "value",
             ]
             .map(String::from),
         );
@@ -364,7 +399,7 @@ mod tests {
     #[test]
     fn hardening_flags_are_present() {
         let (_, args) = Bwrap.wrap_command("/w/run.sh", &[], Path::new("/w"), &[]);
-        for f in ["--die-with-parent", "--new-session", "--unshare-all", "--cap-drop", "--proc", "--dev", "--clearenv"] {
+        for f in ["--die-with-parent", "--new-session", "--unshare-all", "--cap-drop", "--proc", "--dev"] {
             idx(&args, f);
         }
         assert_eq!(args[idx(&args, "--cap-drop") + 1], "ALL");
@@ -372,12 +407,30 @@ mod tests {
     }
 
     #[test]
-    fn wrap_command_with_no_env_pairs_still_clears_the_environment() {
+    fn wrap_command_with_no_env_pairs_leaves_the_program_no_host_path() {
         let (_program, args) = Bwrap.wrap_command("/tmp/wd/run.sh", &[], Path::new("/tmp/wd"), &[]);
-        assert!(args.iter().any(|a| a == "--clearenv"));
         assert!(!args.iter().any(|a| a == "--setenv"));
+        assert_eq!(args[idx(&args, "--unsetenv") + 1], "PATH");
         let dashdash = idx(&args, "--");
         assert_eq!(&args[dashdash + 1..], &["/tmp/wd/run.sh"]);
+    }
+
+    /// Finding 8: environment VALUES (which can be secrets resolved from an operator's env file)
+    /// must not appear in the launcher's argv, where any local user can read them via `ps`.
+    #[test]
+    fn env_values_never_appear_in_the_launcher_argv() {
+        let (_, args) = Bwrap.wrap_command("/w/run.sh", &["--flag"], Path::new("/w"), &[("DB_PASSWORD", "hunter2-canary"), ("PATH", "/usr/bin")]);
+        let joined = args.join(" ");
+        assert!(!joined.contains("hunter2-canary"), "{joined}");
+        assert!(!args.iter().any(|a| a == "--setenv" || a == "--clearenv"), "{joined}");
+        assert!(!args.iter().any(|a| a == "--unsetenv"), "a caller-supplied PATH is kept");
+        let (_, with_policy) = Bwrap
+            .wrap_command_with_policy("/w/run.sh", &[], Path::new("/w"), &[("DB_PASSWORD", "hunter2-canary")], &SandboxPolicy::default())
+            .unwrap();
+        assert!(!with_policy.join(" ").contains("hunter2-canary"));
+        // WSL still has to carry values in argv (a process environment does not cross wsl.exe)
+        let wsl = bwrap_args("/w/run.sh", &[], "/w", &[("DB_PASSWORD", "hunter2-canary")]);
+        assert!(wsl.join(" ").contains("hunter2-canary"));
     }
 
     #[test]
@@ -448,7 +501,8 @@ mod tests {
 
         fn run(work: &Path, env: &[(&str, &str)], script: &str) -> std::process::Output {
             let (program, args) = Bwrap.wrap_command("/bin/sh", &["-c", script], work, env);
-            Command::new(program).args(args).env_clear().current_dir(work).output().unwrap()
+            // The launcher's own environment IS the sandbox's environment (see `EnvDelivery::Inherit`).
+            Command::new(program).args(args).env_clear().envs(env.iter().copied()).current_dir(work).output().unwrap()
         }
 
         /// Removes the fixture dir created under the real `$HOME` even if an assert panics.

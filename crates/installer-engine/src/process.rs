@@ -61,8 +61,12 @@ pub fn run_bounded_limited(
     // Preserve PATH explicitly -- env_clear() above wipes it too, and `docker`/the bundle's
     // verify.sh both need to resolve binaries by name. This is the ONLY inherited value; every
     // other ambient env var (which could carry an operator's shell secrets) is deliberately gone.
-    if let Ok(path) = std::env::var("PATH") {
-        command.env("PATH", path);
+    // A PATH the caller passed in `env` wins (a sandbox launcher hands its environment on to the
+    // payload, so that PATH is the payload's).
+    if !env.iter().any(|(k, _)| *k == "PATH") {
+        if let Ok(path) = std::env::var("PATH") {
+            command.env("PATH", path);
+        }
     }
 
     #[cfg(unix)]
@@ -274,6 +278,14 @@ mod tests {
         assert!(!out.timed_out);
         assert_eq!(out.exit_code, Some(0));
         assert_eq!(out.stdout.trim(), "hi");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn an_explicit_path_in_env_wins_over_the_hosts() {
+        let _path_lock = PATH_MUTATION_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let out = run_bounded("sh", &["-c", "echo $PATH"], std::path::Path::new("."), &[("PATH", "/usr/bin:/bin")], Duration::from_secs(5)).unwrap();
+        assert_eq!(out.stdout.trim(), "/usr/bin:/bin");
     }
 
     #[cfg(unix)]

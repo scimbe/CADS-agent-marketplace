@@ -577,7 +577,7 @@ fn activate_inner(
                 Err(reason) => return InstallReport::Rejected { reason, manifest_id: Some(manifest_id_hex) },
             };
             let arg_refs: Vec<&str> = args.iter().map(String::as_str).collect();
-            process::run_bounded_limited(&program, &arg_refs, &opts.work_dir, &verify_env, verify_timeout, Some(sandbox::DEFAULT_LIMITS))
+            process::run_bounded_limited(&program, &arg_refs, &opts.work_dir, &sandbox_verify_env, verify_timeout, Some(sandbox::DEFAULT_LIMITS))
         }
         None => process::run_bounded("bash", &[manifest.verify.script.as_str()], &opts.work_dir, &verify_env, verify_timeout),
     };
