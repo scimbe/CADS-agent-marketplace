@@ -622,7 +622,7 @@ fn policy_path(policy: &sandbox::SandboxPolicy) -> Option<String> {
 /// Compose file read (step 7) or the Binary executable run (step 9) completely outside the
 /// sandboxed work_dir -- at a pre-existing host file the bundle's sha256 verification (step 6)
 /// never covered.
-fn safe_join_within_work_dir(work_dir: &Path, rel: &str) -> Result<PathBuf, String> {
+pub(crate) fn safe_join_within_work_dir(work_dir: &Path, rel: &str) -> Result<PathBuf, String> {
     let rel_path = Path::new(rel);
     // Not `is_absolute()`: on Windows `/etc/x` and `C:x` are not absolute, yet leave the directory.
     if !rel_path.components().all(|c| matches!(c, std::path::Component::Normal(_) | std::path::Component::CurDir)) {
