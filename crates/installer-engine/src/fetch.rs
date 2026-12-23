@@ -147,7 +147,8 @@ fn unpack_tar_gz_safely_capped(bytes: &[u8], dest: &Path, max_total: u64) -> Res
         let mut entry = entry.map_err(|e| format!("bad tar entry: {e}"))?;
         let path = entry.path().map_err(|e| format!("bad tar entry path: {e}"))?.into_owned();
 
-        if path.is_absolute() || path.components().any(|c| matches!(c, std::path::Component::ParentDir)) {
+        // Not `is_absolute()`: on Windows `/etc/x` and `C:x` are not absolute, yet leave the directory.
+        if !path.components().all(|c| matches!(c, std::path::Component::Normal(_) | std::path::Component::CurDir)) {
             return Err(format!(
                 "bundle contains a path-traversal entry ({}), refusing to unpack any of it",
                 path.display()

@@ -573,7 +573,8 @@ fn check_build(service: &str, svc: &Value, bundle_dir: &Path, out: &mut Vec<Viol
         if let Some(df) = m.get(Value::String("dockerfile".into())) {
             let ok = df.as_str().map(|d| {
                 let p = Path::new(d);
-                !p.is_absolute() && !p.components().any(|c| matches!(c, std::path::Component::ParentDir))
+                // Not `is_absolute()`: on Windows `/etc/x` and `C:x` are not absolute, yet leave the bundle.
+                p.components().all(|c| matches!(c, std::path::Component::Normal(_) | std::path::Component::CurDir))
             });
             if ok != Some(true) {
                 out.push(violation(service, "F.3-build-dockerfile-escapes-bundle", format!("build.dockerfile {df:?} must be a relative path without `..`")));

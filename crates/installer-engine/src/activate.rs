@@ -624,7 +624,8 @@ fn policy_path(policy: &sandbox::SandboxPolicy) -> Option<String> {
 /// never covered.
 fn safe_join_within_work_dir(work_dir: &Path, rel: &str) -> Result<PathBuf, String> {
     let rel_path = Path::new(rel);
-    if rel_path.is_absolute() || rel_path.components().any(|c| matches!(c, std::path::Component::ParentDir)) {
+    // Not `is_absolute()`: on Windows `/etc/x` and `C:x` are not absolute, yet leave the directory.
+    if !rel_path.components().all(|c| matches!(c, std::path::Component::Normal(_) | std::path::Component::CurDir)) {
         return Err(format!(
             "{rel} is an absolute path or contains '..' components, refusing to use it as a path inside the bundle"
         ));

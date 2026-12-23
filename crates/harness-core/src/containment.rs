@@ -29,7 +29,8 @@ pub const PROTECTED_FILE_NAMES: [&str; 3] = [".env", ".ct-agent-activation.json"
 /// - a resolved path that canonicalizes outside `bundle_dir`.
 pub fn resolve_in_bundle(bundle_dir: &Path, relative_path: &str) -> Result<PathBuf, String> {
     let rel = Path::new(relative_path);
-    if rel.is_absolute() || rel.components().any(|c| matches!(c, std::path::Component::ParentDir)) {
+    // Not `is_absolute()`: on Windows `/etc/x` and `C:x` are not absolute, yet leave the directory.
+    if !rel.components().all(|c| matches!(c, std::path::Component::Normal(_) | std::path::Component::CurDir)) {
         return Err(format!("'{relative_path}' is absolute or escapes the bundle directory, refusing"));
     }
     if let Some(protected) = protected_component(rel) {
