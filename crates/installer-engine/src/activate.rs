@@ -755,18 +755,63 @@ fn load_env_values(env_file: Option<&Path>) -> Result<std::collections::HashMap<
     Ok(map)
 }
 
-fn resolve_env_template(
+/// Operator-set list (comma separated) of process-environment variable NAMES that a manifest's
+/// `env_template` may read from the agent's own environment. Unset = none. Set by whoever starts
+/// the agent, never by a manifest.
+pub const ENV_PASSTHROUGH_VAR: &str = "CT_MANIFEST_ENV_PASSTHROUGH";
+
+/// Process-environment names with this prefix are meant for apps and may always be read.
+pub const APP_ENV_PREFIX: &str = "CT_APP_";
+
+/// May `name` be filled from the agent's own process environment? Values the operator put in the
+/// `env_file` are always usable (the operator wrote them for this activation). The ambient
+/// environment is a different matter: the manifest chooses the names, so without a limit a
+/// publisher could read the agent's own credentials (`CT_AGENT_TOKEN`, cloud keys, ...) into the
+/// app. Allowed: `CT_APP_*`, and names the operator listed in [`ENV_PASSTHROUGH_VAR`]. Every other
+/// `CT_*` name (the agent's own configuration) is never readable this way, listed or not.
+fn ambient_env_allowed(name: &str, lookup: &dyn Fn(&str) -> Option<String>) -> bool {
+    if name.starts_with(APP_ENV_PREFIX) {
+        return true;
+    }
+    if name.starts_with("CT_") {
+        return false;
+    }
+    lookup(ENV_PASSTHROUGH_VAR).map(|list| list.split(',').any(|n| n.trim() == name)).unwrap_or(false)
+}
+
+/// `.env` is line based and Compose parses `NAME=value`: a name outside `[A-Za-z_][A-Za-z0-9_]*`
+/// or a value with a line break would let a manifest or an environment value inject further lines.
+fn env_name_ok(name: &str) -> bool {
+    let mut chars = name.chars();
+    matches!(chars.next(), Some(c) if c.is_ascii_alphabetic() || c == '_') && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+fn resolve_env_template(template: &[EnvVarSpec], from_file: &std::collections::HashMap<String, String>) -> Result<String, String> {
+    resolve_env_template_with(template, from_file, &|n| std::env::var(n).ok())
+}
+
+fn resolve_env_template_with(
     template: &[EnvVarSpec],
     from_file: &std::collections::HashMap<String, String>,
+    lookup: &dyn Fn(&str) -> Option<String>,
 ) -> Result<String, String> {
     let mut out = String::new();
     for spec in template {
-        let value = from_file
-            .get(&spec.name)
-            .cloned()
-            .or_else(|| std::env::var(&spec.name).ok());
+        if !env_name_ok(&spec.name) {
+            return Err(format!("invalid_env_var_name: {:?} is not a plain NAME ([A-Za-z_][A-Za-z0-9_]*)", spec.name));
+        }
+        let value = from_file.get(&spec.name).cloned().or_else(|| {
+            if ambient_env_allowed(&spec.name, lookup) {
+                lookup(&spec.name)
+            } else {
+                None
+            }
+        });
         match value {
             Some(v) => {
+                if v.contains('\n') || v.contains('\r') {
+                    return Err(format!("invalid_env_var_value: {} contains a line break", spec.name));
+                }
                 out.push_str(&spec.name);
                 out.push('=');
                 out.push_str(&v);
@@ -774,7 +819,8 @@ fn resolve_env_template(
             }
             None if spec.required => {
                 return Err(format!(
-                    "missing_required_env_var: {} ({}) -- supply it via the env_file, never embed it in the manifest",
+                    "missing_required_env_var: {} ({}) -- supply it via the env_file, never embed it in the manifest \
+                     (the agent's own environment is only read for {APP_ENV_PREFIX}* names and names listed in {ENV_PASSTHROUGH_VAR})",
                     spec.name, spec.description
                 ));
             }
@@ -861,6 +907,50 @@ pub(crate) mod tests {
         let template = vec![EnvVarSpec { name: "X".into(), required: false, description: "d".into() }];
         let empty = std::collections::HashMap::new();
         assert_eq!(resolve_env_template(&template, &empty).unwrap(), "");
+    }
+
+    fn lookup_from<'a>(pairs: &'a [(&'a str, &'a str)]) -> impl Fn(&str) -> Option<String> + 'a {
+        move |n| pairs.iter().find(|(k, _)| *k == n).map(|(_, v)| v.to_string())
+    }
+
+    /// Finding 2: a manifest names `CT_AGENT_TOKEN` (or any ambient credential) in its env_template;
+    /// the value must NOT come out of the agent's own process environment.
+    #[test]
+    fn a_manifest_cannot_read_the_agents_own_environment_through_env_template() {
+        let ambient = [("CT_AGENT_TOKEN", "agent-secret"), ("AWS_SECRET_ACCESS_KEY", "cloud-secret"), ("CT_MANIFEST_ENV_FILE", "/x")];
+        let lookup = lookup_from(&ambient);
+        for name in ["CT_AGENT_TOKEN", "AWS_SECRET_ACCESS_KEY", "CT_MANIFEST_ENV_FILE"] {
+            let optional = vec![EnvVarSpec { name: name.into(), required: false, description: "d".into() }];
+            assert_eq!(resolve_env_template_with(&optional, &Default::default(), &lookup).unwrap(), "", "{name} leaked");
+            let required = vec![EnvVarSpec { name: name.into(), required: true, description: "d".into() }];
+            assert!(resolve_env_template_with(&required, &Default::default(), &lookup).is_err(), "{name}");
+        }
+    }
+
+    #[test]
+    fn ambient_environment_is_readable_for_app_prefix_and_operator_listed_names_only() {
+        let ambient = [("CT_APP_DB_PASSWORD", "p1"), ("POSTGRES_PASSWORD", "p2"), ("OTHER", "p3"), (ENV_PASSTHROUGH_VAR, "POSTGRES_PASSWORD, CT_AGENT_TOKEN")];
+        let lookup = lookup_from(&ambient);
+        let t = |n: &str| vec![EnvVarSpec { name: n.into(), required: false, description: "d".into() }];
+        assert_eq!(resolve_env_template_with(&t("CT_APP_DB_PASSWORD"), &Default::default(), &lookup).unwrap(), "CT_APP_DB_PASSWORD=p1\n");
+        assert_eq!(resolve_env_template_with(&t("POSTGRES_PASSWORD"), &Default::default(), &lookup).unwrap(), "POSTGRES_PASSWORD=p2\n");
+        assert_eq!(resolve_env_template_with(&t("OTHER"), &Default::default(), &lookup).unwrap(), "");
+        // listing an agent-internal CT_* name does not unlock it
+        assert_eq!(resolve_env_template_with(&t("CT_AGENT_TOKEN"), &Default::default(), &lookup).unwrap(), "");
+        // the operator's env file always works, for any name
+        let mut file = std::collections::HashMap::new();
+        file.insert("OTHER".to_string(), "from-file".to_string());
+        assert_eq!(resolve_env_template_with(&t("OTHER"), &file, &lookup).unwrap(), "OTHER=from-file\n");
+    }
+
+    #[test]
+    fn env_names_and_values_cannot_inject_extra_dotenv_lines() {
+        let lookup = lookup_from(&[]);
+        let bad_name = vec![EnvVarSpec { name: "A=1\nEVIL".into(), required: false, description: "d".into() }];
+        assert!(resolve_env_template_with(&bad_name, &Default::default(), &lookup).unwrap_err().starts_with("invalid_env_var_name"));
+        let t = vec![EnvVarSpec { name: "CT_APP_X".into(), required: false, description: "d".into() }];
+        let ambient = [("CT_APP_X", "a\nEVIL=1")];
+        assert!(resolve_env_template_with(&t, &Default::default(), &lookup_from(&ambient)).unwrap_err().starts_with("invalid_env_var_value"));
     }
 
     #[test]
