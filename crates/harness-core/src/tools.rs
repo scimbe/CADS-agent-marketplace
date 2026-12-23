@@ -28,6 +28,11 @@ pub fn write_file(bundle_dir: &Path, relative_path: &str, content: &str) -> Resu
         return Err(format!("refusing to write {relative_path}: {} bytes exceeds the {MAX_FILE_BYTES}-byte cap", content.len()));
     }
     let target = resolve_in_bundle(bundle_dir, relative_path)?;
+    // `resolve_in_bundle` has verified the location without creating anything; the directories
+    // are created only now that it is known to be inside the bundle.
+    if let Some(parent) = target.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| format!("create {}: {e}", parent.display()))?;
+    }
     std::fs::write(&target, content).map_err(|e| format!("write {relative_path}: {e}"))
 }
 

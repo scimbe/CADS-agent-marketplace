@@ -25,7 +25,7 @@ pub const PROTECTED_FILE_NAMES: [&str; 3] = [".env", ".ct-agent-activation.json"
 /// (symlinks resolved). Refuses:
 /// - absolute paths and any path containing `..` (rejected before even joining, same discipline
 ///   as `installer_engine::fetch::unpack_tar_gz_safely`'s tar-slip check),
-/// - any component named like one of [`PROTECTED_FILE_NAMES`], at any depth,
+/// - any component named like one of [`PROTECTED_FILE_NAMES`] (compared case-insensitively), at any depth,
 /// - a resolved path that canonicalizes outside `bundle_dir`.
 pub fn resolve_in_bundle(bundle_dir: &Path, relative_path: &str) -> Result<PathBuf, String> {
     let rel = Path::new(relative_path);
@@ -53,23 +53,34 @@ pub fn resolve_in_bundle(bundle_dir: &Path, relative_path: &str) -> Result<PathB
         }
         Ok(target_canon)
     } else {
-        let parent = joined.parent().ok_or_else(|| format!("'{relative_path}' has no parent"))?;
-        std::fs::create_dir_all(parent).map_err(|e| format!("create {}: {e}", parent.display()))?;
-        let parent_canon =
-            std::fs::canonicalize(parent).map_err(|e| format!("resolve {}: {e}", parent.display()))?;
-        if !parent_canon.starts_with(&bundle_canon) {
+        // The target does not exist yet. Nothing may be created before the check: find the
+        // deepest ancestor that DOES exist, resolve it for real (symlinks included) and require
+        // it to be inside the bundle; the not-yet-existing remainder holds no `..` (rejected
+        // above) and cannot contain a symlink, so it stays inside too.
+        if std::fs::symlink_metadata(&joined).map(|m| m.file_type().is_symlink()).unwrap_or(false) {
+            // A dangling symlink: `exists()` is false, but writing would follow it.
+            return Err(format!("'{relative_path}' is a dangling symlink, refusing"));
+        }
+        let mut existing = joined.parent().ok_or_else(|| format!("'{relative_path}' has no parent"))?;
+        while !existing.exists() {
+            existing = existing.parent().ok_or_else(|| format!("'{relative_path}' has no existing ancestor"))?;
+        }
+        let existing_canon =
+            std::fs::canonicalize(existing).map_err(|e| format!("resolve {}: {e}", existing.display()))?;
+        if !existing_canon.starts_with(&bundle_canon) {
             return Err(format!("'{relative_path}' resolves outside the bundle directory, refusing"));
         }
-        let file_name = joined.file_name().ok_or_else(|| format!("'{relative_path}' has no file name"))?;
-        Ok(parent_canon.join(file_name))
+        let tail = joined.strip_prefix(existing).map_err(|e| format!("'{relative_path}': {e}"))?;
+        Ok(existing_canon.join(tail))
     }
 }
 
+/// Case-insensitive: macOS (and Windows) filesystems address `.ENV` and `.env` as one file.
 /// The first path component (at any depth) whose name is one of [`PROTECTED_FILE_NAMES`].
 fn protected_component(rel: &Path) -> Option<&'static str> {
     rel.components().find_map(|c| {
         let name = c.as_os_str().to_str()?;
-        PROTECTED_FILE_NAMES.iter().copied().find(|p| *p == name)
+        PROTECTED_FILE_NAMES.iter().copied().find(|p| p.eq_ignore_ascii_case(name))
     })
 }
 
@@ -143,6 +154,46 @@ mod tests {
         {
             std::os::unix::fs::symlink(outside.path().join("secret.txt"), dir.path().join("link.txt")).unwrap();
             assert!(resolve_in_bundle(dir.path(), "link.txt").is_err());
+        }
+    }
+
+    /// F9: the containment check runs BEFORE anything is created. A symlinked directory inside
+    /// the bundle used to let `create_dir_all` make directories outside it.
+    #[cfg(unix)]
+    #[test]
+    fn nothing_is_created_outside_the_bundle_through_a_symlinked_directory() {
+        let dir = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        std::os::unix::fs::symlink(outside.path(), dir.path().join("link")).unwrap();
+        assert!(resolve_in_bundle(dir.path(), "link/new/deeper/x.txt").is_err());
+        assert!(!outside.path().join("new").exists(), "a directory was created outside the bundle");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_dangling_symlink_as_the_target_is_refused() {
+        let dir = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        std::os::unix::fs::symlink(outside.path().join("missing.txt"), dir.path().join("dangling")).unwrap();
+        assert!(resolve_in_bundle(dir.path(), "dangling").is_err());
+    }
+
+    #[test]
+    fn resolving_a_new_path_creates_no_directories() {
+        let dir = tempfile::tempdir().unwrap();
+        let resolved = resolve_in_bundle(dir.path(), "a/b/c.txt").unwrap();
+        assert!(!dir.path().join("a").exists());
+        assert!(resolved.starts_with(std::fs::canonicalize(dir.path()).unwrap()));
+        assert!(resolved.ends_with("a/b/c.txt"));
+    }
+
+    /// F8: `.ENV` is the same file as `.env` on a case-insensitive filesystem.
+    #[test]
+    fn protected_names_match_case_insensitively() {
+        let dir = tempfile::tempdir().unwrap();
+        for rel in [".ENV", "sub/.Env", ".CT-Agent-Activation.JSON", "x/.Harness-Transcript.jsonl"] {
+            let err = resolve_in_bundle(dir.path(), rel).unwrap_err();
+            assert!(err.contains("refusing to touch"), "{rel}: {err}");
         }
     }
 }
