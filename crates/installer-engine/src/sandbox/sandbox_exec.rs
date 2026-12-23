@@ -168,6 +168,16 @@ impl Default for SandboxExec {
     }
 }
 
+/// The environment reaches the payload through the LAUNCHER'S OWN environment (the caller spawns
+/// `sandbox-exec` with exactly `env`, see `process::run_bounded`), never through argv, where any
+/// local user could read secret values with `ps`. `env -u PATH` drops a `PATH` the caller did not
+/// put in `env` (it would otherwise be the host's).
+fn push_env_prefix(a: &mut Vec<String>, env: &[(&str, &str)]) {
+    if !env.iter().any(|(k, _)| *k == "PATH") {
+        a.extend(["/usr/bin/env".to_string(), "-u".to_string(), "PATH".to_string()]);
+    }
+}
+
 impl SandboxBackend for SandboxExec {
     fn name(&self) -> &'static str {
         CANDIDATE
@@ -181,14 +191,9 @@ impl SandboxBackend for SandboxExec {
         env: &[(&str, &str)],
     ) -> (String, Vec<String>) {
         let mut a = self.launcher_args(work_dir);
-        // Seatbelt constrains files/network/IPC, not the environment, so the clean environment is
-        // built by `env -i` *inside* the sandbox (the launcher's own `run_bounded` scrub already
-        // covers the launcher; this is the second, independent scrub of what the payload sees).
-        a.push("/usr/bin/env".to_string());
-        a.push("-i".to_string());
-        for (k, v) in env {
-            a.push(format!("{k}={v}"));
-        }
+        // Seatbelt constrains files/network/IPC, not the environment: the payload inherits the
+        // launcher's environment, which the caller scrubbed down to exactly `env`.
+        push_env_prefix(&mut a, env);
         a.push(exe.to_string());
         a.extend(args.iter().map(|s| (*s).to_string()));
         (SANDBOX_EXEC.to_string(), a)
@@ -204,11 +209,7 @@ impl SandboxBackend for SandboxExec {
     ) -> Result<(String, Vec<String>), String> {
         policy.validate()?;
         let mut a = self.launcher_args_with_policy(work_dir, policy);
-        a.push("/usr/bin/env".to_string());
-        a.push("-i".to_string());
-        for (k, v) in env {
-            a.push(format!("{k}={v}"));
-        }
+        push_env_prefix(&mut a, env);
         a.push(exe.to_string());
         a.extend(args.iter().map(|s| (*s).to_string()));
         Ok((SANDBOX_EXEC.to_string(), a))
@@ -344,7 +345,15 @@ mod tests {
             assert!(params.iter().any(|p| p.starts_with(want)), "{want} in {params:?}");
         }
         let env_at = args.iter().position(|a| a == "/usr/bin/env").unwrap();
-        assert_eq!(&args[env_at..], ["/usr/bin/env", "-i", "K=v", "/opt/cli/claude", "-p"]);
+        assert_eq!(&args[env_at..], ["/usr/bin/env", "-u", "PATH", "/opt/cli/claude", "-p"]);
+    }
+
+    /// Finding 8: environment values stay out of the launcher's argv.
+    #[test]
+    fn env_values_never_appear_in_the_launcher_argv() {
+        let (_, args) = SandboxExec::new().wrap_command("/x/run.sh", &[], Path::new("/w"), &[("DB_PASSWORD", "hunter2-canary")]);
+        assert!(!args.join(" ").contains("hunter2-canary"));
+        assert!(!args.iter().any(|a| a == "-i"));
     }
 
     #[test]
@@ -377,9 +386,8 @@ mod tests {
             &args[4..],
             [
                 "/usr/bin/env",
-                "-i",
-                "FOO=bar",
-                "A=b=c",
+                "-u",
+                "PATH",
                 "/x/run.sh",
                 "--flag",
                 "v"
@@ -485,6 +493,8 @@ mod tests {
             );
             Command::new(program)
                 .args(args)
+                .env_clear()
+                .env("CANARY_ENV", "visible")
                 .current_dir(work)
                 .output()
                 .unwrap()

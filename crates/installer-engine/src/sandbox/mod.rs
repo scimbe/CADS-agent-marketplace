@@ -28,10 +28,12 @@ pub use sandbox_exec::SandboxExec;
 /// One platform's lightweight isolation primitive for a Binary activation. `wrap_command` only
 /// rewrites the command line; `process::run_bounded` still owns spawning, timeout, and output
 /// capture, unchanged. This is deliberate defense in depth, not redundant with `run_bounded`'s own
-/// env-scrubbing: the outer `run_bounded` scrub protects against an inherited ambient secret
-/// leaking into the sandbox launcher itself; the sandbox's own scrub (bwrap's `--clearenv`/
-/// `--setenv`, or a Seatbelt profile) is the second, independent scrub applied to what the
-/// *sandboxed* process actually sees.
+/// env-scrubbing. CONTRACT for the environment: `env` reaches the payload through the launcher's
+/// own process environment, never through argv (secret values in argv are readable by any local
+/// user via `ps`). The caller therefore spawns the launcher with exactly `env` as its environment
+/// (`process::run_bounded*` and the CLI runner do); the backend only removes a `PATH` that `env`
+/// does not contain. The exception is WSL, whose launcher is `wsl.exe` and whose environment does
+/// not cross into the distro: it still carries values in argv.
 pub trait SandboxBackend {
     /// Short, stable identifier -- goes into `InstallReport` and log lines. Never changes once
     /// shipped; it's part of the operator-facing/report-facing contract, not free-form prose.

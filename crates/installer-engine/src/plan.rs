@@ -141,6 +141,12 @@ pub fn plan_with_selector_on(opts: PlanOptions, select: &dyn Fn() -> sandbox::Se
         plan.refusals.push(reason);
     }
 
+    // `activate` refuses an entrypoint that is absolute or contains `..` (step 6b); the plan must
+    // show the same refusal instead of previewing a run that would never happen.
+    if let Err(e) = crate::activate::safe_join_within_work_dir(&opts.work_dir, &opts.entrypoint) {
+        plan.refusals.push(format!("bundle.compose_file: {e}"));
+    }
+
     match opts.installer_kind {
         InstallerKind::K8s => {
             plan.refusals.push("unsupported_installer_kind: K8s (schema-only, no executor exists)".to_string());
@@ -409,6 +415,21 @@ mod tests {
         assert!(json.get("argv_preview").is_some());
         assert!(json.get("compose_overrides").is_some());
         assert_eq!(json["refusals"].as_array().unwrap().len(), 1);
+    }
+
+    /// Finding 14: the plan applies the same entrypoint containment check as `activate`.
+    #[test]
+    fn a_plan_refuses_an_entrypoint_outside_the_bundle_like_activate_does() {
+        for bad in ["/etc/passwd", "../run.sh", "a/../../run.sh"] {
+            for kind in [InstallerKind::Binary, InstallerKind::Compose] {
+                let opts = PlanOptions { installer_kind: kind, entrypoint: bad.to_string(), ..binary_opts(false) };
+                let plan = plan_with_selector_on(opts, &no_backend, "linux");
+                assert!(plan.would_refuse(), "{kind:?} {bad}: {plan:?}");
+                assert!(plan.refusals.iter().any(|r| r.starts_with("bundle.compose_file: ")), "{kind:?} {bad}: {plan:?}");
+            }
+        }
+        let ok = plan_with_selector_on(binary_opts(false), &no_backend, "linux");
+        assert!(!ok.refusals.iter().any(|r| r.starts_with("bundle.compose_file: ")), "{ok:?}");
     }
 }
 
