@@ -275,7 +275,22 @@ pub fn activate_composition(opts: CompositionActivateOptions) -> CompositionInst
                 };
             }
             InstallReport::Failed { step, detail, .. } => {
-                let teardown = roll_back(&succeeded);
+                // A sub-install that FAILED got at least as far as the unpack and possibly past
+                // `docker compose up -d` (a verify failure or a compose_up timeout leaves
+                // containers and volumes running), so it is torn down too -- first, as the most
+                // recent. A merely Rejected sub (above) never started anything and is not touched:
+                // its project name may even have been rejected because it collides with a live one.
+                let failed_state = SubInstallState {
+                    index: i,
+                    kind: sub.installer_kind,
+                    project_name: project_name.clone(),
+                    work_dir: sub_work_dir.clone(),
+                    compose_file: sub.bundle.compose_file.clone(),
+                    holder_key: None,
+                    report: report.clone(),
+                };
+                let mut teardown = vec![teardown_sub_manifest(&failed_state)];
+                teardown.extend(roll_back(&succeeded));
                 return CompositionInstallReport::RolledBack {
                     composition_id: composition_id_hex,
                     failed_index: i,
@@ -602,6 +617,56 @@ mod tests {
                 assert_eq!(teardown[0].index, 0);
                 assert!(teardown[0].nothing_to_reverse, "index 0 is Binary kind -- no persistent process to reverse");
                 assert!(teardown[0].error.is_none());
+            }
+            other => panic!("expected RolledBack, got {other:?}"),
+        }
+    }
+
+    /// Finding 7: the sub-install that FAILED is torn down as well, not just the earlier ones.
+    #[cfg(unix)]
+    #[test]
+    fn a_sub_install_that_failed_after_starting_is_torn_down_too() {
+        let dir = tempfile::tempdir().unwrap();
+        let registry_dir = dir.path().join("registry");
+        std::fs::create_dir_all(&registry_dir).unwrap();
+        let (m0, pub0) = write_and_parse_binary_fixture(&dir.path().join("src-0"), [0x10; 32], "sub-0-ran");
+        // `echo 'x'; exit 1; echo ''`: the binary itself exits non-zero -> InstallReport::Failed.
+        let (m1, pub1) = write_and_parse_binary_fixture(&dir.path().join("src-1"), [0x11; 32], "x'\nexit 1\necho '");
+        publish_to_fake_registry(&registry_dir, &m0);
+        publish_to_fake_registry(&registry_dir, &m1);
+        let registry_url = registry_dir.to_str().unwrap().to_string();
+        let composition = CompositionManifest::sign_new(
+            &random_signing_key(),
+            [0xC2; 32],
+            "failed-sub-demo".into(),
+            "0.1.0".into(),
+            vec![
+                SubManifestRef { publisher_pubkey: m0.publisher_pubkey, manifest_id: m0.manifest_id, signature: m0.signature, registry_url: registry_url.clone() },
+                SubManifestRef { publisher_pubkey: m1.publisher_pubkey, manifest_id: m1.manifest_id, signature: m1.signature, registry_url },
+            ],
+            vec![],
+            0,
+            u64::MAX / 2,
+        );
+        let allowlist = allowlist_of(&[composition.publisher_pubkey, pub0, pub1]);
+        let report = activate_composition(CompositionActivateOptions {
+            composition,
+            allowlist,
+            env_file: None,
+            project_name_prefix: format!("composition-failed-{}", std::process::id()),
+            protected_name_substrings: vec![],
+            work_dir_root: dir.path().join("work"),
+            now: 1,
+            holder_key_resolver: Box::new(NullHolderKeyResolver),
+            require_binary_sandbox: false,
+            local_root: Some(dir.path().to_path_buf()),
+        });
+        match report {
+            CompositionInstallReport::RolledBack { failed_index, failed_reason, teardown, .. } => {
+                assert_eq!(failed_index, 1);
+                assert!(failed_reason.contains("binary_run"), "{failed_reason}");
+                let order: Vec<usize> = teardown.iter().map(|t| t.index).collect();
+                assert_eq!(order, vec![1, 0], "the failed sub first, then the earlier success");
             }
             other => panic!("expected RolledBack, got {other:?}"),
         }
