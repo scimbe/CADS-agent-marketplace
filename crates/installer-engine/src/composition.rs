@@ -74,6 +74,11 @@ pub struct CompositionActivateOptions {
     /// sub-manifest activation (fail closed unless the operator opted out via
     /// `CT_ALLOW_UNSANDBOXED=1`, see `activate::require_binary_sandbox_from_env`).
     pub require_binary_sandbox: bool,
+    /// Directory in which a LOCAL `registry_url` / sub-manifest `bundle.url` may resolve (symlinks
+    /// resolved). `None` (what a production caller passes): those locations must be `https://`.
+    /// They come out of signed manifests, so a plain path there is a local-file read chosen by a
+    /// publisher; this field is for operator-staged registries and tests.
+    pub local_root: Option<PathBuf>,
 }
 
 /// One already-succeeded sub-manifest activation's bookkeeping -- exactly what full rollback (on
@@ -144,7 +149,7 @@ pub fn activate_composition(opts: CompositionActivateOptions) -> CompositionInst
     let mut resolved_subs: Vec<ServiceManifest> = Vec::with_capacity(opts.composition.sub_manifests.len());
     for (i, r) in opts.composition.sub_manifests.iter().enumerate() {
         let url = format!("{}/manifests/{}", r.registry_url.trim_end_matches('/'), hex32(&r.manifest_id));
-        let bytes = match fetch::fetch_bytes(&url) {
+        let bytes = match fetch::fetch_bytes_untrusted(&url, opts.local_root.as_deref()) {
             Ok(b) => b,
             Err(e) => {
                 return CompositionInstallReport::Rejected {
@@ -236,7 +241,7 @@ pub fn activate_composition(opts: CompositionActivateOptions) -> CompositionInst
 
         let project_name = format!("{}-{i}", opts.project_name_prefix);
         let sub_work_dir = sub_dir.join("work");
-        let report = activate::activate(ActivateOptions {
+        let report = activate::activate_with_local_root(ActivateOptions {
             manifest_location: manifest_path.to_string_lossy().into_owned(),
             allowlist: opts.allowlist.clone(),
             env_file: opts.env_file.clone(),
@@ -245,7 +250,7 @@ pub fn activate_composition(opts: CompositionActivateOptions) -> CompositionInst
             work_dir: sub_work_dir.clone(),
             now: opts.now,
             require_binary_sandbox: opts.require_binary_sandbox,
-        });
+        }, opts.local_root.clone());
 
         match &report {
             InstallReport::Ok { .. } => {
@@ -451,6 +456,7 @@ mod tests {
             now: 1,
             holder_key_resolver: Box::new(NullHolderKeyResolver),
             require_binary_sandbox: false,
+            local_root: Some(dir.path().to_path_buf()),
         });
 
         match report {
@@ -487,6 +493,7 @@ mod tests {
             now: 1,
             holder_key_resolver: Box::new(NullHolderKeyResolver),
             require_binary_sandbox: false,
+            local_root: Some(dir.path().to_path_buf()),
         });
 
         match report {
@@ -515,6 +522,7 @@ mod tests {
             now: 1,
             holder_key_resolver: Box::new(NullHolderKeyResolver),
             require_binary_sandbox: false,
+            local_root: Some(dir.path().to_path_buf()),
         });
 
         match report {
@@ -584,6 +592,7 @@ mod tests {
             now: 1,
             holder_key_resolver: Box::new(NullHolderKeyResolver),
             require_binary_sandbox: false,
+            local_root: Some(dir.path().to_path_buf()),
         });
 
         match report {

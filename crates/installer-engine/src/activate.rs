@@ -178,14 +178,29 @@ pub(crate) fn activate_with_selector_on(
     select: &dyn Fn() -> sandbox::Selection,
     os: &str,
 ) -> InstallReport {
-    activate_inner(opts, select, os, &sandbox::SandboxPolicy::default())
+    activate_inner(opts, select, os, &sandbox::SandboxPolicy::default(), None)
 }
 
 /// [`activate`] with a [`sandbox::SandboxPolicy`] beyond the default, for a caller whose USER
 /// explicitly granted it (`cads-run --allow-read`). The policy is the only thing that differs; a
 /// backend that cannot honour it refuses the run. Binary kind only.
 pub fn activate_with_policy(opts: ActivateOptions, policy: &sandbox::SandboxPolicy) -> InstallReport {
-    activate_inner(opts, &sandbox::select, std::env::consts::OS, policy)
+    activate_inner(opts, &sandbox::select, std::env::consts::OS, policy, None)
+}
+
+/// The directory a manifest-supplied LOCAL bundle path may resolve inside: the one the operator
+/// loaded the manifest from. `None` for an `https://` manifest -- its bundle must be `https://` too.
+fn default_local_root(manifest_location: &str) -> Option<PathBuf> {
+    if manifest_location.starts_with("https://") || manifest_location.starts_with("http://") {
+        return None;
+    }
+    Path::new(manifest_location).parent().map(|p| if p.as_os_str().is_empty() { PathBuf::from(".") } else { p.to_path_buf() })
+}
+
+/// [`activate`] with the local-path root chosen by the caller instead of derived from the manifest
+/// location (composition activation, whose sub-manifests are staged copies).
+pub(crate) fn activate_with_local_root(opts: ActivateOptions, local_root: Option<PathBuf>) -> InstallReport {
+    activate_inner(opts, &sandbox::select, std::env::consts::OS, &sandbox::SandboxPolicy::default(), Some(local_root))
 }
 
 fn activate_inner(
@@ -193,7 +208,9 @@ fn activate_inner(
     select: &dyn Fn() -> sandbox::Selection,
     os: &str,
     policy: &sandbox::SandboxPolicy,
+    local_root_override: Option<Option<PathBuf>>,
 ) -> InstallReport {
+    let local_root = local_root_override.unwrap_or_else(|| default_local_root(&opts.manifest_location));
     // 1. Fetch manifest.
     let manifest = match fetch::fetch_manifest(&opts.manifest_location) {
         Ok(m) => m,
@@ -274,7 +291,7 @@ fn activate_inner(
     }
 
     // 6. Fetch bundle, verify hash, unpack with path-traversal protection.
-    let bundle_bytes = match fetch::fetch_bundle(&manifest.bundle.url) {
+    let bundle_bytes = match fetch::fetch_bundle_untrusted(&manifest.bundle.url, local_root.as_deref()) {
         Ok(b) => b,
         Err(e) => return InstallReport::Rejected { reason: format!("fetch_bundle: {e}"), manifest_id: Some(manifest_id_hex) },
     };

@@ -54,29 +54,141 @@ pub fn fetch_bundle(url: &str) -> Result<Vec<u8>, String> {
 /// `SignedTask`) -- exposed rather than duplicated a third time.
 pub fn fetch_bytes(location: &str) -> Result<Vec<u8>, String> {
     if location.starts_with("https://") || location.starts_with("http://") {
-        if location.starts_with("http://") {
-            return Err(format!(
-                "{location}: plain HTTP is refused -- manifest/bundle fetches must be HTTPS (the signature \
-                 protects the payload's integrity, but a plaintext transport still leaks which manifest/bundle \
-                 an operator is activating, and is trivially tamperable in transit before the hash check ever runs)"
-            ));
-        }
-        let client = reqwest::blocking::Client::builder()
-            .timeout(FETCH_TIMEOUT)
-            .redirect(reqwest::redirect::Policy::custom(|attempt| match redirect_allowed(attempt.url(), attempt.previous().len()) {
-                Ok(()) => attempt.follow(),
-                Err(reason) => attempt.error(reason),
-            }))
-            .build()
-            .map_err(|e| format!("build HTTP client for {location}: {e}"))?;
-        let resp = client.get(location).send().map_err(|e| format!("fetch {location}: {e}"))?;
-        if !resp.status().is_success() {
-            return Err(format!("fetch {location}: HTTP {}", resp.status()));
-        }
-        let declared_len = resp.content_length();
-        read_bounded(resp, declared_len, MAX_FETCH_BYTES, location)
+        https_get(location, false)
     } else {
         std::fs::read(location).map_err(|e| format!("read {location}: {e}"))
+    }
+}
+
+/// Operator-supplied variable: set to `1` to let manifest-supplied `https://` locations resolve to
+/// private, loopback or link-local addresses (an internal registry or bundle host).
+pub const ALLOW_PRIVATE_FETCH_ENV: &str = "CT_MANIFEST_ALLOW_PRIVATE_FETCH";
+
+/// [`fetch_bundle`] for a location that came out of a signed manifest (`bundle.url`): see
+/// [`fetch_bytes_untrusted`].
+pub fn fetch_bundle_untrusted(url: &str, local_root: Option<&Path>) -> Result<Vec<u8>, String> {
+    fetch_bytes_untrusted(url, local_root)
+}
+
+/// Fetch a location the PUBLISHER chose (a manifest's `bundle.url`, a composition's
+/// `registry_url`) -- as opposed to [`fetch_bytes`], whose location the operator typed.
+///
+/// * `https://` only, and the host must resolve to public addresses only (no loopback, private,
+///   link-local, CGNAT or unique-local range): a signed manifest must not make the agent probe
+///   internal services. The check is pinned to the addresses it saw (no DNS rebinding between
+///   check and connect) and re-applied to every redirect hop. [`ALLOW_PRIVATE_FETCH_ENV`]`=1`
+///   lifts the address check for deployments that really host bundles internally.
+/// * a plain path is read only when `local_root` is given and the path resolves inside it
+///   (symlinks resolved); every refusal reads the same, so it is no existence oracle for files
+///   outside `local_root`.
+pub fn fetch_bytes_untrusted(location: &str, local_root: Option<&Path>) -> Result<Vec<u8>, String> {
+    if location.starts_with("https://") || location.starts_with("http://") {
+        return https_get(location, true);
+    }
+    let refusal = || {
+        format!(
+            "{location}: a manifest-supplied location must be an https:// URL (a local path is accepted only inside \
+             the directory the operator loaded the manifest from)"
+        )
+    };
+    let root = local_root.ok_or_else(refusal)?;
+    let root = std::fs::canonicalize(root).map_err(|_| refusal())?;
+    let wanted = Path::new(location);
+    let candidate = if wanted.is_absolute() { wanted.to_path_buf() } else { root.join(wanted) };
+    let canon = std::fs::canonicalize(&candidate).map_err(|_| refusal())?;
+    if !canon.starts_with(&root) || !canon.is_file() {
+        return Err(refusal());
+    }
+    let file = std::fs::File::open(&canon).map_err(|_| refusal())?;
+    read_bounded(file, None, MAX_FETCH_BYTES, location)
+}
+
+fn https_get(location: &str, untrusted: bool) -> Result<Vec<u8>, String> {
+    if location.starts_with("http://") {
+        return Err(format!(
+            "{location}: plain HTTP is refused -- manifest/bundle fetches must be HTTPS (the signature \
+             protects the payload's integrity, but a plaintext transport still leaks which manifest/bundle \
+             an operator is activating, and is trivially tamperable in transit before the hash check ever runs)"
+        ));
+    }
+    let allow_private = untrusted && private_fetch_allowed(&|n| std::env::var(n).ok());
+    let check_addresses = untrusted && !allow_private;
+    let mut builder = reqwest::blocking::Client::builder().timeout(FETCH_TIMEOUT).redirect(reqwest::redirect::Policy::custom(
+        move |attempt| {
+            let verdict = redirect_allowed(attempt.url(), attempt.previous().len())
+                .and_then(|()| if check_addresses { resolve_public(attempt.url()).map(|_| ()) } else { Ok(()) });
+            match verdict {
+                Ok(()) => attempt.follow(),
+                Err(reason) => attempt.error(reason),
+            }
+        },
+    ));
+    if check_addresses {
+        let url = reqwest::Url::parse(location).map_err(|e| format!("{location}: {e}"))?;
+        let addrs = resolve_public(&url).map_err(|e| format!("{location}: {e}"))?;
+        if let Some(domain) = url.domain() {
+            builder = builder.resolve_to_addrs(domain, &addrs);
+        }
+    }
+    let client = builder.build().map_err(|e| format!("build HTTP client for {location}: {e}"))?;
+    let resp = client.get(location).send().map_err(|e| format!("fetch {location}: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(format!("fetch {location}: HTTP {}", resp.status()));
+    }
+    let declared_len = resp.content_length();
+    read_bounded(resp, declared_len, MAX_FETCH_BYTES, location)
+}
+
+fn private_fetch_allowed(lookup: &dyn Fn(&str) -> Option<String>) -> bool {
+    lookup(ALLOW_PRIVATE_FETCH_ENV).map(|v| v.trim() == "1").unwrap_or(false)
+}
+
+/// Resolve the URL's host and require EVERY address to be public.
+fn resolve_public(url: &reqwest::Url) -> Result<Vec<std::net::SocketAddr>, String> {
+    use std::net::{SocketAddr, ToSocketAddrs};
+    let port = url.port_or_known_default().unwrap_or(443);
+    let host = url.host_str().ok_or_else(|| "URL has no host".to_string())?;
+    let bare = host.trim_start_matches('[').trim_end_matches(']');
+    let addrs: Vec<SocketAddr> = match bare.parse::<std::net::IpAddr>() {
+        Ok(ip) => vec![SocketAddr::new(ip, port)],
+        Err(_) => (bare, port).to_socket_addrs().map_err(|e| format!("cannot resolve {bare}: {e}"))?.collect(),
+    };
+    if addrs.is_empty() {
+        return Err("host resolves to no address".to_string());
+    }
+    if let Some(bad) = addrs.iter().find(|a| !ip_is_public(a.ip())) {
+        return Err(format!(
+            "refusing non-public address {} (a manifest-supplied location may not point at private, loopback or \
+             link-local hosts; operators can allow it with {ALLOW_PRIVATE_FETCH_ENV}=1)",
+            bad.ip()
+        ));
+    }
+    Ok(addrs)
+}
+
+fn ip_is_public(ip: std::net::IpAddr) -> bool {
+    use std::net::IpAddr;
+    match ip {
+        IpAddr::V4(v4) => {
+            let o = v4.octets();
+            !(v4.is_loopback()
+                || v4.is_private()
+                || v4.is_link_local()
+                || v4.is_unspecified()
+                || v4.is_broadcast()
+                || v4.is_multicast()
+                || o[0] == 0
+                || (o[0] == 100 && (o[1] & 0xC0) == 64) // 100.64.0.0/10 carrier-grade NAT
+                || (o[0] == 192 && o[1] == 0 && o[2] == 0) // 192.0.0.0/24
+                || (o[0] == 198 && (o[1] & 0xFE) == 18)) // 198.18.0.0/15 benchmarking
+        }
+        IpAddr::V6(v6) => {
+            if let Some(v4) = v6.to_ipv4_mapped() {
+                return ip_is_public(IpAddr::V4(v4));
+            }
+            let s = v6.segments();
+            !(v6.is_loopback() || v6.is_unspecified() || v6.is_multicast() || (s[0] & 0xfe00) == 0xfc00 || (s[0] & 0xffc0) == 0xfe80)
+        }
     }
 }
 
@@ -377,5 +489,75 @@ mod tests {
         assert!(redirect_allowed(&https, 0).is_ok());
         assert!(redirect_allowed(&http, 0).unwrap_err().contains("non-HTTPS"));
         assert!(redirect_allowed(&https, MAX_REDIRECTS).is_err());
+    }
+
+    #[test]
+    fn only_public_addresses_pass_the_manifest_location_check() {
+        for ip in ["8.8.8.8", "1.1.1.1", "93.184.216.34", "2606:4700:4700::1111"] {
+            assert!(ip_is_public(ip.parse().unwrap()), "{ip}");
+        }
+        for ip in [
+            "127.0.0.1", "10.1.2.3", "172.16.0.1", "192.168.1.1", "169.254.169.254", "0.0.0.0", "100.64.0.1", "224.0.0.1",
+            "255.255.255.255", "198.18.0.1", "::1", "::", "fd00::1", "fe80::1", "ff02::1", "::ffff:127.0.0.1", "::ffff:10.0.0.1",
+        ] {
+            assert!(!ip_is_public(ip.parse().unwrap()), "{ip}");
+        }
+    }
+
+    /// Finding 6 (SSRF side): a manifest-supplied https URL naming an internal host is refused
+    /// before any connection is made.
+    #[test]
+    fn a_manifest_supplied_url_pointing_at_internal_hosts_is_refused() {
+        for url in [
+            "https://127.0.0.1/bundle.tar.gz",
+            "https://10.0.0.5:8443/bundle.tar.gz",
+            "https://169.254.169.254/latest/meta-data/",
+            "https://[::1]/bundle.tar.gz",
+            "https://[fd00::1]/bundle.tar.gz",
+            "https://192.168.0.1/x",
+            "https://localhost/bundle.tar.gz",
+        ] {
+            let err = fetch_bytes_untrusted(url, None).unwrap_err();
+            assert!(err.contains("non-public"), "{url}: {err}");
+        }
+        assert!(fetch_bytes_untrusted("http://example.invalid/b", None).unwrap_err().contains("plain HTTP is refused"));
+    }
+
+    #[test]
+    fn the_private_fetch_opt_out_is_operator_set_only() {
+        assert!(!private_fetch_allowed(&|_| None));
+        assert!(!private_fetch_allowed(&|_| Some("0".into())));
+        assert!(private_fetch_allowed(&|n| (n == ALLOW_PRIVATE_FETCH_ENV).then(|| "1".to_string())));
+    }
+
+    /// Finding 6 (local side): a manifest cannot make the agent read arbitrary local files, and the
+    /// refusal is identical whether the file exists or not.
+    #[test]
+    fn a_manifest_supplied_local_path_is_read_only_inside_the_operators_directory() {
+        let root = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        std::fs::write(root.path().join("bundle.tar.gz"), b"inside").unwrap();
+        std::fs::create_dir(root.path().join("sub")).unwrap();
+        std::fs::write(root.path().join("sub/b.bin"), b"nested").unwrap();
+        std::fs::write(outside.path().join("secret"), b"outside").unwrap();
+
+        assert_eq!(fetch_bytes_untrusted("bundle.tar.gz", Some(root.path())).unwrap(), b"inside");
+        assert_eq!(fetch_bytes_untrusted("sub/b.bin", Some(root.path())).unwrap(), b"nested");
+        let abs_inside = root.path().join("bundle.tar.gz");
+        assert_eq!(fetch_bytes_untrusted(abs_inside.to_str().unwrap(), Some(root.path())).unwrap(), b"inside");
+
+        let existing = outside.path().join("secret");
+        let missing = outside.path().join("nope");
+        let e1 = fetch_bytes_untrusted(existing.to_str().unwrap(), Some(root.path())).unwrap_err();
+        let e2 = fetch_bytes_untrusted(missing.to_str().unwrap(), Some(root.path())).unwrap_err();
+        assert!(e1.contains("must be an https:// URL"), "{e1}");
+        assert_eq!(e1.replace(existing.to_str().unwrap(), "X"), e2.replace(missing.to_str().unwrap(), "X"), "no existence oracle");
+        assert!(fetch_bytes_untrusted("../secret", Some(&root.path().join("sub"))).is_err());
+        assert!(fetch_bytes_untrusted("bundle.tar.gz", None).is_err(), "no root, no local reads");
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(outside.path().join("secret"), root.path().join("link")).unwrap();
+            assert!(fetch_bytes_untrusted("link", Some(root.path())).is_err(), "a symlink out of the root is refused");
+        }
     }
 }
