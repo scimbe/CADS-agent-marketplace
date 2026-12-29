@@ -5,7 +5,7 @@
 use crate::allowlist::TrustAllowlist;
 use crate::report::{InstallReport, StepResult};
 use crate::{fetch, guardrails, process, sandbox};
-use manifest_core::{EnvVarSpec, EnvironmentContract, InstallerKind, NetworkMode};
+use manifest_core::{EnvVarSpec, EnvironmentContract, InstallerKind, NetworkMode, ServiceManifest, SUPPORTED_REQUIREMENTS};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -160,6 +160,55 @@ pub fn activate(opts: ActivateOptions) -> InstallReport {
     activate_with_selector(opts, &sandbox::select)
 }
 
+/// What the pre-execution gate of [`activate_gated`] sees (ADR-0006): the manifest is verified
+/// (signature, expiry, trust, kind, contract), the bundle is fetched, hash-checked, unpacked and
+/// guardrail-scanned and the env is templated -- and nothing of the bundle has run yet.
+#[derive(Debug)]
+pub struct PreExecution<'a> {
+    /// The verified manifest.
+    pub manifest: &'a ServiceManifest,
+    /// 64-hex `manifest_id`.
+    pub manifest_id: &'a str,
+    /// 64-hex publisher key the signature verified against.
+    pub publisher_pubkey: &'a str,
+    /// 64-hex sha256 of the bundle, checked against the signed manifest.
+    pub bundle_sha256: String,
+    /// The compose project name of this activation.
+    pub project_name: &'a str,
+    /// Keys of the manifest JSON this build does not read (outside the signature, since it verified).
+    pub unknown_fields: &'a [String],
+    /// Why this activation is one a human should approve ([`approval_reasons`]); empty for none.
+    pub approval_reasons: Vec<String>,
+}
+
+/// Why an activation of `manifest` warrants a human approval, derived from the manifest and the
+/// sandbox opt-out alone (deterministic, no model call). `binary_executable`: native code runs on
+/// the host. `unsandboxed_allowed`: and the operator allowed it to run without a sandbox where
+/// none is usable. Compose (guardrail-scanned containers) and Wasm (the runtime is the sandbox)
+/// carry no reason; a caller that wants every activation approved does not ask this function.
+pub fn approval_reasons(manifest: &ServiceManifest, require_binary_sandbox: bool) -> Vec<String> {
+    let mut reasons = Vec::new();
+    if manifest.installer_kind == InstallerKind::Binary {
+        reasons.push("binary_executable".to_string());
+        if !require_binary_sandbox {
+            reasons.push("unsandboxed_allowed".to_string());
+        }
+    }
+    reasons
+}
+
+/// The pre-execution gate of [`activate_gated`].
+pub type PreExecutionGate<'g> = dyn Fn(&PreExecution<'_>) -> Result<(), String> + 'g;
+
+/// [`activate`] with a pre-execution gate (ADR-0006): `gate` is called once, after every check
+/// and before anything of the bundle runs. An `Err` ends the activation as
+/// `Rejected { reason: "pre_execution_refused: <err>" }`, so a caller can refuse a missing
+/// approval, or a failed audit write, before the service starts. Not called when an earlier step
+/// already rejected.
+pub fn activate_gated(opts: ActivateOptions, gate: &PreExecutionGate<'_>) -> InstallReport {
+    activate_inner(opts, &sandbox::select, std::env::consts::OS, &sandbox::SandboxPolicy::default(), None, Some(gate))
+}
+
 /// [`activate`] with the sandbox-backend selection injected. Production always passes
 /// [`sandbox::select`]; tests pass a closure returning a fixed [`sandbox::Selection`] so the
 /// fail-closed and opt-out paths are exercised deterministically on every host, including CI
@@ -178,14 +227,14 @@ pub(crate) fn activate_with_selector_on(
     select: &dyn Fn() -> sandbox::Selection,
     os: &str,
 ) -> InstallReport {
-    activate_inner(opts, select, os, &sandbox::SandboxPolicy::default(), None)
+    activate_inner(opts, select, os, &sandbox::SandboxPolicy::default(), None, None)
 }
 
 /// [`activate`] with a [`sandbox::SandboxPolicy`] beyond the default, for a caller whose USER
 /// explicitly granted it (`cads-run --allow-read`). The policy is the only thing that differs; a
 /// backend that cannot honour it refuses the run. Binary kind only.
 pub fn activate_with_policy(opts: ActivateOptions, policy: &sandbox::SandboxPolicy) -> InstallReport {
-    activate_inner(opts, &sandbox::select, std::env::consts::OS, policy, None)
+    activate_inner(opts, &sandbox::select, std::env::consts::OS, policy, None, None)
 }
 
 /// The directory a manifest-supplied LOCAL bundle path may resolve inside: the one the operator
@@ -200,7 +249,7 @@ fn default_local_root(manifest_location: &str) -> Option<PathBuf> {
 /// [`activate`] with the local-path root chosen by the caller instead of derived from the manifest
 /// location (composition activation, whose sub-manifests are staged copies).
 pub(crate) fn activate_with_local_root(opts: ActivateOptions, local_root: Option<PathBuf>) -> InstallReport {
-    activate_inner(opts, &sandbox::select, std::env::consts::OS, &sandbox::SandboxPolicy::default(), Some(local_root))
+    activate_inner(opts, &sandbox::select, std::env::consts::OS, &sandbox::SandboxPolicy::default(), Some(local_root), None)
 }
 
 fn activate_inner(
@@ -209,21 +258,32 @@ fn activate_inner(
     os: &str,
     policy: &sandbox::SandboxPolicy,
     local_root_override: Option<Option<PathBuf>>,
+    gate: Option<&PreExecutionGate<'_>>,
 ) -> InstallReport {
     let local_root = local_root_override.unwrap_or_else(|| default_local_root(&opts.manifest_location));
     // 1. Fetch manifest.
-    let manifest = match fetch::fetch_manifest(&opts.manifest_location) {
+    let (manifest, unknown_fields) = match fetch::fetch_manifest_with_unknown_fields(&opts.manifest_location) {
         Ok(m) => m,
         Err(e) => return InstallReport::Rejected { reason: format!("fetch_manifest: {e}"), manifest_id: None },
     };
     let manifest_id_hex = hex32(&manifest.manifest_id);
 
-    // 2. Signature + expiry.
-    if !manifest.is_valid(opts.now) {
+    // 1b. Requirements (ADR-0006, pattern 3): a manifest written for a newer build is refused by
+    //    name. Unauthenticated at this point, which is fine: it can only ever refuse.
+    let unsupported = manifest.unsupported_requirements();
+    if !unsupported.is_empty() {
         return InstallReport::Rejected {
-            reason: "invalid_signature_or_expired".into(),
+            reason: format!(
+                "unsupported_requirements: {unsupported:?} -- the manifest was written for a newer build \
+                 (this one supports {SUPPORTED_REQUIREMENTS:?}); update ct-agent"
+            ),
             manifest_id: Some(manifest_id_hex),
         };
+    }
+
+    // 2. Signature + expiry.
+    if !manifest.is_valid(opts.now) {
+        return InstallReport::Rejected { reason: signature_refusal(&unknown_fields), manifest_id: Some(manifest_id_hex) };
     }
 
     // 3. Publisher trust allowlist -- deliberately separate from step 2. A valid-but-untrusted
@@ -373,6 +433,22 @@ fn activate_inner(
     }
 
     let publisher_hex = hex32(&manifest.publisher_pubkey);
+
+    // 8a. Pre-execution gate (ADR-0006): everything is checked, nothing has run.
+    if let Some(gate) = gate {
+        let pre = PreExecution {
+            manifest: &manifest,
+            manifest_id: &manifest_id_hex,
+            publisher_pubkey: &publisher_hex,
+            bundle_sha256: hex32(&manifest.bundle.sha256),
+            project_name: &opts.project_name,
+            unknown_fields: &unknown_fields,
+            approval_reasons: approval_reasons(&manifest, opts.require_binary_sandbox),
+        };
+        if let Err(e) = gate(&pre) {
+            return InstallReport::Rejected { reason: format!("pre_execution_refused: {e}"), manifest_id: Some(manifest_id_hex) };
+        }
+    }
 
     // 8b. Wasm kind: the runtime is the sandbox (see `wasm_runtime`); no process, no verify.sh.
     if manifest.installer_kind == InstallerKind::Wasm {
@@ -622,6 +698,19 @@ fn activate_inner(
 
 /// `PATH` for a payload that was granted extra read-only trees: each tree's `bin` first, then the
 /// OS directories. `None` for the default policy, which leaves `PATH` as it always was.
+/// The step-2 reason. `invalid_signature_or_expired` stays its stable prefix; when the JSON carries
+/// keys this build does not read, they are named, because a key a newer build signs is exactly
+/// what makes this build's signature check fail (ADR-0006, pattern 3).
+fn signature_refusal(unknown_fields: &[String]) -> String {
+    if unknown_fields.is_empty() {
+        return "invalid_signature_or_expired".into();
+    }
+    format!(
+        "invalid_signature_or_expired -- the manifest carries keys this build does not read: {unknown_fields:?}; \
+         a key a newer build signs fails the signature here, so it was most likely written for a newer build"
+    )
+}
+
 fn policy_path(policy: &sandbox::SandboxPolicy) -> Option<String> {
     if policy.extra_ro_paths.is_empty() {
         return None;
@@ -1150,6 +1239,118 @@ pub(crate) mod tests {
                     .to_string(),
             )],
         }
+    }
+
+    // ADR-0006: the pre-execution gate, requirements and the signature diagnostic.
+    fn gated_opts(dir: &Path, manifest_path: &Path, pubkey: &[u8; 32], tag: &str) -> ActivateOptions {
+        ActivateOptions {
+            manifest_location: manifest_path.to_str().unwrap().to_string(),
+            allowlist: TrustAllowlist::parse(&hex32(pubkey)).unwrap(),
+            env_file: None,
+            project_name: format!("adr6-{tag}-{}", std::process::id()),
+            protected_name_substrings: protected_names(),
+            work_dir: dir.join("work"),
+            now: 1,
+            require_binary_sandbox: false,
+        }
+    }
+
+    fn edit_manifest_json(path: &Path, edit: impl FnOnce(&mut serde_json::Value)) {
+        let mut v: serde_json::Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+        edit(&mut v);
+        std::fs::write(path, serde_json::to_vec(&v).unwrap()).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_gate_sees_the_verified_activation_and_its_refusal_stops_the_run() {
+        use sha2::{Digest, Sha256};
+        let dir = tempfile::tempdir().unwrap();
+        let (manifest_path, pubkey) = write_binary_fixture(dir.path(), [0x42; 32], "must-not-run");
+        edit_manifest_json(&manifest_path, |v| v["zeta"] = serde_json::json!("unsigned"));
+        let seen = std::cell::RefCell::new(Vec::new());
+        let report = activate_gated(gated_opts(dir.path(), &manifest_path, &pubkey, "refuse"), &|pre| {
+            seen.borrow_mut().push((
+                pre.manifest_id.to_string(),
+                pre.publisher_pubkey.to_string(),
+                pre.bundle_sha256.clone(),
+                pre.unknown_fields.to_vec(),
+                pre.approval_reasons.clone(),
+            ));
+            Err("no approval".into())
+        });
+        match &report {
+            InstallReport::Rejected { reason, .. } => assert_eq!(reason, "pre_execution_refused: no approval"),
+            other => panic!("expected the gate's refusal, got {other:?}"),
+        }
+        let seen = seen.into_inner();
+        assert_eq!(seen.len(), 1, "called exactly once");
+        let bundle = std::fs::read(dir.path().join("bundle.tar.gz")).unwrap();
+        assert_eq!(seen[0].0, hex32(&[0x42; 32]));
+        assert_eq!(seen[0].1, hex32(&pubkey));
+        assert_eq!(seen[0].2, hex32(&Sha256::digest(&bundle).into()));
+        assert_eq!(seen[0].3, vec!["zeta".to_string()], "an unsigned extra key verifies but is reported");
+        assert_eq!(seen[0].4, vec!["binary_executable".to_string(), "unsandboxed_allowed".to_string()]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn an_accepting_gate_lets_the_activation_run() {
+        let dir = tempfile::tempdir().unwrap();
+        let (manifest_path, pubkey) = write_binary_fixture(dir.path(), [0x43; 32], "ran-after-the-gate");
+        let report = activate_gated(gated_opts(dir.path(), &manifest_path, &pubkey, "accept"), &|_| Ok(()));
+        match report {
+            InstallReport::Ok { captured_stdout, .. } => assert_eq!(captured_stdout.as_deref(), Some("ran-after-the-gate\n")),
+            other => panic!("expected Ok, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn the_gate_is_not_asked_when_an_earlier_step_refuses() {
+        let dir = tempfile::tempdir().unwrap();
+        let (manifest_path, _) = write_binary_fixture(dir.path(), [0x44; 32], "x");
+        let other_key = [0x99u8; 32];
+        let asked = std::cell::Cell::new(false);
+        let report = activate_gated(gated_opts(dir.path(), &manifest_path, &other_key, "untrusted"), &|_| {
+            asked.set(true);
+            Ok(())
+        });
+        assert!(matches!(report, InstallReport::Rejected { ref reason, .. } if reason == "publisher_not_on_trust_allowlist"));
+        assert!(!asked.get());
+    }
+
+    #[test]
+    fn a_manifest_for_a_newer_build_is_refused_by_its_requirement() {
+        let dir = tempfile::tempdir().unwrap();
+        let (manifest_path, pubkey) = write_binary_fixture(dir.path(), [0x45; 32], "x");
+        edit_manifest_json(&manifest_path, |v| v["requires"] = serde_json::json!(["future-capability"]));
+        let report = activate(gated_opts(dir.path(), &manifest_path, &pubkey, "requires"));
+        match report {
+            InstallReport::Rejected { reason, .. } => {
+                assert!(reason.starts_with("unsupported_requirements: [\"future-capability\"]"), "{reason}");
+                assert!(reason.contains("update ct-agent"), "{reason}");
+            }
+            other => panic!("expected the requirement refusal, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_failed_signature_names_the_keys_this_build_does_not_read() {
+        let dir = tempfile::tempdir().unwrap();
+        let (manifest_path, pubkey) = write_binary_fixture(dir.path(), [0x46; 32], "x");
+        edit_manifest_json(&manifest_path, |v| {
+            v["name"] = serde_json::json!("tampered");
+            v["environment"] = serde_json::json!({ "network_v2": {} });
+        });
+        let report = activate(gated_opts(dir.path(), &manifest_path, &pubkey, "sig"));
+        match report {
+            InstallReport::Rejected { reason, .. } => {
+                assert!(reason.starts_with("invalid_signature_or_expired -- "), "{reason}");
+                assert!(reason.contains("environment.network_v2"), "{reason}");
+            }
+            other => panic!("expected the signature refusal, got {other:?}"),
+        }
+        assert_eq!(signature_refusal(&[]), "invalid_signature_or_expired", "no unknown keys: the bare reason");
     }
 
     #[cfg(unix)]
