@@ -18,7 +18,10 @@ pub use environment::{
     EgressRule, EnvironmentContract, FsScope, FsScopeKind, Hooks, HostLoopbackPort, NetworkMode, NetworkPolicy,
     ProcessPolicy, ResourceLimits, SandboxMinTier, ENVIRONMENT_SCHEMA,
 };
-pub use manifest::{BundleRef, DemoPrompt, EnvVarSpec, InstallerKind, PromptParam, PromptParamKind, ServiceManifest, VerifySpec};
+pub use manifest::{
+    unknown_manifest_fields, BundleRef, DemoPrompt, EnvVarSpec, InstallerKind, PromptParam, PromptParamKind, ServiceManifest,
+    VerifySpec, SUPPORTED_REQUIREMENTS,
+};
 pub use prompt_template::{ComponentRef, PromptTemplate, RenderError, RenderedPrompt, ValueViolation};
 pub use task::SignedTask;
 pub use wasm::{

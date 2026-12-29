@@ -40,8 +40,21 @@ const MAX_FETCH_BYTES: u64 = 64 * 1024 * 1024; // 64 MiB: generous for a compose
 const FETCH_TIMEOUT: Duration = Duration::from_secs(60);
 
 pub fn fetch_manifest(location: &str) -> Result<ServiceManifest, String> {
+    fetch_manifest_with_unknown_fields(location).map(|(m, _)| m)
+}
+
+/// [`fetch_manifest`] plus the keys of the manifest's JSON this build does not read
+/// ([`manifest_core::unknown_manifest_fields`], ADR-0006 pattern 3). The manifest is parsed from
+/// the bytes exactly as before (a duplicate key stays an error); the JSON value is read a second
+/// time only to name the unknown keys.
+pub fn fetch_manifest_with_unknown_fields(location: &str) -> Result<(ServiceManifest, Vec<String>), String> {
     let bytes = fetch_bytes(location)?;
-    serde_json::from_slice(&bytes).map_err(|e| format!("manifest at {location} is not valid JSON: {e}"))
+    let manifest: ServiceManifest =
+        serde_json::from_slice(&bytes).map_err(|e| format!("manifest at {location} is not valid JSON: {e}"))?;
+    let unknown = serde_json::from_slice::<serde_json::Value>(&bytes)
+        .map(|v| manifest_core::unknown_manifest_fields(&v))
+        .unwrap_or_default();
+    Ok((manifest, unknown))
 }
 
 pub fn fetch_bundle(url: &str) -> Result<Vec<u8>, String> {

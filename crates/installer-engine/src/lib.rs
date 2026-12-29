@@ -17,7 +17,7 @@ pub mod wasm_runtime;
 
 pub use activate::{
     activate_with_policy,
-    activate, binary_manifest_platform_verdict, require_binary_sandbox_from_env, ActivateOptions, ALLOW_UNSANDBOXED_ENV,
+    activate, activate_gated, approval_reasons, binary_manifest_platform_verdict, PreExecution, PreExecutionGate, require_binary_sandbox_from_env, ActivateOptions, ALLOW_UNSANDBOXED_ENV,
 };
 pub use guardrails::GuardrailPolicy;
 pub use plan::{plan, plan_with_selector_on, plan_with_wasm_spec, wasm_capability_lines, Plan, PlanOptions};

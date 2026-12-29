@@ -24,6 +24,47 @@ use serde::{Deserialize, Serialize};
 /// separation exists to prevent (see `preimage.rs`'s module doc).
 const SERVICE_MANIFEST_DOMAIN: &[u8] = b"cads-service-manifest-v1";
 
+/// The `requires` entries this build supports (ADR-0006, pattern 3). FROZEN baseline: empty,
+/// because `demo_prompt`, `environment` (schema 1) and `wasm` predate `requires` and every build
+/// that reads `requires` has them. A capability added after `requires` gets a name here in the same
+/// change that implements it, and its producer lists it in `requires`.
+pub const SUPPORTED_REQUIREMENTS: &[&str] = &[];
+
+/// Every key this build reads in a manifest's JSON, per object (ADR-0006, pattern 3). serde ignores
+/// any other key, so [`unknown_manifest_fields`] names them: a key outside the signed preimage
+/// changes nothing a verifier checks, and a key a newer build signs makes this build's signature
+/// check fail -- either way the operator should learn which key it was.
+const MANIFEST_KEYS: &[(&str, &[&str])] = &[
+    (
+        "",
+        &[
+            "publisher_pubkey", "manifest_id", "name", "version", "installer_kind", "bundle", "env_template",
+            "verify", "issued_at", "expires_at", "demo_prompt", "environment", "wasm", "requires", "signature",
+        ],
+    ),
+    ("bundle", &["url", "sha256", "compose_file"]),
+    ("verify", &["script", "timeout_secs"]),
+    ("environment", &["schema", "filesystem", "processes", "network", "resources", "hooks", "sandbox_min_tier"]),
+];
+
+/// The keys of a manifest's JSON this build does not read, as dotted paths (`"x"`,
+/// `"environment.y"`), sorted. Checks the top level and the `bundle`, `verify` and `environment`
+/// objects; a value that is not a JSON object yields nothing.
+pub fn unknown_manifest_fields(json: &serde_json::Value) -> Vec<String> {
+    let mut unknown = Vec::new();
+    for (path, known) in MANIFEST_KEYS {
+        let obj = if path.is_empty() { json.as_object() } else { json.get(*path).and_then(|v| v.as_object()) };
+        let Some(obj) = obj else { continue };
+        for key in obj.keys() {
+            if !known.contains(&key.as_str()) {
+                unknown.push(if path.is_empty() { key.clone() } else { format!("{path}.{key}") });
+            }
+        }
+    }
+    unknown.sort();
+    unknown
+}
+
 /// How `installer-engine` should execute this manifest's `bundle`. [`InstallerKind::Compose`]
 /// (Phase 1) and [`InstallerKind::Binary`] (Phase 5) both have real executors; `K8s` remains a
 /// reserved schema slot -- the wire format doesn't need to change when a real executor lands for
@@ -270,6 +311,15 @@ pub struct ServiceManifest {
     /// `None` appends nothing to the signed preimage (see [`ServiceManifest::signing_bytes_with_wasm`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wasm: Option<WasmSpec>,
+    /// Capabilities a build must have to act on this manifest (ADR-0006, pattern 3). A build that
+    /// meets an entry it does not support refuses the manifest by name instead of failing on the
+    /// signature. Only capabilities introduced AFTER this field are ever listed: every build that
+    /// reads `requires` already has `demo_prompt`, `environment` (schema 1) and `wasm`, and a build
+    /// from before `requires` cannot read the list anyway (it fails on the signature, which covers
+    /// the list). Empty appends nothing to the signed preimage and is not serialized, so every
+    /// manifest signed before this field keeps its exact JSON and signature.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub requires: Vec<String>,
     /// The holder's ed25519 signature over [`ServiceManifest::signing_bytes`].
     #[serde(with = "crate::hex::b64")]
     pub signature: [u8; 64],
@@ -347,6 +397,74 @@ impl ServiceManifest {
         environment: Option<&EnvironmentContract>,
         wasm: Option<&WasmSpec>,
     ) -> Vec<u8> {
+        Self::preimage_through_wasm(
+            publisher_pubkey, manifest_id, name, version, installer_kind, bundle, env_template, verify,
+            issued_at, expires_at, demo_prompt, environment, wasm,
+        )
+        .finish()
+    }
+
+    /// The whole preimage of this manifest as it stands, `requires` included: what [`is_valid`]
+    /// verifies and [`ServiceManifest::sign_in_place`] signs. `requires` follows the pattern of the
+    /// optional blocks before it, appended AFTER `wasm` with presence tag `4`: empty appends
+    /// nothing, otherwise `tag(4)`, the count, then each entry length-prefixed.
+    ///
+    /// [`is_valid`]: ServiceManifest::is_valid
+    pub fn preimage(&self) -> Vec<u8> {
+        let p = Self::preimage_through_wasm(
+            &self.publisher_pubkey,
+            &self.manifest_id,
+            &self.name,
+            &self.version,
+            self.installer_kind,
+            &self.bundle,
+            &self.env_template,
+            &self.verify,
+            self.issued_at,
+            self.expires_at,
+            self.demo_prompt.as_ref(),
+            self.environment.as_ref(),
+            self.wasm.as_ref(),
+        );
+        if self.requires.is_empty() {
+            return p.finish();
+        }
+        let mut p = p.tag(4).u32(self.requires.len() as u32);
+        for r in &self.requires {
+            p = p.var_bytes(r.as_bytes());
+        }
+        p.finish()
+    }
+
+    /// Sign this manifest as it stands with `signing_key`, which also becomes its publisher. For
+    /// a manifest carrying `requires` (no `sign_new*` variant takes it).
+    pub fn sign_in_place(&mut self, signing_key: &SigningKey) {
+        self.publisher_pubkey = signing_key.verifying_key().to_bytes();
+        self.signature = signing_key.sign(&self.preimage()).to_bytes();
+    }
+
+    /// The entries of `requires` this build does not support, in manifest order. Non-empty means
+    /// the manifest must be refused: it was written for a newer build.
+    pub fn unsupported_requirements(&self) -> Vec<String> {
+        self.requires.iter().filter(|r| !SUPPORTED_REQUIREMENTS.contains(&r.as_str())).cloned().collect()
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn preimage_through_wasm(
+        publisher_pubkey: &[u8; 32],
+        manifest_id: &[u8; 32],
+        name: &str,
+        version: &str,
+        installer_kind: InstallerKind,
+        bundle: &BundleRef,
+        env_template: &[EnvVarSpec],
+        verify: &VerifySpec,
+        issued_at: u64,
+        expires_at: u64,
+        demo_prompt: Option<&DemoPrompt>,
+        environment: Option<&EnvironmentContract>,
+        wasm: Option<&WasmSpec>,
+    ) -> Preimage {
         let mut p = Preimage::new(SERVICE_MANIFEST_DOMAIN)
             .fixed(publisher_pubkey)
             .fixed(manifest_id)
@@ -390,7 +508,6 @@ impl ServiceManifest {
             None => p,
             Some(w) => w.append_to_preimage(p.tag(3)),
         }
-        .finish()
     }
 
     /// Whether this manifest is authentic AND still current at `now`: the publisher's signature
@@ -409,22 +526,7 @@ impl ServiceManifest {
         let Ok(vk) = VerifyingKey::from_bytes(&self.publisher_pubkey) else {
             return false;
         };
-        let preimage = Self::signing_bytes_with_wasm(
-            &self.publisher_pubkey,
-            &self.manifest_id,
-            &self.name,
-            &self.version,
-            self.installer_kind,
-            &self.bundle,
-            &self.env_template,
-            &self.verify,
-            self.issued_at,
-            self.expires_at,
-            self.demo_prompt.as_ref(),
-            self.environment.as_ref(),
-            self.wasm.as_ref(),
-        );
-        vk.verify(&preimage, &Signature::from_bytes(&self.signature)).is_ok()
+        vk.verify(&self.preimage(), &Signature::from_bytes(&self.signature)).is_ok()
     }
 
     /// Construct and sign a manifest from a publisher's holder `SigningKey`. `publisher_pubkey`
@@ -501,6 +603,7 @@ impl ServiceManifest {
             demo_prompt,
             environment,
             wasm,
+            requires: Vec::new(),
             signature,
         }
     }
@@ -1125,5 +1228,77 @@ mod tests {
         let mut m = sample_wasm_manifest(&key);
         m.wasm.as_mut().unwrap().limits.timeout_ms = 0;
         assert!(m.validate_wasm_spec().is_err());
+    }
+
+    // ADR-0006, pattern 3.
+    fn requires_fixture() -> (SigningKey, ServiceManifest) {
+        let key = SigningKey::from_bytes(&[0x51; 32]);
+        let m = ServiceManifest::sign_new(
+            &key,
+            [0x52; 32],
+            "svc".into(),
+            "1.0.0".into(),
+            InstallerKind::Compose,
+            BundleRef { url: "https://example.invalid/b.tar".into(), sha256: [0x53; 32], compose_file: "compose.yml".into() },
+            vec![],
+            VerifySpec { script: "verify.sh".into(), timeout_secs: 30 },
+            1_000,
+            2_000,
+            None,
+            None,
+        );
+        (key, m)
+    }
+
+    #[test]
+    fn an_empty_requires_leaves_json_and_signature_as_before() {
+        let (_, m) = requires_fixture();
+        assert!(m.requires.is_empty());
+        let json = serde_json::to_value(&m).unwrap();
+        assert!(json.get("requires").is_none(), "an empty list is not serialized");
+        assert!(m.is_valid(1_500));
+        assert_eq!(
+            m.preimage(),
+            ServiceManifest::signing_bytes_with_wasm(
+                &m.publisher_pubkey, &m.manifest_id, &m.name, &m.version, m.installer_kind, &m.bundle,
+                &m.env_template, &m.verify, m.issued_at, m.expires_at, None, None, None,
+            ),
+            "the preimage of a manifest without requires is the one signed before the field existed"
+        );
+    }
+
+    #[test]
+    fn requires_is_signed_and_an_unknown_entry_is_named() {
+        let (key, mut m) = requires_fixture();
+        m.requires = vec!["future-capability".into()];
+        assert!(!m.is_valid(1_500), "adding an entry after signing breaks the signature");
+        m.sign_in_place(&key);
+        assert!(m.is_valid(1_500));
+        assert_eq!(m.unsupported_requirements(), vec!["future-capability".to_string()]);
+        let back: ServiceManifest = serde_json::from_value(serde_json::to_value(&m).unwrap()).unwrap();
+        assert_eq!(back, m);
+        assert!(back.is_valid(1_500));
+    }
+
+    #[test]
+    fn unknown_fields_are_named_by_path() {
+        let (_, m) = requires_fixture();
+        let mut json = serde_json::to_value(&m).unwrap();
+        assert!(unknown_manifest_fields(&json).is_empty(), "every serialized key is known");
+        json["zeta"] = serde_json::json!(1);
+        json["bundle"]["mirror"] = serde_json::json!("x");
+        assert_eq!(unknown_manifest_fields(&json), vec!["bundle.mirror".to_string(), "zeta".to_string()]);
+        let parsed: ServiceManifest = serde_json::from_value(json).unwrap();
+        assert!(parsed.is_valid(1_500), "unsigned extra keys change nothing a verifier checks");
+    }
+
+    #[test]
+    fn every_key_a_full_manifest_serializes_is_known() {
+        let (key, mut m) = requires_fixture();
+        m.environment = Some(EnvironmentContract::default());
+        m.requires = vec!["x".into()];
+        m.sign_in_place(&key);
+        let json = serde_json::to_value(&m).unwrap();
+        assert!(unknown_manifest_fields(&json).is_empty(), "{:?}", unknown_manifest_fields(&json));
     }
 }
