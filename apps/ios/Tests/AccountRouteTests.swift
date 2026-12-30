@@ -6,8 +6,8 @@ final class AccountRouteTests: XCTestCase {
         for (m, p, ok) in AccountRouteCases.all { XCTAssertEqual(AccountRoute.allowed(method: m, path: p), ok, m + " " + p) }
     }
 
-    func testExactListOfTwelve() {
-        XCTAssertEqual(AccountRoutes.allowed.count, 12)
+    func testExactListOfThirtyTwo() {
+        XCTAssertEqual(AccountRoutes.allowed.count, 32)
         XCTAssertEqual(Set(AccountRouteCases.all.filter { $0.2 }.map { $0.0 + " " + $0.1 }), AccountRoutes.allowed)
     }
 
