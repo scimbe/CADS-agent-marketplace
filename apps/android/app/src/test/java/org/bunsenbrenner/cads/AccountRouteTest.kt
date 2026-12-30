@@ -25,7 +25,7 @@ class AccountRouteTest {
         val cases = fixture.getJSONArray("route")
         val want = (0 until cases.length()).map { cases.getJSONObject(it) }.filter { it.getBoolean("ok") }.map { it.getString("method") + " " + it.getString("path") }.toSet()
         assertEquals(want, AccountRoutes.ALLOWED)
-        assertEquals(12, AccountRoutes.ALLOWED.size)
+        assertEquals(32, AccountRoutes.ALLOWED.size)
     }
 
     @Test fun bodyIsASmallJsonObjectForPostAndNothingForGet() {
