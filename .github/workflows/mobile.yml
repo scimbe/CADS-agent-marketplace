@@ -2,7 +2,7 @@ name: mobile
 
 on:
   push:
-    branches: [main, fix/mobile-ci]  # TEMPORARY (CI probe), reverted before merge
+    branches: [main]
     paths:
       - "crates/mobile-core/**"
       - "crates/manifest-core/**"
